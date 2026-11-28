@@ -1,16 +1,16 @@
 {
-  "generated_utc": "2026-11-28T21:59:50Z",
+  "generated_utc": "2026-11-28T22:44:56Z",
   "season": "2026-27",
   "overall": {
     "total_clubs": 128,
     "addressable_clubs": 127,
     "mapped_direct_count": 124,
     "structured_ats_count": 56,
-    "healthy_live_count": 120,
+    "healthy_live_count": 119,
     "mapped_pct": 96.9,
     "addressable_mapped_pct": 97.6,
     "structured_ats_pct": 43.8,
-    "live_health_pct": 93.8
+    "live_health_pct": 93.0
   },
   "by_league": [
     {
@@ -77,11 +77,11 @@
       "addressable_clubs": 18,
       "mapped_direct_count": 17,
       "structured_ats_count": 0,
-      "healthy_live_count": 17,
+      "healthy_live_count": 16,
       "mapped_pct": 94.4,
       "addressable_mapped_pct": 94.4,
       "structured_ats_pct": 0.0,
-      "live_health_pct": 94.4
+      "live_health_pct": 88.9
     },
     {
       "league_id": "usa_mls",
@@ -247,6 +247,12 @@
       "club": "Sint-Truidense V.V.",
       "issue": "needs_verification",
       "notes": "Publishes vacancies as individual club news posts; no standalone /vacatures index verified yet."
+    },
+    {
+      "league": "Belgian Pro League",
+      "club": "K.V.C. Westerlo",
+      "issue": "probe_failed (None)",
+      "notes": "https://kvcwesterlo.be/kvc-westerlo-enallemaalsamen/vacature/"
     },
     {
       "league": "Major League Soccer",
