@@ -8,11 +8,17 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: update-scouting-feed
+  cancel-in-progress: false
+
 jobs:
   scrape-and-update:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -24,9 +30,13 @@ jobs:
         run: python registry_tools/audit_scraper.py
       - name: Rebuild coverage summary from fresh scrape telemetry
         run: python registry_tools/coverage_report.py
-      - name: Commit updated feed, coverage, audit & SQLite archive
+      - name: Commit & push updated feed, coverage, audit & SQLite archive
         run: |
           git config user.name "scouting-radar-bot"
           git config user.email "bot@users.noreply.github.com"
           git add data/clubs_registry.json data/coverage_summary.json data/opportunities.json data/scouting_history.db data/audit_report.md data/audit_report.csv
-          git diff --staged --quiet || (git commit -m "chore: update direct scouting feed & audit" && git push)
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: update direct scouting feed & audit"
+            git pull --rebase origin main
+            git push origin main
+          fi
