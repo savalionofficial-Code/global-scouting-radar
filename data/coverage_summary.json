@@ -1,0 +1,264 @@
+{
+  "generated_utc": "2026-11-28T19:46:26Z",
+  "season": "2026-27",
+  "overall": {
+    "total_clubs": 128,
+    "addressable_clubs": 127,
+    "mapped_direct_count": 124,
+    "structured_ats_count": 56,
+    "healthy_live_count": 119,
+    "mapped_pct": 96.9,
+    "addressable_mapped_pct": 97.6,
+    "structured_ats_pct": 43.8,
+    "live_health_pct": 93.0
+  },
+  "by_league": [
+    {
+      "league_id": "eng_pl",
+      "league_name": "Premier League",
+      "continent": "Europe",
+      "total_clubs": 20,
+      "addressable_clubs": 20,
+      "mapped_direct_count": 20,
+      "structured_ats_count": 13,
+      "healthy_live_count": 20,
+      "mapped_pct": 100.0,
+      "addressable_mapped_pct": 100.0,
+      "structured_ats_pct": 65.0,
+      "live_health_pct": 100.0
+    },
+    {
+      "league_id": "eng_champ",
+      "league_name": "EFL Championship",
+      "continent": "Europe",
+      "total_clubs": 24,
+      "addressable_clubs": 24,
+      "mapped_direct_count": 22,
+      "structured_ats_count": 12,
+      "healthy_live_count": 22,
+      "mapped_pct": 91.7,
+      "addressable_mapped_pct": 91.7,
+      "structured_ats_pct": 50.0,
+      "live_health_pct": 91.7
+    },
+    {
+      "league_id": "ger_bl1",
+      "league_name": "Bundesliga",
+      "continent": "Europe",
+      "total_clubs": 18,
+      "addressable_clubs": 18,
+      "mapped_direct_count": 18,
+      "structured_ats_count": 3,
+      "healthy_live_count": 17,
+      "mapped_pct": 100.0,
+      "addressable_mapped_pct": 100.0,
+      "structured_ats_pct": 16.7,
+      "live_health_pct": 94.4
+    },
+    {
+      "league_id": "ned_ere",
+      "league_name": "Eredivisie",
+      "continent": "Europe",
+      "total_clubs": 18,
+      "addressable_clubs": 17,
+      "mapped_direct_count": 17,
+      "structured_ats_count": 0,
+      "healthy_live_count": 17,
+      "mapped_pct": 94.4,
+      "addressable_mapped_pct": 100.0,
+      "structured_ats_pct": 0.0,
+      "live_health_pct": 94.4
+    },
+    {
+      "league_id": "bel_pro",
+      "league_name": "Belgian Pro League",
+      "continent": "Europe",
+      "total_clubs": 18,
+      "addressable_clubs": 18,
+      "mapped_direct_count": 17,
+      "structured_ats_count": 0,
+      "healthy_live_count": 16,
+      "mapped_pct": 94.4,
+      "addressable_mapped_pct": 94.4,
+      "structured_ats_pct": 0.0,
+      "live_health_pct": 88.9
+    },
+    {
+      "league_id": "usa_mls",
+      "league_name": "Major League Soccer",
+      "continent": "North America",
+      "total_clubs": 30,
+      "addressable_clubs": 30,
+      "mapped_direct_count": 30,
+      "structured_ats_count": 28,
+      "healthy_live_count": 27,
+      "mapped_pct": 100.0,
+      "addressable_mapped_pct": 100.0,
+      "structured_ats_pct": 93.3,
+      "live_health_pct": 90.0
+    }
+  ],
+  "ats_breakdown": [
+    {
+      "ats_provider": "custom_club_page",
+      "club_count": 51,
+      "share_pct": 39.8
+    },
+    {
+      "ats_provider": "teamwork_online",
+      "club_count": 26,
+      "share_pct": 20.3
+    },
+    {
+      "ats_provider": "custom_portal_unverified_ats",
+      "club_count": 13,
+      "share_pct": 10.2
+    },
+    {
+      "ats_provider": "efl_irecruit",
+      "club_count": 11,
+      "share_pct": 8.6
+    },
+    {
+      "ats_provider": "teamtailor",
+      "club_count": 4,
+      "share_pct": 3.1
+    },
+    {
+      "ats_provider": "club_news_feed",
+      "club_count": 4,
+      "share_pct": 3.1
+    },
+    {
+      "ats_provider": "workday",
+      "club_count": 3,
+      "share_pct": 2.3
+    },
+    {
+      "ats_provider": "talos_ats",
+      "club_count": 3,
+      "share_pct": 2.3
+    },
+    {
+      "ats_provider": "pinpoint",
+      "club_count": 1,
+      "share_pct": 0.8
+    },
+    {
+      "ats_provider": "cloud_online_recruitment",
+      "club_count": 1,
+      "share_pct": 0.8
+    },
+    {
+      "ats_provider": "corehr",
+      "club_count": 1,
+      "share_pct": 0.8
+    },
+    {
+      "ats_provider": "hibob",
+      "club_count": 1,
+      "share_pct": 0.8
+    },
+    {
+      "ats_provider": "tribepad",
+      "club_count": 1,
+      "share_pct": 0.8
+    },
+    {
+      "ats_provider": "cfg_group_portal",
+      "club_count": 1,
+      "share_pct": 0.8
+    },
+    {
+      "ats_provider": "unknown",
+      "club_count": 1,
+      "share_pct": 0.8
+    },
+    {
+      "ats_provider": "softgarden",
+      "club_count": 1,
+      "share_pct": 0.8
+    },
+    {
+      "ats_provider": "redbull_jobs",
+      "club_count": 1,
+      "share_pct": 0.8
+    },
+    {
+      "ats_provider": "hrworks",
+      "club_count": 1,
+      "share_pct": 0.8
+    },
+    {
+      "ats_provider": "sap_successfactors",
+      "club_count": 1,
+      "share_pct": 0.8
+    },
+    {
+      "ats_provider": "external_board_only",
+      "club_count": 1,
+      "share_pct": 0.8
+    },
+    {
+      "ats_provider": "paylocity",
+      "club_count": 1,
+      "share_pct": 0.8
+    }
+  ],
+  "actionable_gaps": [
+    {
+      "league": "EFL Championship",
+      "club": "Stoke City",
+      "issue": "needs_verification",
+      "notes": "Posts vacancies as club news stories; confirm whether a standalone ATS or careers index page exists."
+    },
+    {
+      "league": "EFL Championship",
+      "club": "Watford",
+      "issue": "needs_verification",
+      "notes": "Watford FC CSE Trust is verified on Teamtailor; verify main club first-team careers URL on watfordfc.com."
+    },
+    {
+      "league": "Bundesliga",
+      "club": "FC Bayern Munich",
+      "issue": "probe_failed (None)",
+      "notes": "https://fcbayern.com/de/karriere"
+    },
+    {
+      "league": "Eredivisie",
+      "club": "Go Ahead Eagles",
+      "issue": "needs_verification",
+      "notes": "DO NOT scrape gae-werkt.nl (regional temp staffing agency). Club uses external Dutch boards for occasional roles."
+    },
+    {
+      "league": "Belgian Pro League",
+      "club": "K.A.A. Gent",
+      "issue": "probe_failed (None)",
+      "notes": "https://www.kaagent.be/nl/onze-club/jobs"
+    },
+    {
+      "league": "Belgian Pro League",
+      "club": "Sint-Truidense V.V.",
+      "issue": "needs_verification",
+      "notes": "Publishes vacancies as individual club news posts; no standalone /vacatures index verified yet."
+    },
+    {
+      "league": "Major League Soccer",
+      "club": "Charlotte FC",
+      "issue": "probe_failed (403)",
+      "notes": "https://www.teamworkonline.com/multiple-properties/tepper-sports-entertainment-jobs/mls-charlotte-jobs"
+    },
+    {
+      "league": "Major League Soccer",
+      "club": "Colorado Rapids",
+      "issue": "probe_failed (403)",
+      "notes": "https://www.teamworkonline.com/multiple-properties/kroenkesportsjobs/colorado-rapids-"
+    },
+    {
+      "league": "Major League Soccer",
+      "club": "LA Galaxy",
+      "issue": "probe_failed (403)",
+      "notes": "https://www.teamworkonline.com/multiple-properties/aeg-sports/mls-los-angeles-galaxy"
+    }
+  ]
+}

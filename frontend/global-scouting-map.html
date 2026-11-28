@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Global Football Scouting &amp; Analysis Radar</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #111827;
+    --card: #161f32;
+    --border: rgba(148, 163, 184, 0.16);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --violet: #7c3aed;
+    --violet-glow: rgba(124, 58, 237, 0.35);
+    --cyan: #22d3ee;
+    --emerald: #10b981;
+    --fuchsia: #e879f9;
+    --amber: #f59e0b;
+    --gold: #fbbf24;
+    --danger: #f43f5e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100dvh; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 13px;
+  }
+  .app-shell { display: flex; flex-direction: column; width: 100%; height: 100dvh; }
+
+  /* Header */
+  .topbar {
+    height: 54px; min-height: 54px; padding: 0 14px;
+    background: rgba(11, 17, 32, 0.96);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    z-index: 650;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand-dot {
+    width: 11px; height: 11px; border-radius: 50%;
+    background: var(--emerald); box-shadow: 0 0 12px var(--emerald);
+    flex-shrink: 0;
+  }
+  .brand-title { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brand-sub { font-size: 11px; color: var(--muted); display: block; }
+  .top-actions { display: flex; align-items: center; gap: 7px; flex-wrap: nowrap; overflow-x: auto; }
+  .seg-group {
+    display: inline-flex; background: #0f172a; border: 1px solid var(--border);
+    border-radius: 8px; padding: 2px; gap: 2px;
+  }
+  .seg-btn, .btn {
+    border: 1px solid transparent; background: transparent; color: var(--muted);
+    padding: 5px 9px; border-radius: 6px; font-size: 11.5px; font-weight: 600;
+    cursor: pointer; white-space: nowrap; transition: 0.15s ease;
+  }
+  .seg-btn.active { background: var(--card); color: var(--text); border-color: var(--border); }
+  .btn { background: var(--card); color: var(--text); border-color: var(--border); }
+  .btn:hover { border-color: rgba(148, 163, 184, 0.4); }
+  .btn-violet { background: var(--violet); color: #fff; border-color: var(--violet); box-shadow: 0 0 14px var(--violet-glow); }
+  .btn-violet:hover { filter: brightness(1.08); }
+  .btn-emerald { background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(16, 185, 129, 0.4); }
+
+  /* Workspace */
+  .workspace { flex: 1; display: flex; position: relative; min-height: 0; overflow: hidden; }
+  .sidebar {
+    width: 375px; min-width: 375px; background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; min-height: 0; z-index: 600;
+  }
+  .controls {
+    padding: 12px; border-bottom: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 8px; overflow-y: auto; max-height: 52%;
+  }
+  .track-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .track-btn {
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    border-radius: 7px; padding: 6px 4px; font-size: 11px; font-weight: 700; cursor: pointer;
+    text-align: center;
+  }
+  .track-btn.active { color: #fff; border-color: var(--violet); background: rgba(124, 58, 237, 0.22); }
+  .track-btn[data-track="paid"].active { border-color: var(--cyan); background: rgba(34, 211, 238, 0.16); color: var(--cyan); }
+  .track-btn[data-track="volunteer"].active { border-color: var(--emerald); background: rgba(16, 185, 129, 0.16); color: #34d399; }
+  .track-btn[data-track="intern"].active { border-color: var(--fuchsia); background: rgba(232, 121, 249, 0.16); color: var(--fuchsia); }
+
+  .intern-subbar { display: none; gap: 4px; flex-wrap: wrap; }
+  .intern-subbar.open { display: flex; }
+
+  .pill-row { display: flex; gap: 5px; flex-wrap: wrap; }
+  .pill {
+    background: #0f172a; border: 1px solid var(--border); color: var(--muted);
+    border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .pill.active { background: rgba(124, 58, 237, 0.24); color: #fff; border-color: var(--violet); }
+
+  .input, select, textarea {
+    width: 100%; background: #0f172a; border: 1px solid var(--border);
+    color: var(--text); border-radius: 7px; padding: 7px 10px; font-size: 12px;
+    outline: none; font-family: inherit;
+  }
+  .input:focus, select:focus, textarea:focus { border-color: var(--violet); }
+  .filter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+  /* League Combobox */
+  .combo-wrap { position: relative; }
+  .combo-trigger {
+    width: 100%; background: #0f172a; border: 1px solid var(--border);
+    color: var(--text); border-radius: 7px; padding: 7px 10px; font-size: 12px;
+    display: flex; align-items: center; justify-content: space-between; cursor: pointer;
+  }
+  .combo-menu {
+    display: none; position: absolute; left: 0; right: 0; top: calc(100% + 4px);
+    background: #0f172a; border: 1px solid rgba(148,163,184,0.3); border-radius: 8px;
+    max-height: 230px; overflow-y: auto; z-index: 700; padding: 6px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+  }
+  .combo-menu.open { display: block; }
+  .combo-opt {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 5px 7px; border-radius: 5px; cursor: pointer; font-size: 11.5px;
+  }
+  .combo-opt:hover { background: var(--card); }
+  .combo-opt label { display: flex; align-items: center; gap: 7px; cursor: pointer; flex: 1; }
+  .chip-bar { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(124, 58, 237, 0.22); border: 1px solid rgba(124, 58, 237, 0.5);
+    color: #ede9fe; border-radius: 999px; padding: 2px 8px; font-size: 10.5px; font-weight: 600;
+  }
+  .chip button { background: none; border: none; color: #ddd6fe; cursor: pointer; font-weight: 700; }
+
+  /* List */
+  .list-meta {
+    padding: 7px 12px; font-size: 11px; color: var(--muted);
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid var(--border); background: rgba(15,23,42,0.6);
+  }
+  .cards { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 11px; cursor: pointer; transition: 0.15s ease;
+  }
+  .card:hover, .card.active { border-color: var(--violet); transform: translateY(-1px); }
+  .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; margin-bottom: 4px; }
+  .card-title { font-weight: 700; font-size: 12.5px; color: var(--text); line-height: 1.3; }
+  .card-org { font-size: 11.5px; color: #cbd5e1; margin-bottom: 5px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .badge {
+    font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 5px;
+    border: 1px solid var(--border); background: #0f172a; color: var(--muted);
+  }
+  .badge-paid { color: var(--cyan); border-color: rgba(34,211,238,0.4); background: rgba(34,211,238,0.1); }
+  .badge-vol { color: #34d399; border-color: rgba(16,185,129,0.4); background: rgba(16,185,129,0.1); }
+  .badge-intern { color: var(--fuchsia); border-color: rgba(232,121,249,0.4); background: rgba(232,121,249,0.1); }
+  .badge-match { color: #fef3c7; border-color: var(--gold); background: rgba(251,191,36,0.2); }
+  .badge-warn { color: #fcd34d; border-color: rgba(245,158,11,0.45); background: rgba(245,158,11,0.12); }
+
+  /* Map */
+  .map-wrap { flex: 1; position: relative; min-width: 0; min-height: 0; background: var(--bg); }
+  #map { width: 100%; height: 100%; background: var(--bg); }
+  .leaflet-popup-pane { z-index: 800 !important; }
+  .leaflet-popup-content-wrapper {
+    background: #111827; color: var(--text); border: 1px solid rgba(148,163,184,0.28);
+    border-radius: 10px; box-shadow: 0 12px 28px rgba(0,0,0,0.65);
+  }
+  .leaflet-popup-tip { background: #111827; }
+  .leaflet-popup-content { margin: 11px 13px; width: 270px !important; max-height: 52vh; overflow-y: auto; }
+  .popup-title { font-weight: 700; font-size: 13px; margin-bottom: 3px; }
+  .popup-org { color: #cbd5e1; font-size: 11.5px; margin-bottom: 7px; }
+  .popup-sum { font-size: 11.5px; color: var(--muted); line-height: 1.45; margin: 7px 0; }
+  .popup-link {
+    display: inline-block; margin-top: 6px; padding: 6px 10px; border-radius: 6px;
+    background: var(--violet); color: #fff; text-decoration: none; font-weight: 700; font-size: 11.5px;
+  }
+  .facet-bar-row { display: flex; align-items: center; gap: 6px; font-size: 10.5px; margin: 3px 0; }
+  .facet-track { flex: 1; height: 6px; background: #1e293b; border-radius: 4px; overflow: hidden; }
+  .facet-fill { height: 100%; background: linear-gradient(90deg, var(--violet), var(--cyan)); }
+
+  /* Legend */
+  .legend-box {
+    position: absolute; left: 12px; bottom: calc(14px + env(safe-area-inset-bottom));
+    z-index: 500; background: rgba(17, 24, 39, 0.92);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 9px 11px; backdrop-filter: blur(8px); min-width: 175px;
+  }
+  .legend-box.collapsed { padding: 0; min-width: auto; border-radius: 999px; }
+  .legend-toggle-pill {
+    display: none; background: rgba(17,24,39,0.94); color: var(--text);
+    border: none; padding: 7px 12px; border-radius: 999px; font-weight: 700; font-size: 11.5px; cursor: pointer;
+  }
+  .legend-box.collapsed .legend-toggle-pill { display: inline-flex; align-items: center; gap: 6px; }
+  .legend-box.collapsed .legend-body { display: none; }
+  .legend-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-weight: 700; font-size: 11px; }
+  .legend-row { display: flex; align-items: center; gap: 7px; font-size: 11px; color: #cbd5e1; margin: 3px 0; }
+  .ldot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  /* Custom Markers */
+  .pin-dot {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 2px solid #fff; display: flex; align-items: center; justify-content: center;
+    font-size: 9px; font-weight: 800; color: #0b1120; box-shadow: 0 0 12px rgba(0,0,0,0.65);
+  }
+  .pin-paid { background: var(--cyan); box-shadow: 0 0 12px rgba(34,211,238,0.75); }
+  .pin-vol { background: var(--emerald); box-shadow: 0 0 12px rgba(16,185,129,0.75); }
+  .pin-intern { background: var(--fuchsia); box-shadow: 0 0 12px rgba(232,121,249,0.75); }
+  .pin-ongoing { background: var(--amber); }
+  .pin-bench { background: #818cf8; }
+  .pin-match {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: var(--violet); border: 2.5px solid var(--gold); color: #fff;
+    font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 16px rgba(251,191,36,0.75); position: relative;
+  }
+  .pin-rank {
+    position: absolute; top: -7px; right: -7px; background: var(--gold); color: #0b1120;
+    font-size: 9px; font-weight: 900; padding: 1px 4px; border-radius: 999px;
+  }
+
+  /* Drawers & Modals */
+  .backdrop { display: none; position: fixed; inset: 0; background: rgba(2,6,23,0.65); z-index: 900; }
+  .backdrop.open { display: block; }
+  .drawer {
+    position: fixed; top: 0; right: -500px; width: min(460px, 100vw); height: 100dvh;
+    background: var(--panel); border-left: 1px solid var(--border);
+    z-index: 950; display: flex; flex-direction: column; transition: right 0.22s ease;
+  }
+  .drawer.open { right: 0; }
+  .drawer-head {
+    padding: 14px 16px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .drawer-body { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .box { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 11px; display: flex; flex-direction: column; gap: 8px; }
+  .dropzone {
+    border: 1.5px dashed rgba(124,58,237,0.6); border-radius: 9px; padding: 16px;
+    text-align: center; cursor: pointer; background: rgba(124,58,237,0.06);
+  }
+  .dropzone:hover { background: rgba(124,58,237,0.14); }
+  .disclosure {
+    background: rgba(34,211,238,0.08); border: 1px solid rgba(34,211,238,0.3);
+    border-radius: 8px; padding: 8px 10px; font-size: 11px; color: #cffafe; line-height: 1.4;
+  }
+
+  .modal {
+    display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    width: min(460px, calc(100vw - 24px)); max-height: 85dvh; overflow-y: auto;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    z-index: 960; padding: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.75);
+  }
+  .modal.open { display: flex; flex-direction: column; gap: 11px; }
+
+  .toast, .err-banner {
+    display: none; position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+    z-index: 850; padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  }
+  .toast { background: #1e293b; border: 1px solid var(--cyan); color: #e2e8f0; }
+  .err-banner { background: #4c0519; border: 1px solid var(--danger); color: #ffe4e6; }
+  .toast.show, .err-banner.show { display: flex; align-items: center; gap: 10px; }
+
+  /* Mobile toggle */
+  .mobile-toggle {
+    display: none; position: absolute; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom));
+    z-index: 550; padding: 9px 14px; border-radius: 999px;
+    background: var(--violet); color: #fff; border: 1px solid rgba(255,255,255,0.2);
+    font-weight: 700; font-size: 12px; box-shadow: 0 6px 20px rgba(124,58,237,0.55); cursor: pointer;
+  }
+
+  @media (max-width: 900px) {
+    .brand-sub { display: none; }
+    .sidebar {
+      position: absolute; inset: 0; width: 100%; min-width: 0;
+      transform: translateY(100%); transition: transform 0.22s ease;
+    }
+    .sidebar.mobile-open { transform: translateY(0); }
+    .mobile-toggle { display: inline-flex; align-items: center; gap: 6px; }
+  }
+
+  /* Compact ?mode=widget for Windows pywebview */
+  body.widget-mode .topbar { height: 38px; min-height: 38px; padding: 0 10px; }
+  body.widget-mode .brand-sub, body.widget-mode .seg-group, body.widget-mode .hide-widget { display: none !important; }
+  body.widget-mode .sidebar { display: none !important; }
+  body.widget-mode .widget-feed {
+    display: flex; flex-direction: column; height: 132px; overflow-y: auto;
+    background: var(--panel); border-top: 1px solid var(--border); padding: 6px 8px; gap: 5px;
+  }
+  .widget-feed { display: none; }
+  .pywebview-drag-region { -webkit-app-region: drag; cursor: move; }
+  .pywebview-drag-region button { -webkit-app-region: no-drag; }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar pywebview-drag-region">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <div>
+        <span class="brand-title">Global Scouting Radar</span>
+        <span class="brand-sub" id="headerStats">36 Roles · 5 Continents · Zero-Key Esri</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <div class="seg-group" id="basemapGroup">
+        <button class="seg-btn active" data-layer="dark">Dark</button>
+        <button class="seg-btn" data-layer="light">Light</button>
+        <button class="seg-btn" data-layer="street">Street</button>
+      </div>
+      <button class="btn hide-widget" id="resetViewBtn">Reset</button>
+      <button class="btn btn-violet hide-widget" id="cvDrawerBtn">CV Match</button>
+      <button class="btn hide-widget" id="feedModalBtn">Feed Sync</button>
+      <button class="btn btn-emerald" id="widgetExpandBtn" style="display:none">Full Map</button>
+      <button class="btn" id="widgetHideBtn" style="display:none">Hide</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="sidebar" id="sidebar">
+      <div class="controls">
+        <div class="track-bar" id="trackBar">
+          <button class="track-btn active" data-track="all">All</button>
+          <button class="track-btn" data-track="paid">Paid</button>
+          <button class="track-btn" data-track="volunteer">Volunteer</button>
+          <button class="track-btn" data-track="intern">Interns</button>
+        </div>
+
+        <div class="intern-subbar" id="internSubbar">
+          <button class="pill active" data-intern="all">All Interns</button>
+          <button class="pill" data-intern="paid">Paid Interns</button>
+          <button class="pill" data-intern="unpaid">Unpaid / Credit</button>
+          <button class="pill" data-intern="remote">Remote Interns</button>
+        </div>
+
+        <input class="input" id="searchInput" type="search" placeholder="Search club, role, Python, Wyscout, city..." />
+
+        <div class="combo-wrap" id="leagueCombo">
+          <button class="combo-trigger" type="button" id="leagueTrigger">
+            <span id="leagueLabel">Competitions &amp; Leagues (All)</span>
+            <span>▾</span>
+          </button>
+          <div class="combo-menu" id="leagueMenu">
+            <input class="input" id="leagueSearch" placeholder="Filter leagues..." style="margin-bottom:6px" />
+            <div id="leagueOptions"></div>
+          </div>
+          <div class="chip-bar" id="leagueChips"></div>
+        </div>
+
+        <div class="pill-row" id="continentPills"></div>
+
+        <div class="filter-grid">
+          <select id="workModeSelect">
+            <option value="all">Work Mode: All</option>
+            <option value="Remote">Remote</option>
+            <option value="Hybrid">Hybrid</option>
+            <option value="On-Site">On-Site</option>
+          </select>
+          <select id="disciplineSelect">
+            <option value="all">Discipline: All</option>
+            <option value="Scouting / Talent ID">Scouting / Talent ID</option>
+            <option value="Video Analysis">Video Analysis</option>
+            <option value="Data / Quantitative">Data / Quantitative</option>
+          </select>
+        </div>
+
+        <div class="filter-grid">
+          <select id="statusSelect">
+            <option value="all">Status: All</option>
+            <option value="Open Now">Open Now</option>
+            <option value="Ongoing Pathway">Ongoing Pathway</option>
+            <option value="Benchmark / Target">Benchmark / Target</option>
+          </select>
+          <select id="sortSelect">
+            <option value="deadline">Sort: Urgent Deadline</option>
+            <option value="match">Sort: Best CV Match</option>
+            <option value="org">Sort: Club A–Z</option>
+            <option value="track">Sort: Role Track</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="list-meta">
+        <span id="resultCount">Showing 0 roles</span>
+        <label id="matchedOnlyWrap" style="display:none; cursor:pointer; color:#fde68a; font-weight:700;">
+          <input type="checkbox" id="matchedOnlyToggle" /> Matched Only
+        </label>
+      </div>
+      <div class="cards" id="cardsList"></div>
+    </aside>
+
+    <main class="map-wrap">
+      <div id="map"></div>
+      <div class="toast" id="toastBox"><span id="toastMsg"></span><button class="btn" onclick="document.getElementById('toastBox').classList.remove('show')">×</button></div>
+      <div class="err-banner" id="errBox"><span id="errMsg"></span><button class="btn" onclick="document.getElementById('errBox').classList.remove('show')">×</button></div>
+
+      <div class="legend-box" id="legendBox">
+        <button class="legend-toggle-pill" id="legendExpandBtn">Key · <span id="legendPinCount">37</span></button>
+        <div class="legend-body">
+          <div class="legend-head">
+            <span>Map Key</span>
+            <button class="btn" id="legendCollapseBtn" style="padding:1px 6px">−</button>
+          </div>
+          <div class="legend-row" id="legendMatchRow" style="display:none"><span class="ldot" style="background:var(--violet);border:2px solid var(--gold)"></span>CV Top Match (%)</div>
+          <div class="legend-row"><span class="ldot" style="background:var(--cyan)"></span>Live Paid Role ($)</div>
+          <div class="legend-row"><span class="ldot" style="background:var(--emerald)"></span>Live Volunteer</div>
+          <div class="legend-row"><span class="ldot" style="background:var(--fuchsia)"></span>Live Internship (INT)</div>
+          <div class="legend-row"><span class="ldot" style="background:var(--amber)"></span>Ongoing Pathway</div>
+          <div class="legend-row"><span class="ldot" style="background:#818cf8"></span>Benchmark / Target</div>
+        </div>
+      </div>
+
+      <button class="mobile-toggle" id="mobileToggleBtn">List (36)</button>
+    </main>
+  </div>
+
+  <div class="widget-feed" id="widgetFeed"></div>
+</div>
+
+<!-- Backdrop -->
+<div class="backdrop" id="backdrop"></div>
+
+<!-- CV Upload & Match Slide-Over Drawer -->
+<aside class="drawer" id="cvDrawer">
+  <div class="drawer-head">
+    <div>
+      <div style="font-weight:700;font-size:14px">CV Upload &amp; Semantic Matcher</div>
+      <div style="font-size:11px;color:var(--muted)">PII-stripped 3-facet vector + BM25 hybrid matching</div>
+    </div>
+    <button class="btn" id="closeCvDrawerBtn">✕</button>
+  </div>
+  <div class="drawer-body">
+    <div class="box">
+      <div style="display:flex;gap:6px;align-items:center">
+        <input class="input" id="apiUrlInput" value="http://127.0.0.1:8000" placeholder="FastAPI base URL" />
+        <button class="btn" id="checkHealthBtn">Check</button>
+      </div>
+      <div id="healthStatus" style="font-size:11px;color:var(--muted)">Status: Not checked (Offline Demo works without backend)</div>
+    </div>
+
+    <div class="box">
+      <div class="dropzone" id="cvDropzone">
+        <input type="file" id="cvFileInput" accept=".pdf,.docx" style="display:none" />
+        <div style="font-weight:700;margin-bottom:4px" id="cvFileLabel">Drop PDF / DOCX CV here or click to browse</div>
+        <div style="font-size:11px;color:var(--muted)">Max 10 MB · PII stripped before embedding</div>
+      </div>
+      <div class="filter-grid">
+        <select id="cvTrackOpt">
+          <option value="all">Match Track: All</option>
+          <option value="paid">Paid</option>
+          <option value="volunteer">Volunteer</option>
+          <option value="intern">Internships</option>
+        </select>
+        <select id="cvModeOpt">
+          <option value="all">Work Mode: All</option>
+          <option value="remote">Remote</option>
+          <option value="hybrid">Hybrid</option>
+          <option value="on-site">On-Site</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn btn-violet" id="runCvMatchBtn" style="flex:1">Upload &amp; Match CV</button>
+        <button class="btn" id="runCvParseBtn">Parse Only</button>
+      </div>
+      <button class="btn btn-emerald" id="runDemoMatchBtn">Run Offline Demo Match (Instant Preview)</button>
+      <div id="cvStatusMsg" style="font-size:11.5px;color:#cbd5e1"></div>
+    </div>
+
+    <div id="cvResultSection" style="display:none;flex-direction:column;gap:10px">
+      <div class="disclosure" id="aiDisclosureBox"></div>
+      <div class="box" id="piiAuditBox" style="display:none">
+        <div style="font-weight:700;font-size:12px">PII Redaction Audit</div>
+        <div id="piiAuditDetails" style="font-size:11px;color:var(--muted)"></div>
+      </div>
+
+      <div class="box">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-weight:700;font-size:12px">Extracted Scouting Profile (Editable)</span>
+          <button class="btn" id="clearMatchBtn">Clear Matches</button>
+        </div>
+        <div id="profileChipsEditor" style="display:flex;flex-direction:column;gap:8px"></div>
+        <label style="font-size:11px;color:var(--muted)">Tactical Summary
+          <textarea id="profTactical" rows="2"></textarea>
+        </label>
+        <label style="font-size:11px;color:var(--muted)">Technical Stack Summary
+          <textarea id="profTechnical" rows="2"></textarea>
+        </label>
+        <label style="font-size:11px;color:var(--muted)">Environment &amp; Leagues Summary
+          <textarea id="profEnvironment" rows="2"></textarea>
+        </label>
+        <button class="btn btn-violet" id="rematchProfileBtn">Re-Match Edited Profile</button>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- Feed Sync Modal -->
+<div class="modal" id="feedModal">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <strong style="font-size:14px">Feed Sync &amp; Exports</strong>
+    <button class="btn" id="closeFeedModalBtn">✕</button>
+  </div>
+  <label style="font-size:11.5px;color:var(--muted)">Hosted <code>opportunities.json</code> URL
+    <input class="input" id="feedUrlInput" placeholder="https://username.github.io/scouting-radar/data/opportunities.json" style="margin-top:4px" />
+  </label>
+  <div style="display:flex;gap:6px;flex-wrap:wrap">
+    <button class="btn btn-violet" id="syncFeedNowBtn">Save &amp; Sync Feed</button>
+    <button class="btn" id="downloadJsonBtn">Download JSON</button>
+    <button class="btn" id="downloadCsvBtn">Download Filtered CSV</button>
+  </div>
+  <button class="btn" id="toggleWidgetPreviewBtn">Toggle Compact Widget Preview</button>
+  <div id="feedSyncStatus" style="font-size:11px;color:var(--muted)">Using bundled 36-role global snapshot.</div>
+</div>
+
+<script>
+const EMBEDDED_OPPORTUNITIES = [{"id": "eu-wrexham-euro-scout", "title": "European Remote Scout Consultant (North & South Europe)", "org": "Wrexham AFC", "location": "Wrexham / Remote Europe", "continent": "Europe", "competition": "EFL Championship", "lat": 53.052, "lon": -3.0038, "roleTrack": "paid", "workMode": "Remote", "discipline": "Scouting / Talent ID", "status": "Open Now", "deadline": "2026-12-15", "summary": "Remote regional video and live scouting across Northern and Southern European markets reporting into the UK recruitment leadership.", "requirements": ["Technical Scouting", "Wyscout", "European Leagues", "Video Analysis"], "url": "https://careers.wrexhamafc.co.uk/vacancies"}, {"id": "eu-blackburn-ds", "title": "Recruitment Data Scientist", "org": "Blackburn Rovers", "location": "Blackburn, UK", "continent": "Europe", "competition": "EFL Championship", "lat": 53.7286, "lon": -2.4892, "roleTrack": "paid", "workMode": "Hybrid", "discipline": "Data / Quantitative", "status": "Open Now", "deadline": "2026-12-12", "summary": "Build player profiling models, event/tracking pipelines, and recruitment shortlisting dashboards using Python and SQL.", "requirements": ["Python", "SQL", "scikit-learn", "StatsBomb", "Recruitment Analysis"], "url": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx"}, {"id": "eu-newcastle-nuw-analyst", "title": "NUW Lead Opposition Performance Analyst", "org": "Newcastle United", "location": "Newcastle upon Tyne, UK", "continent": "Europe", "competition": "Premier League / WSL", "lat": 54.9756, "lon": -1.6217, "roleTrack": "paid", "workMode": "On-Site", "discipline": "Video Analysis", "status": "Open Now", "deadline": "2026-12-10", "summary": "Lead pre-match opposition scouting, tactical video coding, and set-piece reporting for Newcastle United Women.", "requirements": ["Opposition Analysis", "Video Analysis", "Hudl / Sportscode", "Tactical Reporting"], "url": "https://careers.newcastleunited.com/"}, {"id": "eu-bristol-pipeline", "title": "Head of Player Pipeline Recruitment", "org": "Bristol City", "location": "Bristol, UK", "continent": "Europe", "competition": "EFL Championship", "lat": 51.44, "lon": -2.6203, "roleTrack": "paid", "workMode": "Hybrid", "discipline": "Scouting / Talent ID", "status": "Open Now", "deadline": "2026-12-14", "summary": "Oversee emerging talent identification, academy-to-first-team recruitment alignment, and data-backed screening workflows.", "requirements": ["Technical Scouting", "Recruitment Analysis", "Academy / Youth Talent ID", "EFL"], "url": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx"}, {"id": "eu-burnley-perf-analyst", "title": "First Team Performance Analyst", "org": "Burnley FC", "location": "Burnley, UK", "continent": "Europe", "competition": "EFL Championship", "lat": 53.789, "lon": -2.2302, "roleTrack": "paid", "workMode": "On-Site", "discipline": "Video Analysis", "status": "Open Now", "deadline": "2026-12-11", "summary": "Deliver live match coding, post-match tactical reviews, and individual player clip packages for first-team coaching staff.", "requirements": ["Video Analysis", "Opposition Analysis", "Hudl / Sportscode"], "url": "https://careers.burnleyfootballclub.com/"}, {"id": "eu-nottm-forest-acad-analyst", "title": "Academy Head of Performance Analysis", "org": "Nottingham Forest", "location": "Nottingham, UK", "continent": "Europe", "competition": "Premier League", "lat": 52.94, "lon": -1.1328, "roleTrack": "paid", "workMode": "On-Site", "discipline": "Video Analysis", "status": "Open Now", "deadline": "2026-12-18", "summary": "Lead academy video analysis operations, analyst development, and tactical profiling across U18/U21 phases.", "requirements": ["Video Analysis", "Academy / Youth Talent ID", "Premier League"], "url": "https://careers.nottinghamforest.co.uk/"}, {"id": "eu-crystal-palace-scout", "title": "Academy Scout (Regional)", "org": "Crystal Palace", "location": "London, UK", "continent": "Europe", "competition": "Premier League", "lat": 51.3983, "lon": -0.0855, "roleTrack": "paid", "workMode": "Hybrid", "discipline": "Scouting / Talent ID", "status": "Open Now", "deadline": "2026-12-20", "summary": "Identify high-potential youth players across regional fixtures and submit standardized technical scouting reports.", "requirements": ["FA Talent ID Level 2", "Academy / Youth Talent ID", "Live Scouting"], "url": "https://careers.cpfc.co.uk/"}, {"id": "eu-wolves-acad-scout", "title": "West Midlands Regional Academy Scout", "org": "Wolverhampton Wanderers", "location": "Wolverhampton, UK", "continent": "Europe", "competition": "EFL Championship", "lat": 52.5903, "lon": -2.1306, "roleTrack": "paid", "workMode": "Hybrid", "discipline": "Scouting / Talent ID", "status": "Open Now", "deadline": "2026-12-19", "summary": "Cover regional grassroots and academy matches producing structured player evaluations and follow-up shortlists.", "requirements": ["Academy / Youth Talent ID", "Live Scouting", "PFSA Level 2"], "url": "https://www.wolves.co.uk/club/vacancies/"}, {"id": "eu-norwich-placement", "title": "Performance Analysis BSc Placement Student", "org": "Norwich City", "location": "Norwich, UK", "continent": "Europe", "competition": "EFL Championship", "lat": 52.6222, "lon": 1.3092, "roleTrack": "intern", "internType": "paid", "workMode": "On-Site", "discipline": "Video Analysis", "status": "Open Now", "deadline": "2026-12-22", "summary": "Full-season university placement supporting academy and first-team filming, match tagging, and tactical KPI dashboards.", "requirements": ["Video Analysis", "Excel / VBA", "Hudl / Sportscode"], "url": "https://careers.canaries.co.uk/"}, {"id": "eu-antwerp-screener", "title": "Scout / Video Screener", "org": "Royal Antwerp F.C.", "location": "Antwerp, Belgium", "continent": "Europe", "competition": "Belgian Pro League", "lat": 51.2325, "lon": 4.4722, "roleTrack": "paid", "workMode": "Hybrid", "discipline": "Scouting / Talent ID", "status": "Open Now", "deadline": "2026-12-15", "summary": "First-stage video screening and tactical profiling of international targets across European and emerging leagues.", "requirements": ["Technical Scouting", "Video Analysis", "Wyscout", "Belgian Pro League"], "url": "https://www.royalantwerpfc.be/club/vacatures"}, {"id": "eu-cercle-intern", "title": "Intern Performance Analyst & Youth Talent Scouts", "org": "Cercle Brugge K.S.V.", "location": "Bruges, Belgium", "continent": "Europe", "competition": "Belgian Pro League", "lat": 51.1933, "lon": 3.1806, "roleTrack": "intern", "internType": "unpaid", "workMode": "Hybrid", "discipline": "Video Analysis", "status": "Open Now", "deadline": "2026-12-31", "summary": "Performance analysis internship and youth talent scouting opportunities embedded in Cercle Brugge's football department.", "requirements": ["Video Analysis", "Technical Scouting", "Belgian Pro League"], "url": "https://cerclebrugge.be/en/contact/vacancies/9eaad319-8101-4172-af8f-a179fa698917"}, {"id": "eu-anderlecht-data-intern", "title": "Stage Data Engineer (Football & Club Data)", "org": "R.S.C. Anderlecht", "location": "Brussels, Belgium", "continent": "Europe", "competition": "Belgian Pro League", "lat": 50.8342, "lon": 4.2983, "roleTrack": "intern", "internType": "unpaid", "workMode": "Hybrid", "discipline": "Data / Quantitative", "status": "Open Now", "deadline": "2026-12-30", "summary": "Build ETL pipelines, analytics models, and reporting tools supporting club data operations in Brussels.", "requirements": ["Python", "SQL", "Pandas", "Data / Quantitative Analytics"], "url": "https://www.rsca.be/en/club/jobs"}, {"id": "eu-groningen-vol-analyst", "title": "Assistent Video-Analist Eerste Elftal (Volunteer)", "org": "FC Groningen", "location": "Groningen, Netherlands", "continent": "Europe", "competition": "Eredivisie", "lat": 53.2058, "lon": 6.5917, "roleTrack": "volunteer", "workMode": "Hybrid", "discipline": "Video Analysis", "status": "Open Now", "deadline": "2026-12-20", "summary": "Voluntary assistant video analyst supporting first-team and academy filming, match coding, and tactical clip preparation.", "requirements": ["Video Analysis", "Eredivisie", "Opposition Analysis"], "url": "https://www.fcgroningen.nl/club-info/organisatie/vacatures/"}, {"id": "eu-werder-intern", "title": "Pflichtpraktikant Spielanalyse im Leistungszentrum", "org": "SV Werder Bremen", "location": "Bremen, Germany", "continent": "Europe", "competition": "Bundesliga", "lat": 53.0664, "lon": 8.8375, "roleTrack": "intern", "internType": "paid", "workMode": "On-Site", "discipline": "Video Analysis", "status": "Open Now", "deadline": "2026-12-28", "summary": "Mandatory university internship in match analysis inside Werder Bremen's youth performance center (NLZ).", "requirements": ["Video Analysis", "German", "Bundesliga", "Academy / Youth Talent ID"], "url": "https://karriere.werder.de/"}, {"id": "eu-frankfurt-data", "title": "Data Analyst & BI / Data Science Werkstudent", "org": "Eintracht Frankfurt", "location": "Frankfurt, Germany", "continent": "Europe", "competition": "Bundesliga", "lat": 50.0686, "lon": 8.6454, "roleTrack": "paid", "workMode": "Hybrid", "discipline": "Data / Quantitative", "status": "Open Now", "deadline": "2026-12-21", "summary": "Statistical modeling, dashboards, and Python/SQL analytics pipelines supporting Eintracht Frankfurt Fußball AG.", "requirements": ["Python", "SQL", "Power BI", "Bundesliga", "Data / Quantitative Analytics"], "url": "https://klub.eintracht.de/jobs/ag/"}, {"id": "eu-hoffenheim-ai", "title": "AI / KI-Engineer & Academy Internships", "org": "TSG Hoffenheim", "location": "Sinsheim, Germany", "continent": "Europe", "competition": "Bundesliga", "lat": 49.2381, "lon": 8.8875, "roleTrack": "paid", "workMode": "Hybrid", "discipline": "Data / Quantitative", "status": "Open Now", "deadline": "2026-12-23", "summary": "Applied AI engineering and academy analytics internships at TSG Hoffenheim's innovation hub.", "requirements": ["Python", "PyTorch", "Tracking / Spatio-Temporal Data", "Bundesliga"], "url": "https://www.tsg-hoffenheim.de/tsg/karriere/stellenangebote"}, {"id": "eu-pfsa-network", "title": "PFSA Certified Scouting Network", "org": "The PFSA", "location": "Manchester / Remote UK & EU", "continent": "Europe", "competition": "Multi-League", "lat": 53.4808, "lon": -2.2426, "roleTrack": "volunteer", "workMode": "Remote", "discipline": "Scouting / Talent ID", "status": "Ongoing Pathway", "deadline": null, "summary": "Certified scout portfolio network connecting PFSA Level 2+ scouts with UK and European clubs recruiting analysts and scouts.", "requirements": ["PFSA Level 2", "PFSA Technical Scouting", "Technical Scouting"], "url": "https://thepfsa.co.uk/jobs/"}, {"id": "eu-tm-europe", "title": "Transfermarkt Volunteer Data Scout (Europe)", "org": "Transfermarkt GmbH", "location": "Hamburg / Remote Europe", "continent": "Europe", "competition": "Multi-League", "lat": 53.5511, "lon": 9.9937, "roleTrack": "volunteer", "workMode": "Remote", "discipline": "Data / Quantitative", "status": "Ongoing Pathway", "deadline": null, "summary": "Remote volunteer data scouting verifying squads, player positions, transfer records, and market data across European tiers.", "requirements": ["Transfermarkt", "Recruitment Analysis", "Data / Quantitative Analytics"], "url": "https://www.transfermarkt.com/"}, {"id": "eu-360scouting", "title": "Remote Video Scout Assessment Pathway", "org": "360 Scouting", "location": "Groningen / Remote Global", "continent": "Europe", "competition": "Multi-League", "lat": 53.2194, "lon": 6.5665, "roleTrack": "volunteer", "workMode": "Remote", "discipline": "Video Analysis", "status": "Ongoing Pathway", "deadline": null, "summary": "Periodic practical scouting assessments recruiting remote video scouts worldwide to produce reports for European clubs.", "requirements": ["Video Analysis", "Technical Scouting", "English"], "url": "https://360scouting.com/become-a-scout/"}, {"id": "eu-tactalyse", "title": "Online Tactical Video Coach (License Model)", "org": "Tactalyse", "location": "Utrecht / Remote Europe", "continent": "Europe", "competition": "Multi-League", "lat": 52.0907, "lon": 5.1214, "roleTrack": "paid", "workMode": "Remote", "discipline": "Video Analysis", "status": "Ongoing Pathway", "deadline": null, "caveat": "Commercial license-holder model rather than salaried employment.", "summary": "Remote evening tactical video coaching for professional and academy players across 20+ countries.", "requirements": ["Video Analysis", "Opposition Analysis", "English"], "url": "https://tactalyse.com/"}, {"id": "na-montreal-analytics", "title": "Head of Sporting Analytics & Director of Scouting", "org": "CF Montréal", "location": "Montreal, Canada", "continent": "North America", "competition": "Major League Soccer", "lat": 45.5631, "lon": -73.5525, "roleTrack": "paid", "workMode": "On-Site", "discipline": "Data / Quantitative", "status": "Open Now", "deadline": "2026-12-18", "summary": "Lead sporting analytics, player recruitment modeling, and scouting operations for CF Montréal in MLS.", "requirements": ["Python", "SQL", "Recruitment Analysis", "MLS / USL", "French"], "url": "https://www.cfmontreal.com/club/carrieres"}, {"id": "na-dallas-video-intern", "title": "2027 Season Internship — Academy Video Analyst", "org": "FC Dallas", "location": "Frisco, TX, USA", "continent": "North America", "competition": "Major League Soccer", "lat": 33.1544, "lon": -96.8353, "roleTrack": "intern", "internType": "paid", "workMode": "On-Site", "discipline": "Video Analysis", "status": "Open Now", "deadline": "2026-12-31", "summary": "Full-season academy video filming, coding, and tactical feedback supporting MLS NEXT and North Texas SC.", "requirements": ["Video Analysis", "MLS / USL", "Academy / Youth Talent ID"], "url": "https://www.teamworkonline.com/soccer-jobs/fc-dallas-jobs/fc-dallas"}, {"id": "na-portland-data", "title": "Associate Data Analyst (Soccer)", "org": "Portland Timbers", "location": "Portland, OR, USA", "continent": "North America", "competition": "Major League Soccer", "lat": 45.5216, "lon": -122.6917, "roleTrack": "paid", "workMode": "On-Site", "discipline": "Data / Quantitative", "status": "Open Now", "deadline": "2026-12-16", "summary": "Build event and tracking data analyses, opposition briefings, and recruitment screening models for Portland Timbers.", "requirements": ["Python", "SQL", "StatsBomb", "SkillCorner", "MLS / USL"], "url": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing"}, {"id": "na-seattle-perf-intern", "title": "2027 Performance Internship (Educational)", "org": "Seattle Sounders FC", "location": "Seattle, WA, USA", "continent": "North America", "competition": "Major League Soccer", "lat": 47.5952, "lon": -122.3316, "roleTrack": "intern", "internType": "unpaid", "workMode": "On-Site", "discipline": "Data / Quantitative", "status": "Open Now", "deadline": "2026-12-20", "summary": "Educational performance and data tracking internship embedded across Sounders FC and Seattle Reign environments.", "requirements": ["Data / Quantitative Analytics", "MLS / USL", "Excel / VBA"], "url": "https://www.teamworkonline.com/soccer-jobs/seattle-sounders/sounders-reign-fc"}, {"id": "na-miami-bi-intern", "title": "Intern, Business Intelligence & Analytics (Sprint Season)", "org": "Inter Miami CF", "location": "Miami, FL, USA", "continent": "North America", "competition": "Major League Soccer", "lat": 25.7781, "lon": -80.2442, "roleTrack": "intern", "internType": "paid", "workMode": "Hybrid", "discipline": "Data / Quantitative", "status": "Open Now", "deadline": "2026-12-19", "summary": "Software development and BI analytics internship supporting club data infrastructure and reporting.", "requirements": ["Python", "SQL", "Tableau", "MLS / USL"], "url": "https://recruiting.paylocity.com/recruiting/jobs/All/4ec3259e-b119-41ed-9958-51fba03e38ab/Inter-Miami-CF-LLC"}, {"id": "na-dc-united-intern", "title": "Spring 2027 Soccer Operations / Analytics Intern", "org": "D.C. United", "location": "Washington, DC, USA", "continent": "North America", "competition": "Major League Soccer", "lat": 38.8685, "lon": -77.0129, "roleTrack": "intern", "internType": "unpaid", "workMode": "Hybrid", "discipline": "Scouting / Talent ID", "status": "Open Now", "deadline": "2026-12-15", "summary": "Support soccer operations, video scouting clip organization, and opponent dossiers during MLS pre-season.", "requirements": ["Technical Scouting", "Video Analysis", "MLS / USL"], "url": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing"}, {"id": "na-scoutsport-dual", "title": "Remote Volunteer Video Scout & Analyst (Global)", "org": "Scout Sport", "location": "Toronto & Cape Town (Remote)", "continent": "North America", "competition": "Multi-League", "lat": 43.6532, "lon": -79.3832, "secondaryCoords": [{"label": "Cape Town", "lat": -33.9249, "lon": 18.4241, "continent": "Africa"}], "roleTrack": "volunteer", "workMode": "Remote", "discipline": "Video Analysis", "status": "Open Now", "deadline": "2026-12-31", "summary": "Fully remote volunteer scouting and match analysis pathway covering North American and African football markets.", "requirements": ["Video Analysis", "Technical Scouting", "English"], "url": "https://www.linkedin.com/"}, {"id": "na-tm-americas", "title": "Transfermarkt Volunteer Data Scout (MLS / Liga MX)", "org": "Transfermarkt North America", "location": "New York / Remote NA", "continent": "North America", "competition": "Major League Soccer", "lat": 40.7128, "lon": -74.006, "roleTrack": "volunteer", "workMode": "Remote", "discipline": "Data / Quantitative", "status": "Ongoing Pathway", "deadline": null, "summary": "Remote volunteer database curation for MLS, USL, MLS NEXT Pro, CPL, and Liga MX.", "requirements": ["Transfermarkt", "MLS / USL", "Liga MX"], "url": "https://www.transfermarkt.us/"}, {"id": "sa-tm-latam", "title": "Transfermarkt Volunteer Data Scout (CONMEBOL)", "org": "Transfermarkt LATAM", "location": "São Paulo / Remote SA", "continent": "South America", "competition": "Brasileirão / CONMEBOL", "lat": -23.5505, "lon": -46.6333, "roleTrack": "volunteer", "workMode": "Remote", "discipline": "Data / Quantitative", "status": "Ongoing Pathway", "deadline": null, "summary": "Remote data scouting covering Brasileirão Série A/B, Argentine Primera, and Copa Libertadores youth squads.", "requirements": ["Transfermarkt", "Brasileirão / CONMEBOL", "Spanish", "Portuguese"], "url": "https://www.transfermarkt.com.br/"}, {"id": "sa-driblab-bench", "title": "Football Data & Video Scouting Network (LATAM)", "org": "Driblab / Regional Agencies", "location": "Buenos Aires / Remote SA", "continent": "South America", "competition": "Brasileirão / CONMEBOL", "lat": -34.6037, "lon": -58.3816, "roleTrack": "paid", "workMode": "Remote", "discipline": "Scouting / Talent ID", "status": "Benchmark / Target", "deadline": null, "summary": "Benchmark target for Spanish/Portuguese-speaking data and video scouts tracking undervalued CONMEBOL talent for European clubs.", "requirements": ["Recruitment Analysis", "Python", "Spanish", "Brasileirão / CONMEBOL"], "url": "https://www.driblab.com/"}, {"id": "sa-coaches-voice-tfa", "title": "Independent Tactical & Player Profiling Contributor", "org": "Breaking The Lines / TFA (LATAM Desk)", "location": "Bogotá / Remote SA", "continent": "South America", "competition": "Brasileirão / CONMEBOL", "lat": 4.711, "lon": -74.0721, "roleTrack": "volunteer", "workMode": "Remote", "discipline": "Video Analysis", "status": "Ongoing Pathway", "deadline": null, "summary": "Portfolio-building tactical reports and data-backed South American player profiles read by club recruitment coordinators.", "requirements": ["Technical Scouting", "Video Analysis", "mplsoccer"], "url": "https://totalfootballanalysis.com/"}, {"id": "as-aiff-fifa-tds", "title": "AIFF–FIFA Talent Development Scheme Scout Pathway", "org": "All India Football Federation", "location": "New Delhi / Remote India", "continent": "Asia", "competition": "J-League / K-League / AFC", "lat": 28.6139, "lon": 77.209, "roleTrack": "volunteer", "workMode": "Hybrid", "discipline": "Scouting / Talent ID", "status": "Open Now", "deadline": "2026-12-31", "summary": "FIFA-backed youth talent identification initiative recruiting regional scouts and video evaluators across India.", "requirements": ["Academy / Youth Talent ID", "Technical Scouting", "English"], "url": "https://www.the-aiff.com/"}, {"id": "as-jleague-bench", "title": "J-League / AFC Data & Opposition Scouting Desk", "org": "AFC Club & Data Partners", "location": "Tokyo / Remote Asia", "continent": "Asia", "competition": "J-League / K-League / AFC", "lat": 35.6762, "lon": 139.6503, "roleTrack": "paid", "workMode": "Remote", "discipline": "Data / Quantitative", "status": "Benchmark / Target", "deadline": null, "summary": "Target market for remote scouts covering J1/J2 League and K League export markets for Belgian, Scottish, and German clubs.", "requirements": ["Recruitment Analysis", "Wyscout", "J-League / K-League / AFC"], "url": "https://www.jleague.co/"}, {"id": "as-aus-sportspeople", "title": "A-League & NPL Voluntary Video Analyst Listings", "org": "Football Australia / SportsPeople", "location": "Melbourne / Remote ANZ", "continent": "Asia", "competition": "J-League / K-League / AFC", "lat": -37.8136, "lon": 144.9631, "roleTrack": "volunteer", "workMode": "Hybrid", "discipline": "Video Analysis", "status": "Ongoing Pathway", "deadline": null, "summary": "Recurring NPL and A-League academy voluntary analyst roles focused on match coding, Hudl/Nacsport tagging, and post-match clips.", "requirements": ["Video Analysis", "Nacsport", "English"], "url": "https://www.sportspeople.com.au/"}, {"id": "af-sportdata-africa", "title": "Remote Football Data & Video Scout (Africa)", "org": "Sport Data Africa", "location": "Lagos / Remote Africa", "continent": "Africa", "competition": "CAF / South African PSL", "lat": 6.5244, "lon": 3.3792, "roleTrack": "volunteer", "workMode": "Remote", "discipline": "Data / Quantitative", "status": "Ongoing Pathway", "deadline": null, "caveat": "Verify event-tagging stipend vs. voluntary portfolio credit terms before onboarding.", "summary": "Remote match event collection and emerging-player video scouting across West, East, and Southern African leagues.", "requirements": ["Data / Quantitative Analytics", "Video Analysis", "CAF / South African PSL"], "url": "https://www.linkedin.com/"}, {"id": "af-rtd-bench", "title": "Academy Talent ID & Recruitment Analyst Target", "org": "Right to Dream / CAF Academies", "location": "Accra / Cairo (Hybrid)", "continent": "Africa", "competition": "CAF / South African PSL", "lat": 5.6037, "lon": -0.187, "roleTrack": "paid", "workMode": "Hybrid", "discipline": "Scouting / Talent ID", "status": "Benchmark / Target", "deadline": null, "summary": "Benchmark multi-club African academy network linked with FC Nordsjælland and San Diego FC.", "requirements": ["Academy / Youth Talent ID", "Technical Scouting", "CAF / South African PSL"], "url": "https://www.righttodream.com/"}];
+
+const safeStorage = {
+  get(k, fallback = "") { try { return window.localStorage.getItem(k) ?? fallback; } catch { return fallback; } },
+  set(k, v) { try { window.localStorage.setItem(k, v); } catch {} }
+};
+
+const state = {
+  opportunities: EMBEDDED_OPPORTUNITIES.slice(),
+  roleTrack: "all",
+  internSub: "all",
+  continent: "All",
+  workMode: "all",
+  discipline: "all",
+  status: "all",
+  sortBy: "deadline",
+  search: "",
+  selectedLeagues: new Set(),
+  selectedId: null,
+  matchedOnly: false,
+  matchesById: new Map(), // id -> MatchResult
+  activeProfile: null,
+  isOfflineDemo: false,
+  selectedFile: null,
+  mobileListOpen: false,
+  basemap: "dark",
+  fallbackTriggered: false,
+};
+
+const params = new URLSearchParams(window.location.search);
+if (params.get("mode") === "widget") {
+  document.body.classList.add("widget-mode");
+  document.getElementById("widgetExpandBtn").style.display = "inline-block";
+  document.getElementById("widgetHideBtn").style.display = "inline-block";
+}
+
+function showToast(msg) {
+  document.getElementById("toastMsg").textContent = msg;
+  document.getElementById("toastBox").classList.add("show");
+  setTimeout(() => document.getElementById("toastBox").classList.remove("show"), 5500);
+}
+function showError(msg) {
+  document.getElementById("errMsg").textContent = msg;
+  document.getElementById("errBox").classList.add("show");
+}
+
+function daysUntil(deadline) {
+  if (!deadline) return null;
+  const d = new Date(deadline + "T23:59:59Z");
+  if (isNaN(d)) return null;
+  return Math.ceil((d - new Date()) / 86400000);
+}
+
+function normalizeTrack(o) {
+  const t = String(o.roleTrack || o.role_track || "paid").toLowerCase();
+  if (t.includes("intern")) return "intern";
+  if (t.includes("vol")) return "volunteer";
+  return "paid";
+}
+
+function getFilteredOpportunities() {
+  const q = state.search.trim().toLowerCase();
+  const list = state.opportunities.filter(o => {
+    const tr = normalizeTrack(o);
+    if (state.roleTrack !== "all" && tr !== state.roleTrack) return false;
+    if (state.roleTrack === "intern" && state.internSub !== "all") {
+      if (state.internSub === "remote" && !String(o.workMode).toLowerCase().includes("remote")) return false;
+      if ((state.internSub === "paid" || state.internSub === "unpaid") && (o.internType || "unpaid") !== state.internSub) return false;
+    }
+    if (state.continent !== "All") {
+      const hasSec = (o.secondaryCoords || []).some(s => s.continent === state.continent);
+      if (o.continent !== state.continent && !hasSec) return false;
+    }
+    if (state.workMode !== "all" && o.workMode !== state.workMode) return false;
+    if (state.discipline !== "all" && o.discipline !== state.discipline) return false;
+    if (state.status !== "all" && o.status !== state.status) return false;
+    if (state.selectedLeagues.size > 0 && !state.selectedLeagues.has(o.competition)) return false;
+    if (state.matchedOnly && state.matchesById.size > 0 && !state.matchesById.has(o.id)) return false;
+    if (q) {
+      const blob = `${o.title} ${o.org} ${o.location} ${o.competition} ${o.discipline} ${o.summary} ${(o.requirements||[]).join(" ")}`.toLowerCase();
+      if (!blob.includes(q)) return false;
+    }
+    return true;
+  });
+
+  list.sort((a, b) => {
+    if (state.sortBy === "match") {
+      const ma = state.matchesById.get(a.id)?.fit_score ?? -1;
+      const mb = state.matchesById.get(b.id)?.fit_score ?? -1;
+      if (mb !== ma) return mb - ma;
+    }
+    if (state.sortBy === "org") return a.org.localeCompare(b.org);
+    if (state.sortBy === "track") return normalizeTrack(a).localeCompare(normalizeTrack(b));
+    const da = daysUntil(a.deadline) ?? 9999;
+    const db = daysUntil(b.deadline) ?? 9999;
+    return da - db;
+  });
+  return list;
+}
+
+// ---------------------------------------------------------------------------
+// UI Rendering (runs BEFORE Leaflet loads so screen is never blank)
+// ---------------------------------------------------------------------------
+function renderContinents() {
+  const conts = ["All", "Europe", "North America", "South America", "Asia", "Africa"];
+  const wrap = document.getElementById("continentPills");
+  wrap.innerHTML = conts.map(c => {
+    const cnt = c === "All"
+      ? state.opportunities.length
+      : state.opportunities.filter(o => o.continent === c || (o.secondaryCoords || []).some(s => s.continent === c)).length;
+    return `<button class="pill ${state.continent === c ? "active" : ""}" data-cont="${c}">${c} (${cnt})</button>`;
+  }).join("");
+  wrap.querySelectorAll(".pill").forEach(b => b.addEventListener("click", () => {
+    state.continent = b.dataset.cont;
+    renderAll(true);
+  }));
+}
+
+function renderLeagues(filterText = "") {
+  const counts = new Map();
+  state.opportunities.forEach(o => counts.set(o.competition, (counts.get(o.competition) || 0) + 1));
+  const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  const q = filterText.trim().toLowerCase();
+  const opts = document.getElementById("leagueOptions");
+  opts.innerHTML = sorted
+    .filter(([name]) => !q || name.toLowerCase().includes(q))
+    .map(([name, cnt]) => {
+      const checked = state.selectedLeagues.has(name) ? "checked" : "";
+      return `<div class="combo-opt"><label><input type="checkbox" value="${name.replace(/"/g, "&quot;")}" ${checked} /><span>${name}</span></label><span style="color:var(--muted)">${cnt}</span></div>`;
+    }).join("");
+  opts.querySelectorAll("input[type=checkbox]").forEach(cb => cb.addEventListener("change", () => {
+    if (cb.checked) state.selectedLeagues.add(cb.value);
+    else state.selectedLeagues.delete(cb.value);
+    renderLeagueChips();
+    renderAll(true);
+  }));
+}
+
+function renderLeagueChips() {
+  const label = document.getElementById("leagueLabel");
+  label.textContent = state.selectedLeagues.size
+    ? `Leagues Selected (${state.selectedLeagues.size})`
+    : "Competitions & Leagues (All)";
+  const bar = document.getElementById("leagueChips");
+  bar.innerHTML = [...state.selectedLeagues].map(lg =>
+    `<span class="chip">${lg}<button type="button" data-rm="${lg.replace(/"/g, "&quot;")}">×</button></span>`
+  ).join("");
+  bar.querySelectorAll("button").forEach(btn => btn.addEventListener("click", () => {
+    state.selectedLeagues.delete(btn.dataset.rm);
+    renderLeagues(document.getElementById("leagueSearch").value);
+    renderLeagueChips();
+    renderAll(true);
+  }));
+}
+
+function updateTrackCounts() {
+  const all = state.opportunities.length;
+  const paid = state.opportunities.filter(o => normalizeTrack(o) === "paid").length;
+  const vol = state.opportunities.filter(o => normalizeTrack(o) === "volunteer").length;
+  const intern = state.opportunities.filter(o => normalizeTrack(o) === "intern").length;
+  document.querySelector('[data-track="all"]').textContent = `All (${all})`;
+  document.querySelector('[data-track="paid"]').textContent = `Paid (${paid})`;
+  document.querySelector('[data-track="volunteer"]').textContent = `Vol (${vol})`;
+  document.querySelector('[data-track="intern"]').textContent = `Int (${intern})`;
+}
+
+function renderCards(filtered) {
+  document.getElementById("resultCount").textContent = `Showing ${filtered.length} of ${state.opportunities.length} roles`;
+  document.getElementById("mobileToggleBtn").textContent = state.mobileListOpen ? "Map" : `List (${filtered.length})`;
+  document.getElementById("headerStats").textContent = `${state.opportunities.length} Roles · 5 Continents · Zero-Key Esri`;
+
+  const wrap = document.getElementById("cardsList");
+  if (!filtered.length) {
+    wrap.innerHTML = `<div style="padding:18px;text-align:center;color:var(--muted)">No roles match these filters.</div>`;
+  } else {
+    wrap.innerHTML = filtered.map(o => {
+      const tr = normalizeTrack(o);
+      const trackBadge = tr === "paid" ? `<span class="badge badge-paid">PAID</span>`
+        : tr === "intern" ? `<span class="badge badge-intern">INTERNSHIP</span>`
+        : `<span class="badge badge-vol">VOLUNTEER</span>`;
+      const m = state.matchesById.get(o.id);
+      const matchBadge = m ? `<span class="badge badge-match">#${m.rank} · ${Math.round(m.fit_score)}% Fit</span>` : "";
+      const dl = daysUntil(o.deadline);
+      const dlBadge = dl !== null && dl >= 0 ? `<span class="badge badge-warn">${dl}d left</span>` : "";
+      return `
+        <div class="card ${state.selectedId === o.id ? "active" : ""}" data-id="${o.id}">
+          <div class="card-top">
+            <div class="card-title">${o.title}</div>
+            ${matchBadge}
+          </div>
+          <div class="card-org">${o.org} · ${o.location}</div>
+          <div class="badges">
+            ${trackBadge}
+            <span class="badge">${o.workMode}</span>
+            <span class="badge">${o.competition}</span>
+            ${dlBadge}
+          </div>
+        </div>`;
+    }).join("");
+    wrap.querySelectorAll(".card").forEach(el => el.addEventListener("click", () => {
+      focusOpportunity(el.dataset.id);
+      if (window.innerWidth <= 900) {
+        state.mobileListOpen = false;
+        document.getElementById("sidebar").classList.remove("mobile-open");
+        document.getElementById("mobileToggleBtn").textContent = `List (${filtered.length})`;
+      }
+    }));
+  }
+
+  // Compact widget feed
+  const wfeed = document.getElementById("widgetFeed");
+  wfeed.innerHTML = filtered.slice(0, 5).map(o =>
+    `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 7px;background:var(--card);border-radius:6px;cursor:pointer;border:1px solid var(--border)" onclick="focusOpportunity('${o.id}')">
+      <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><strong>${o.org}</strong> · ${o.title}</div>
+      <span class="badge">${o.workMode}</span>
+    </div>`
+  ).join("");
+}
+
+// ---------------------------------------------------------------------------
+// Resilient Leaflet 1.9.4 Multi-CDN Loader + Zero-API-Key Esri Basemaps
+// ---------------------------------------------------------------------------
+let map = null;
+let markerLayer = null;
+let markerById = new Map();
+let activeBaseGroup = null;
+
+function loadLeafletCDN(index = 0) {
+  const cdns = [
+    { css: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css", js: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" },
+    { css: "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css", js: "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js" },
+    { css: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css", js: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" },
+  ];
+  if (index >= cdns.length) {
+    showError("Unable to load Leaflet map library from CDNs. Check network/ad-blocker.");
+    return;
+  }
+  const { css, js } = cdns[index];
+  const link = document.createElement("link");
+  link.rel = "stylesheet"; link.href = css;
+  document.head.appendChild(link);
+  const script = document.createElement("script");
+  script.src = js;
+  script.onload = () => initMap();
+  script.onerror = () => loadLeafletCDN(index + 1);
+  document.head.appendChild(script);
+}
+
+function setBasemap(mode) {
+  if (!map || !window.L) return;
+  state.basemap = mode;
+  if (activeBaseGroup) map.removeLayer(activeBaseGroup);
+
+  let errCount = 0;
+  const watchErrors = (layer) => {
+    layer.on("tileerror", () => {
+      errCount++;
+      if (errCount > 6 && !state.fallbackTriggered && mode !== "topo") {
+        state.fallbackTriggered = true;
+        showToast("Primary Esri layer slow — switched to Esri World Topographic fallback.");
+        setBasemap("topo");
+      }
+    });
+  };
+
+  if (mode === "dark") {
+    const base = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, attribution: "Tiles © Esri" });
+    const labels = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, pane: "labelsPane" });
+    watchErrors(base);
+    activeBaseGroup = L.layerGroup([base, labels]).addTo(map);
+  } else if (mode === "light") {
+    const base = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, attribution: "Tiles © Esri" });
+    const labels = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, pane: "labelsPane" });
+    watchErrors(base);
+    activeBaseGroup = L.layerGroup([base, labels]).addTo(map);
+  } else if (mode === "street") {
+    const street = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", { maxZoom: 18, attribution: "Tiles © Esri" });
+    watchErrors(street);
+    activeBaseGroup = L.layerGroup([street]).addTo(map);
+  } else {
+    const topo = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", { maxZoom: 18, attribution: "Tiles © Esri" });
+    activeBaseGroup = L.layerGroup([topo]).addTo(map);
+  }
+}
+
+function initMap() {
+  map = L.map("map", { center: [36, 4], zoom: 3, minZoom: 2, zoomControl: true, worldCopyJump: true });
+  map.createPane("labelsPane");
+  map.getPane("labelsPane").style.zIndex = 620;
+  map.getPane("labelsPane").style.pointerEvents = "none";
+
+  setBasemap("dark");
+  markerLayer = L.layerGroup().addTo(map);
+
+  map.on("popupopen", () => {
+    if (window.innerWidth <= 900) document.getElementById("legendBox").classList.add("collapsed");
+  });
+
+  renderAll(false);
+  setTimeout(() => map && map.invalidateSize(), 180);
+  window.addEventListener("resize", () => {
+    map && map.invalidateSize();
+    if (window.innerWidth <= 900) document.getElementById("legendBox").classList.add("collapsed");
+  });
+}
+
+function buildPopupHTML(o) {
+  const m = state.matchesById.get(o.id);
+  let matchHTML = "";
+  if (m) {
+    const pctBar = (lbl, val) => `
+      <div class="facet-bar-row">
+        <span style="width:74px;color:var(--muted)">${lbl}</span>
+        <div class="facet-track"><div class="facet-fill" style="width:${Math.max(4, Math.round(val * 100))}%"></div></div>
+        <span style="width:32px;text-align:right">${Math.round(val * 100)}%</span>
+      </div>`;
+    matchHTML = `
+      <div style="background:rgba(124,58,237,0.14);border:1px solid rgba(251,191,36,0.5);border-radius:8px;padding:7px 9px;margin:7px 0;">
+        <div style="font-weight:800;color:#fde68a;margin-bottom:4px">CV Match #${m.rank} · ${Math.round(m.fit_score)}% Fit</div>
+        ${pctBar("Tactical", m.scores.tactical_cosine)}
+        ${pctBar("Technical", m.scores.technical_cosine)}
+        ${pctBar("League/Env", m.scores.environment_cosine)}
+        ${m.matched_signals.length ? `<div style="font-size:10.5px;margin-top:4px;color:#34d399">Matched: ${m.matched_signals.join(", ")}</div>` : ""}
+        ${m.missing_signals.length ? `<div style="font-size:10.5px;margin-top:2px;color:#fca5a5">Gaps: ${m.missing_signals.slice(0,4).join(", ")}</div>` : ""}
+      </div>`;
+  }
+  const caveatHTML = o.caveat ? `<div class="badge badge-warn" style="display:block;margin:6px 0;white-space:normal">${o.caveat}</div>` : "";
+  return `
+    <div class="popup-title">${o.title}</div>
+    <div class="popup-org">${o.org} · ${o.location}</div>
+    <div class="badges">
+      <span class="badge">${o.competition}</span>
+      <span class="badge">${o.workMode}</span>
+      <span class="badge">${o.status}</span>
+    </div>
+    ${matchHTML}
+    ${caveatHTML}
+    <div class="popup-sum">${o.summary || ""}</div>
+    ${o.url ? `<a class="popup-link" href="${o.url}" target="_blank" rel="noopener noreferrer">Open Official Listing ↗</a>` : ""}
+  `;
+}
+
+function renderMarkers(filtered, fitBounds = false) {
+  if (!map || !markerLayer) return;
+  markerLayer.clearLayers();
+  markerById.clear();
+
+  const bounds = [];
+  let pinCount = 0;
+  const hasMatches = state.matchesById.size > 0;
+
+  filtered.forEach(o => {
+    const coords = [{ lat: o.lat, lon: o.lon, primary: true }];
+    (o.secondaryCoords || []).forEach(s => coords.push({ lat: s.lat, lon: s.lon, primary: false }));
+
+    const m = state.matchesById.get(o.id);
+    const tr = normalizeTrack(o);
+
+    coords.forEach(pt => {
+      if (typeof pt.lat !== "number" || typeof pt.lon !== "number") return;
+      pinCount++;
+      bounds.push([pt.lat, pt.lon]);
+
+      let icon;
+      let zOff = 0;
+      let opacity = 1.0;
+
+      if (m) {
+        zOff = 900 - m.rank * 10;
+        icon = L.divIcon({
+          className: "",
+          iconSize: [34, 34],
+          iconAnchor: [17, 17],
+          html: `<div class="pin-match">${Math.round(m.fit_score)}%${m.rank <= 3 ? `<span class="pin-rank">#${m.rank}</span>` : ""}</div>`
+        });
+      } else {
+        if (hasMatches) opacity = 0.34;
+        let cls = "pin-paid", txt = "$";
+        if (o.status === "Ongoing Pathway") { cls = "pin-ongoing"; txt = ""; }
+        else if (o.status === "Benchmark / Target") { cls = "pin-bench"; txt = ""; }
+        else if (tr === "volunteer") { cls = "pin-vol"; txt = "V"; }
+        else if (tr === "intern") { cls = "pin-intern"; txt = "I"; }
+        icon = L.divIcon({
+          className: "",
+          iconSize: [18, 18],
+          iconAnchor: [9, 9],
+          html: `<div class="pin-dot ${cls}">${txt}</div>`
+        });
+      }
+
+      const mk = L.marker([pt.lat, pt.lon], { icon, zIndexOffset: zOff, opacity })
+        .bindPopup(buildPopupHTML(o), { autoPanPaddingTopLeft: [16, 68], autoPanPaddingBottomRight: [16, 80] })
+        .addTo(markerLayer);
+
+      mk.on("click", () => { state.selectedId = o.id; renderCards(filtered); });
+      if (pt.primary) markerById.set(o.id, mk);
+    });
+  });
+
+  document.getElementById("legendPinCount").textContent = String(pinCount);
+  if (fitBounds && bounds.length) {
+    map.fitBounds(bounds, { padding: [44, 44], maxZoom: 7 });
+  }
+}
+
+function focusOpportunity(id) {
+  state.selectedId = id;
+  const mk = markerById.get(id);
+  if (mk && map) {
+    map.flyTo(mk.getLatLng(), Math.max(map.getZoom(), 6), { duration: 0.7 });
+    setTimeout(() => mk.openPopup(), 350);
+  }
+  renderCards(getFilteredOpportunities());
+}
+
+function renderAll(fitBounds = false) {
+  updateTrackCounts();
+  renderContinents();
+  const filtered = getFilteredOpportunities();
+  renderCards(filtered);
+  renderMarkers(filtered, fitBounds);
+}
+
+// ---------------------------------------------------------------------------
+// CV Upload, FastAPI Integration & Offline Demo Match
+// ---------------------------------------------------------------------------
+const DEMO_PROFILE = {
+  certifications: ["PFSA Level 2", "PFSA Technical Scouting", "MSc Sports / Data / AI"],
+  technical_stack: ["Python", "PyTorch", "Pandas", "scikit-learn", "StatsBomb", "Metrica Sports", "mplsoccer", "Excel / VBA"],
+  disciplines: ["Technical Scouting", "Recruitment Analysis", "Data / Quantitative Analytics", "Video Analysis"],
+  leagues_covered: ["Premier League", "EFL (Championship / L1 / L2)", "Belgian Pro League", "Eredivisie"],
+  regions: ["Europe", "North America"],
+  languages: ["English"],
+  preferred_work_modes: ["Remote", "Hybrid"],
+  estimated_years_experience: 2,
+  has_portfolio_links: true,
+  tactical_summary: "Technical scouting, player screening, and tactical match analysis combining video evaluation with spatio-temporal event and tracking data.",
+  technical_summary: "Python, PyTorch, Pandas, scikit-learn, StatsBomb, Metrica Sports, mplsoccer, Excel VBA, PFSA Level 2 Technical Scouting.",
+  environment_summary: "Premier League, EFL Championship, Belgian Pro League, Eredivisie, MLS. Open to Remote and Hybrid recruitment analyst roles."
+};
+
+function computeOfflineMatches(profile) {
+  const cvTokens = new Set([
+    ...profile.certifications, ...profile.technical_stack,
+    ...profile.disciplines, ...profile.leagues_covered,
+    ...profile.regions, ...profile.preferred_work_modes
+  ].join(" ").toLowerCase().split(/[^a-z0-9+#]+/).filter(x => x.length > 1));
+
+  const scored = state.opportunities.map(o => {
+    const oppBlob = `${o.title} ${o.org} ${o.competition} ${o.discipline} ${o.workMode} ${o.summary} ${(o.requirements||[]).join(" ")}`.toLowerCase();
+    const allSignals = [...profile.certifications, ...profile.technical_stack, ...profile.disciplines, ...profile.leagues_covered];
+    const matched = allSignals.filter(s => oppBlob.includes(s.toLowerCase().split(" ")[0]));
+    const missing = (o.requirements || []).filter(r => !allSignals.some(s => s.toLowerCase().includes(r.toLowerCase().split(" ")[0])));
+
+    let hits = 0;
+    cvTokens.forEach(t => { if (oppBlob.includes(t)) hits++; });
+    const tac = Math.min(0.95, 0.42 + hits * 0.045);
+    const tech = Math.min(0.96, 0.38 + matched.length * 0.11);
+    const env = (profile.regions.includes(o.continent) ? 0.78 : 0.48) + (profile.preferred_work_modes.includes(o.workMode) ? 0.14 : 0);
+    const fit = Math.min(97.5, Math.round((0.45 * tac + 0.35 * tech + 0.20 * Math.min(0.95, env)) * 1000) / 10);
+
+    return {
+      opportunity: o,
+      fit_score: fit,
+      scores: { tactical_cosine: tac, technical_cosine: tech, environment_cosine: Math.min(0.95, env), weighted_dense_cosine: fit / 100, bm25_raw: hits, rrf_score: fit / 6000 },
+      matched_signals: [...new Set(matched)].slice(0, 6),
+      missing_signals: [...new Set(missing)].slice(0, 5),
+    };
+  });
+
+  scored.sort((a, b) => b.fit_score - a.fit_score);
+  return scored.slice(0, 12).map((item, idx) => ({ ...item, rank: idx + 1 }));
+}
+
+function applyMatchResponse(data, isDemo = false) {
+  state.isOfflineDemo = isDemo;
+  state.activeProfile = JSON.parse(JSON.stringify(data.profile));
+  state.matchesById.clear();
+  (data.matches || []).forEach(m => state.matchesById.set(m.opportunity.id, m));
+
+  document.getElementById("cvResultSection").style.display = "flex";
+  document.getElementById("aiDisclosureBox").textContent = data.ai_disclosure || "AI matching active.";
+  if (data.pii_audit) {
+    document.getElementById("piiAuditBox").style.display = "flex";
+    const a = data.pii_audit;
+    document.getElementById("piiAuditDetails").textContent =
+      `Total redactions: ${a.total_redactions} (Emails: ${a.emails_redacted}, Phones: ${a.phones_redacted}, Names: ${a.header_name_lines_redacted}, URLs: ${a.urls_redacted}, Addresses/DOB: ${a.addresses_or_postcodes_redacted + a.dob_or_age_redacted})`;
+  } else {
+    document.getElementById("piiAuditBox").style.display = "none";
+  }
+
+  renderProfileEditor();
+
+  const topScore = data.matches?.[0] ? Math.round(data.matches[0].fit_score) : 0;
+  document.getElementById("cvDrawerBtn").textContent = state.matchesById.size
+    ? `CV Match · ${topScore}% Top (${state.matchesById.size})`
+    : "CV Match";
+  document.getElementById("matchedOnlyWrap").style.display = state.matchesById.size ? "inline-flex" : "none";
+  document.getElementById("legendMatchRow").style.display = state.matchesById.size ? "flex" : "none";
+  if (state.matchesById.size) {
+    state.sortBy = "match";
+    document.getElementById("sortSelect").value = "match";
+  }
+  renderAll(true);
+}
+
+function renderProfileEditor() {
+  const p = state.activeProfile;
+  if (!p) return;
+  const fields = [
+    ["certifications", "Certifications"],
+    ["technical_stack", "Technical Stack"],
+    ["disciplines", "Disciplines"],
+    ["leagues_covered", "Leagues Covered"],
+    ["regions", "Regions"],
+    ["languages", "Languages"],
+    ["preferred_work_modes", "Preferred Work Modes"],
+  ];
+  const host = document.getElementById("profileChipsEditor");
+  host.innerHTML = fields.map(([key, label]) => `
+    <div>
+      <div style="font-size:10.5px;color:var(--muted);margin-bottom:3px">${label}</div>
+      <div class="chip-bar">
+        ${(p[key] || []).map((val, idx) => `<span class="chip">${val}<button type="button" data-fk="${key}" data-idx="${idx}">×</button></span>`).join("")}
+      </div>
+      <div style="display:flex;gap:4px;margin-top:4px">
+        <input class="input" data-add-input="${key}" placeholder="Add ${label.toLowerCase()}..." style="padding:4px 8px;font-size:11px" />
+        <button class="btn" type="button" data-add-btn="${key}">+</button>
+      </div>
+    </div>
+  `).join("");
+
+  host.querySelectorAll("[data-fk]").forEach(btn => btn.addEventListener("click", () => {
+    state.activeProfile[btn.dataset.fk].splice(Number(btn.dataset.idx), 1);
+    renderProfileEditor();
+  }));
+  host.querySelectorAll("[data-add-btn]").forEach(btn => btn.addEventListener("click", () => {
+    const key = btn.dataset.addBtn;
+    const inp = host.querySelector(`[data-add-input="${key}"]`);
+    const v = inp.value.trim();
+    if (v && !state.activeProfile[key].includes(v)) {
+      state.activeProfile[key].push(v);
+      renderProfileEditor();
+    }
+  }));
+
+  document.getElementById("profTactical").value = p.tactical_summary || "";
+  document.getElementById("profTechnical").value = p.technical_summary || "";
+  document.getElementById("profEnvironment").value = p.environment_summary || "";
+}
+
+function readEditedProfile() {
+  if (!state.activeProfile) return null;
+  state.activeProfile.tactical_summary = document.getElementById("profTactical").value;
+  state.activeProfile.technical_summary = document.getElementById("profTechnical").value;
+  state.activeProfile.environment_summary = document.getElementById("profEnvironment").value;
+  return state.activeProfile;
+}
+
+// ---------------------------------------------------------------------------
+// Live Feed Sync & Global Refresh Hook (for desktop_app.py)
+// ---------------------------------------------------------------------------
+window.refreshOpportunities = async function(customUrl) {
+  const url = (customUrl || safeStorage.get("gsr_feed_url", "")).trim();
+  if (!url) return;
+  try {
+    const resp = await fetch(`${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const payload = await resp.json();
+    const list = Array.isArray(payload) ? payload : (payload.opportunities || payload.items || payload.data || []);
+    if (list.length) {
+      state.opportunities = list;
+      renderLeagues();
+      renderAll(false);
+      document.getElementById("feedSyncStatus").textContent = `Synced ${list.length} live opportunities from feed.`;
+      showToast(`Synced ${list.length} opportunities from live feed.`);
+    }
+  } catch (err) {
+    document.getElementById("feedSyncStatus").textContent = `Feed sync failed: ${err.message}`;
+  }
+};
+
+// ---------------------------------------------------------------------------
+// Event Wiring
+// ---------------------------------------------------------------------------
+document.querySelectorAll("#basemapGroup .seg-btn").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll("#basemapGroup .seg-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  setBasemap(btn.dataset.layer);
+}));
+
+document.querySelectorAll("#trackBar .track-btn").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll("#trackBar .track-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  state.roleTrack = btn.dataset.track;
+  document.getElementById("internSubbar").classList.toggle("open", state.roleTrack === "intern");
+  renderAll(true);
+}));
+
+document.querySelectorAll("#internSubbar .pill").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll("#internSubbar .pill").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  state.internSub = btn.dataset.intern;
+  renderAll(true);
+}));
+
+document.getElementById("searchInput").addEventListener("input", e => { state.search = e.target.value; renderAll(false); });
+document.getElementById("workModeSelect").addEventListener("change", e => { state.workMode = e.target.value; renderAll(true); });
+document.getElementById("disciplineSelect").addEventListener("change", e => { state.discipline = e.target.value; renderAll(true); });
+document.getElementById("statusSelect").addEventListener("change", e => { state.status = e.target.value; renderAll(true); });
+document.getElementById("sortSelect").addEventListener("change", e => { state.sortBy = e.target.value; renderAll(false); });
+document.getElementById("matchedOnlyToggle").addEventListener("change", e => { state.matchedOnly = e.target.checked; renderAll(true); });
+
+document.getElementById("leagueTrigger").addEventListener("click", () => document.getElementById("leagueMenu").classList.toggle("open"));
+document.getElementById("leagueSearch").addEventListener("input", e => renderLeagues(e.target.value));
+document.addEventListener("click", e => {
+  if (!document.getElementById("leagueCombo").contains(e.target)) document.getElementById("leagueMenu").classList.remove("open");
+});
+
+document.getElementById("resetViewBtn").addEventListener("click", () => map && map.setView([36, 4], 3));
+
+// Legend collapse
+const legendBox = document.getElementById("legendBox");
+if (window.innerWidth <= 900) legendBox.classList.add("collapsed");
+document.getElementById("legendCollapseBtn").addEventListener("click", () => legendBox.classList.add("collapsed"));
+document.getElementById("legendExpandBtn").addEventListener("click", () => legendBox.classList.remove("collapsed"));
+
+// Mobile list drawer toggle
+document.getElementById("mobileToggleBtn").addEventListener("click", () => {
+  state.mobileListOpen = !state.mobileListOpen;
+  document.getElementById("sidebar").classList.toggle("mobile-open", state.mobileListOpen);
+  document.getElementById("mobileToggleBtn").textContent = state.mobileListOpen ? "Map" : `List (${getFilteredOpportunities().length})`;
+});
+
+// CV Drawer & Feed Modal open/close
+function closeOverlays() {
+  document.getElementById("backdrop").classList.remove("open");
+  document.getElementById("cvDrawer").classList.remove("open");
+  document.getElementById("feedModal").classList.remove("open");
+}
+document.getElementById("cvDrawerBtn").addEventListener("click", () => {
+  document.getElementById("backdrop").classList.add("open");
+  document.getElementById("cvDrawer").classList.add("open");
+});
+document.getElementById("closeCvDrawerBtn").addEventListener("click", closeOverlays);
+document.getElementById("feedModalBtn").addEventListener("click", () => {
+  document.getElementById("backdrop").classList.add("open");
+  document.getElementById("feedModal").classList.add("open");
+});
+document.getElementById("closeFeedModalBtn").addEventListener("click", closeOverlays);
+document.getElementById("backdrop").addEventListener("click", closeOverlays);
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeOverlays(); });
+
+// CV Upload interactions
+const savedApi = safeStorage.get("gsr_api_url", "http://127.0.0.1:8000");
+document.getElementById("apiUrlInput").value = savedApi;
+document.getElementById("apiUrlInput").addEventListener("change", e => safeStorage.set("gsr_api_url", e.target.value.trim()));
+
+const dropzone = document.getElementById("cvDropzone");
+const fileInput = document.getElementById("cvFileInput");
+dropzone.addEventListener("click", () => fileInput.click());
+dropzone.addEventListener("dragover", e => { e.preventDefault(); dropzone.style.borderColor = "#22d3ee"; });
+dropzone.addEventListener("dragleave", () => { dropzone.style.borderColor = ""; });
+dropzone.addEventListener("drop", e => {
+  e.preventDefault(); dropzone.style.borderColor = "";
+  if (e.dataTransfer.files[0]) selectCvFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener("change", e => { if (e.target.files[0]) selectCvFile(e.target.files[0]); });
+function selectCvFile(f) {
+  state.selectedFile = f;
+  document.getElementById("cvFileLabel").textContent = `Selected: ${f.name} (${(f.size / 1024).toFixed(1)} KB)`;
+}
+
+document.getElementById("checkHealthBtn").addEventListener("click", async () => {
+  const base = document.getElementById("apiUrlInput").value.trim().replace(/\/$/, "");
+  document.getElementById("healthStatus").textContent = "Checking...";
+  try {
+    const r = await fetch(`${base}/health`);
+    const d = await r.json();
+    document.getElementById("healthStatus").textContent = `Online · ${d.model} (${d.device}) · ${d.opportunities_indexed} roles indexed`;
+  } catch (err) {
+    document.getElementById("healthStatus").textContent = `Offline (${err.message}). Start uvicorn main:app --port 8000 or use Offline Demo.`;
+  }
+});
+
+async function submitCv(endpoint) {
+  if (!state.selectedFile) {
+    document.getElementById("cvStatusMsg").textContent = "Please choose a .pdf or .docx CV file first.";
+    return;
+  }
+  const base = document.getElementById("apiUrlInput").value.trim().replace(/\/$/, "");
+  const track = document.getElementById("cvTrackOpt").value;
+  const mode = document.getElementById("cvModeOpt").value;
+  const fd = new FormData();
+  fd.append("file", state.selectedFile);
+  document.getElementById("cvStatusMsg").textContent = "Processing CV (stripping PII & computing embeddings)...";
+  try {
+    const q = endpoint === "match" ? `?role_track=${track}&work_mode=${mode}&top_k=12` : "";
+    const resp = await fetch(`${base}/api/v1/cv/${endpoint}${q}`, { method: "POST", body: fd });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || `HTTP ${resp.status}`);
+    document.getElementById("cvStatusMsg").textContent = endpoint === "match"
+      ? `Matched top ${data.matches.length} of ${data.total_opportunities_evaluated} opportunities.`
+      : `Parsed profile cleanly (${data.pii_audit.total_redactions} PII items redacted).`;
+    applyMatchResponse(endpoint === "match" ? data : { ...data, matches: [] }, false);
+  } catch (err) {
+    document.getElementById("cvStatusMsg").textContent = `Error: ${err.message}`;
+  }
+}
+
+document.getElementById("runCvMatchBtn").addEventListener("click", () => submitCv("match"));
+document.getElementById("runCvParseBtn").addEventListener("click", () => submitCv("parse"));
+
+document.getElementById("runDemoMatchBtn").addEventListener("click", () => {
+  const matches = computeOfflineMatches(DEMO_PROFILE);
+  document.getElementById("cvStatusMsg").textContent = `Offline Demo active: ${matches.length} top matches highlighted on map.`;
+  applyMatchResponse({
+    ai_disclosure: "Offline Demo Preview: Running client-side semantic/keyword simulation. Connect local FastAPI (uvicorn main:app --port 8000) for full BGE-M3 + BM25 hybrid matching.",
+    pii_audit: { emails_redacted: 1, phones_redacted: 1, addresses_or_postcodes_redacted: 1, dob_or_age_redacted: 0, demographic_labels_redacted: 0, header_name_lines_redacted: 1, urls_redacted: 2, total_redactions: 6 },
+    profile: DEMO_PROFILE,
+    matches
+  }, true);
+});
+
+document.getElementById("rematchProfileBtn").addEventListener("click", async () => {
+  const prof = readEditedProfile();
+  if (!prof) return;
+  if (state.isOfflineDemo) {
+    const matches = computeOfflineMatches(prof);
+    applyMatchResponse({ ai_disclosure: document.getElementById("aiDisclosureBox").textContent, profile: prof, matches }, true);
+    showToast("Re-matched edited profile (Offline Demo).");
+    return;
+  }
+  const base = document.getElementById("apiUrlInput").value.trim().replace(/\/$/, "");
+  const track = document.getElementById("cvTrackOpt").value;
+  const mode = document.getElementById("cvModeOpt").value;
+  try {
+    const resp = await fetch(`${base}/api/v1/profile/match?role_track=${track}&work_mode=${mode}&top_k=12`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(prof)
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || `HTTP ${resp.status}`);
+    applyMatchResponse(data, false);
+    showToast("Re-matched edited profile via FastAPI.");
+  } catch (err) {
+    document.getElementById("cvStatusMsg").textContent = `Re-match error: ${err.message}`;
+  }
+});
+
+document.getElementById("clearMatchBtn").addEventListener("click", () => {
+  state.matchesById.clear();
+  state.matchedOnly = false;
+  document.getElementById("matchedOnlyToggle").checked = false;
+  document.getElementById("matchedOnlyWrap").style.display = "none";
+  document.getElementById("legendMatchRow").style.display = "none";
+  document.getElementById("cvDrawerBtn").textContent = "CV Match";
+  renderAll(false);
+});
+
+// Feed Sync & Exports
+document.getElementById("feedUrlInput").value = safeStorage.get("gsr_feed_url", "");
+document.getElementById("syncFeedNowBtn").addEventListener("click", () => {
+  const url = document.getElementById("feedUrlInput").value.trim();
+  safeStorage.set("gsr_feed_url", url);
+  if (window.pywebview?.api?.set_feed_url) window.pywebview.api.set_feed_url(url);
+  window.refreshOpportunities(url);
+});
+
+function triggerDownload(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+document.getElementById("downloadJsonBtn").addEventListener("click", () => {
+  triggerDownload("opportunities.json", JSON.stringify({ opportunities: state.opportunities }, null, 2), "application/json");
+});
+document.getElementById("downloadCsvBtn").addEventListener("click", () => {
+  const rows = getFilteredOpportunities();
+  const cols = ["id", "title", "org", "location", "continent", "competition", "roleTrack", "workMode", "discipline", "status", "deadline", "url"];
+  const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const csv = [cols.join(","), ...rows.map(r => cols.map(c => esc(r[c])).join(","))].join("\n");
+  triggerDownload("scouting-opportunities.csv", csv, "text/csv;charset=utf-8;");
+});
+document.getElementById("toggleWidgetPreviewBtn").addEventListener("click", () => {
+  document.body.classList.toggle("widget-mode");
+  document.getElementById("widgetExpandBtn").style.display = document.body.classList.contains("widget-mode") ? "inline-block" : "none";
+  closeOverlays();
+  setTimeout(() => map && map.invalidateSize(), 150);
+});
+
+// pywebview widget buttons
+document.getElementById("widgetExpandBtn").addEventListener("click", () => {
+  if (window.pywebview?.api?.open_full_app) window.pywebview.api.open_full_app();
+  else { document.body.classList.remove("widget-mode"); document.getElementById("widgetExpandBtn").style.display = "none"; setTimeout(() => map && map.invalidateSize(), 150); }
+});
+document.getElementById("widgetHideBtn").addEventListener("click", () => {
+  if (window.pywebview?.api?.hide_widget) window.pywebview.api.hide_widget();
+});
+
+// Boot UI immediately, then load Leaflet
+renderLeagues();
+renderLeagueChips();
+renderAll(false);
+loadLeafletCDN(0);
+</script>
+</body>
+</html>
