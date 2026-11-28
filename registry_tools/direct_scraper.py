@@ -1,30 +1,23 @@
 #!/usr/bin/env python3
 """
-Global Football Scouting & Analysis Radar — Direct Club ATS & Multilingual Scraper
-==================================================================================
+Global Football Scouting & Analysis Radar — Direct Club ATS & Multilingual Scraper (v1.5)
+=========================================================================================
 Reads data/clubs_registry.json (128 clubs, 124 directly mapped across 6 leagues),
 extracts live football scouting, video analysis, and data/analytics roles directly
 from official club career portals and ATS feeds, logs longitudinal job lifecycles
 and scraper health into SQLite (data/scouting_history.db), and updates
 data/opportunities.json for global-scouting-map.html and the FastAPI CV matcher.
 
-Supported Direct Adapters:
-  1. teamtailor         -> Native RSS XML (jobs.rss) + HTML fallback
-  2. workday            -> Workday CXS JSON POST (/wday/cxs/{tenant}/{site}/jobs)
-  3. pinpoint           -> Pinpoint public JSON API (/postings.json)
-  4. teamwork_online    -> TeamWork Online directory/club HTML (deduplicated per board URL)
-  5. efl_irecruit       -> EFL iRecruit shared board HTML (fetched once, filtered per club)
-  6. talos_ats          -> Talos ATS (/vacancies) HTML + JSON-LD
-  7. paylocity          -> Paylocity public job board (embedded JSON / HTML)
-  8. rss_news           -> WordPress / club news RSS feeds (Charleroi, RAAL)
-  9. multilingual_html  -> JSON-LD (schema.org JobPosting) + EN/DE/NL/FR HTML link extractor
-                           for custom club pages, Softgarden, HRworks, HiBob, Tribepad, etc.
-
-Usage:
-  pip install requests beautifulsoup4
-  python registry_tools/direct_scraper.py
-  python registry_tools/direct_scraper.py --league eng_pl --dry-run
-  python registry_tools/direct_scraper.py --club wrexham --reload-api http://127.0.0.1:8088
+v1.5 Audit-Hardened Upgrades:
+  - EFL iRecruit ASP.NET WebForms pagination: follows both real href Next links
+    AND ASP.NET `__doPostBack` form postbacks (`__VIEWSTATE`, `__EVENTTARGET`,
+    `__EVENTVALIDATION`) to crawl all ~109 vacancies instead of only page 1 (12).
+  - `__NEXT_DATA__` / embedded JSON extraction before stripping `<script>` tags
+    (catches Next.js club portals like Birmingham City & Red Bull Jobs).
+  - Optional HTTP/2 fallback via `httpx` when `requests` hits an Akamai/TLS read
+    timeout (e.g., `careers.fcbayern.com`). Install with: `pip install "httpx[http2]"`.
+  - Clean RSS/Atom parsing (silences `XMLParsedAsHTMLWarning`, falls back from
+    empty `/feed/` to club HTML `career_url`).
 """
 
 from __future__ import annotations
@@ -37,10 +30,12 @@ import json
 import re
 import sqlite3
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import warnings
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -50,12 +45,19 @@ from typing import Any
 
 try:
     import requests
-except ImportError:  # Graceful fallback to stdlib urllib if requests is not installed
+except ImportError:
     requests = None  # type: ignore[assignment]
 
 try:
-    from bs4 import BeautifulSoup
-except ImportError:  # Graceful fallback to stdlib HTMLParser if bs4 is not installed
+    import httpx
+except ImportError:
+    httpx = None  # type: ignore[assignment]
+
+try:
+    from bs4 import BeautifulSoup, XMLParsedAsHTMLWarning
+
+    warnings.filterwarnings("ignore", category=XMLParsedAsHTMLWarning)
+except ImportError:
     BeautifulSoup = None  # type: ignore[assignment]
 
 # ---------------------------------------------------------------------------
@@ -79,17 +81,93 @@ DEFAULT_HEADERS = {
     "Accept-Language": "en-GB,en;q=0.9,de;q=0.8,nl;q=0.8,fr;q=0.8",
 }
 
-SPRING_AUTUMN_LEAGUES = {"usa_mls", "usa_nwsl", "bra_s1", "jpn_j1", "swe_all"}
+HOST_MIN_INTERVAL_SEC: dict[str, float] = {
+    "www.teamworkonline.com": 1.15,
+    "teamworkonline.com": 1.15,
+    "irecruit.efl.com": 0.45,
+}
 
-# Grace period: stamp closed_utc only after N consecutive healthy club runs miss the role
+SPRING_AUTUMN_LEAGUES = {"usa_mls", "usa_nwsl", "bra_s1", "jpn_j1", "swe_all"}
 GRACE_MISSED_RUNS = 2
 
 # ---------------------------------------------------------------------------
-# Multilingual EN / DE / NL / FR Football Scouting & Analysis Classifier
+# Title Cleaning & Multilingual EN / DE / NL / FR Classifier
 # ---------------------------------------------------------------------------
+TITLE_PREFIX_STRIP_RE = re.compile(
+    r"^(?:zur\s+stellenausschreibung|vacature|vacancy|job\s+opening|stellenangebot|scouting\s+rafc\s+zoekt)\s*[:\-–|]?\s*",
+    re.IGNORECASE,
+)
+TITLE_SUFFIX_STRIP_RE = re.compile(
+    r"\s*(?:[–\-|]\s*fill\s+out\s+form|ontdek\s+hier\s+meer|lees\s+meer|lees\s+verder|apply\s+now|read\s+more|meer\s+info)\s*$",
+    re.IGNORECASE,
+)
+
+GENERIC_CTA_LINKS = {
+    "lees verder",
+    "lees meer",
+    "meer info",
+    "ontdek meer",
+    "read more",
+    "learn more",
+    "view details",
+    "more info",
+    "view vacancy",
+    "apply",
+    "apply now",
+    "view all jobs",
+    "all jobs",
+    "explore jobs",
+    "solliciteer",
+    "solliciteer nu",
+    "jetzt bewerben",
+    "mehr erfahren",
+    "postuler",
+}
+
+BARE_SECTION_HEADERS = {
+    "scouting",
+    "recruitment",
+    "analysis",
+    "performance analysis",
+    "video analysis",
+    "data",
+    "data analytics",
+    "talent identification",
+    "talent id",
+    "spielanalyse",
+    "videoanalyse",
+    "vacatures",
+    "vacancies",
+    "jobs",
+    "careers",
+    "recrutement",
+    "dépistage",
+    "stages",
+    "vrijwilligers",
+}
+
+JOB_DESC_BULLET_START_RE = re.compile(
+    r"^(?:produce|maintain|work|ensure|assist|develop|support|provide|deliver|"
+    r"contribute|manage|create|collaborate|identify|attend|compile|prepare|"
+    r"demonstrate|hold|have|must|ability|experience|knowledge|strong|excellent|"
+    r"good|understanding|willingness|commitment|promote|adhere|follow|report|"
+    r"submit|record|review|conduct|build|analyse|analyze|monitor|track|liaise|"
+    r"communicate|undertake|participate|represent|uphold|complete|use|utilise|utilize)\b",
+    re.IGNORECASE,
+)
+
+EDITORIAL_ARTICLE_RE = re.compile(
+    r"\b("
+    r"[àa]\s+la\s+rencontre\s+de|portrait\s+de|interview\s+(?:de|with|mit)|"
+    r"im\s+gespr[äa]ch\s+mit|meet\s+our|q\s*&\s*a\s+with|in\s+conversation\s+with|"
+    r"club\s+appoints|appointed\s+as|joins\s+as\s+new|welcome\s+to\s+the\s+club|"
+    r"departs\s+as|leaves\s+role|podcast|episode\s+\d+"
+    r")\b",
+    re.IGNORECASE,
+)
+
 STRONG_POSITIVE_RE = re.compile(
     r"\b("
-    # English
     r"scout(?:ing)?|talent\s+id(?:entification)?|recruitment\s+analy\w*|"
     r"head\s+of\s+recruitment|player\s+recruitment|recruitment\s+data|"
     r"player\s+pipeline|video\s+analy\w*|video\s+scout\w*|"
@@ -98,14 +176,12 @@ STRONG_POSITIVE_RE = re.compile(
     r"soccer\s+analy\w*|sporting\s+analy\w*|football\s+data|soccer\s+data|"
     r"football\s+intelligence|player\s+insights?|screener|"
     r"analysis\s+(?:intern|placement|student)|"
-    # German (DE)
     r"spielanaly\w*|videoanaly\w*|leistungsanaly\w*|gegneranaly\w*|"
     r"kaderplanung|nachwuchsscout\w*|chefscout\w*|sportanaly\w*|spielbeobacht\w*|"
-    # Dutch (NL)
+    r"koordinator\*?in\s+scouting|"
     r"video-?analist\w*|wedstrijdanaly\w*|wedstrijdanalist\w*|"
     r"prestatieanalist\w*|jeugdscout\w*|hoofdscout\w*|voetbaldata|"
     r"tegenstanderanaly\w*|data-?analist\w*|"
-    # French (FR)
     r"analyste\s+vid[eé]o|analyse\s+vid[eé]o|analyste\s+(?:de\s+)?performance|"
     r"analyste\s+tactique|cellule\s+de\s+recrutement|recruteur\s+(?:sportif|football|jeunes)|"
     r"d[eé]pistage|analytique\s+sportive|intelligence\s+sportive"
@@ -133,6 +209,7 @@ NEGATIVE_EXCLUDE_RE = re.compile(
     r"payroll|accounts\s+payable|human\s+resources|hr\s+advisor|receptionist|"
     r"stadium\s+tour|groundsman|groundstaff|physiotherapist|physio|doctor|nurse|"
     r"massage|kit\s+man|kit\s+manager|driver|finance|accountant|legal\s+counsel|"
+    r"controller|controlling|business\s+control(?:ler)?|financial\s+controller|"
     r"facilities|maintenance|electrician|plumber|bar\s+staff|waiter|waitress|"
     r"crm|fan\s+engagement|commercial\s+data|ticketing\s+data|business\s+development|"
     r"verkoop|kassa|horeca|schoonmaak|beveiliging|fysiotherapeut|"
@@ -202,6 +279,14 @@ REQUIREMENTS_HINTS: dict[str, str] = {
 
 DEADLINE_RE = re.compile(r"\b(20\d{2}-\d{2}-\d{2})\b")
 
+ROLE_NOUN_RE = re.compile(
+    r"\b(manager|coach|officer|assistant|lead|head\s+of|coordinator|specialist|executive|"
+    r"analyst|scout|intern|placement|director|engineer|scientist|producer|editor|advisor|"
+    r"developer|controller|electrician|plumber|host|driver|physio|doctor|trainer|analist|"
+    r"stagiair|praktikant|werkstudent|medewerker|recruteur|analyste)\b",
+    re.IGNORECASE,
+)
+
 
 # ---------------------------------------------------------------------------
 # Data Structures
@@ -232,7 +317,7 @@ class ClubScrapeOutcome:
 
 
 # ---------------------------------------------------------------------------
-# Helpers: Normalization, Relevance, Fingerprinting
+# Helpers: Cleaning, Normalization, Relevance, Fingerprinting
 # ---------------------------------------------------------------------------
 def utc_now() -> datetime:
     return datetime.now(timezone.utc)
@@ -250,15 +335,53 @@ def clean_text(raw: str) -> str:
     return " ".join(text.split()).strip()
 
 
+def normalize_job_title(raw: str) -> str:
+    t = clean_text(raw)
+    for _ in range(2):
+        t = TITLE_PREFIX_STRIP_RE.sub("", t).strip()
+        t = TITLE_SUFFIX_STRIP_RE.sub("", t).strip()
+    return t
+
+
+def title_dedup_key(title: str, club_name: str = "") -> str:
+    t = normalize_job_title(title).lower()
+    if club_name:
+        t = t.replace(club_name.lower(), " ")
+    t = re.sub(r"\(\s*m\s*[/|*]\s*w\s*[/|*]\s*d\s*\)", " ", t)
+    t = re.sub(r"[^a-z0-9]+", " ", t).strip()
+    return t
+
+
 def make_role_fingerprint(club_id: str, title: str, role_track: str) -> str:
-    norm_title = re.sub(r"[^a-z0-9]+", " ", title.lower()).strip()
+    norm_title = title_dedup_key(title)
     key = f"{club_id.lower()}|{norm_title}|{role_track.lower()}"
     return hashlib.sha256(key.encode("utf-8")).hexdigest()[:24]
 
 
-def is_relevant_football_role(title: str, summary: str = "") -> bool:
+def is_sentence_like_description(title: str) -> bool:
     t = clean_text(title)
-    if len(t) < 4 or len(t) > 180:
+    if t.endswith(".") and not re.search(r"(?:e\.v\.|inc\.|ltd\.|b\.v\.|k\.s\.v\.|f\.c\.)$", t, re.I):
+        return True
+    if JOB_DESC_BULLET_START_RE.match(t):
+        return True
+    if len(t.split()) > 13:
+        return True
+    return False
+
+
+def is_relevant_football_role(title: str, summary: str = "") -> bool:
+    t = normalize_job_title(title)
+    if len(t) < 4 or len(t) > 160:
+        return False
+
+    low = t.lower()
+    if low in BARE_SECTION_HEADERS or low in GENERIC_CTA_LINKS:
+        return False
+
+    if is_sentence_like_description(t):
+        return False
+
+    if EDITORIAL_ARTICLE_RE.search(t):
         return False
 
     has_strong = bool(STRONG_POSITIVE_RE.search(t))
@@ -273,7 +396,7 @@ def is_relevant_football_role(title: str, summary: str = "") -> bool:
     if has_data and not has_strong and summary:
         s_low = summary[:600].lower()
         if (
-            any(bad in s_low for bad in ("ticketing", "merchandise", "crm campaigns", "retail sales"))
+            any(bad in s_low for bad in ("ticketing", "merchandise", "crm campaigns", "retail sales", "buchhaltung", "controlling"))
             and not FOOTBALL_CONTEXT_RE.search(summary[:600])
         ):
             return False
@@ -284,12 +407,13 @@ def is_relevant_football_role(title: str, summary: str = "") -> bool:
 def classify_listing(
     listing: RawListing, club: dict[str, Any], league: dict[str, Any]
 ) -> dict[str, Any]:
-    blob = f"{listing.title} {listing.summary} {listing.location}"
+    clean_title = normalize_job_title(listing.title)
+    blob = f"{clean_title} {listing.summary} {listing.location}"
 
-    if INTERN_RE.search(listing.title) or INTERN_RE.search(listing.summary[:250]):
+    if INTERN_RE.search(clean_title) or INTERN_RE.search(listing.summary[:250]):
         role_track = "intern"
         intern_type = "unpaid" if UNPAID_INTERN_RE.search(blob) else "paid"
-    elif VOLUNTEER_RE.search(listing.title) or VOLUNTEER_RE.search(listing.summary[:250]):
+    elif VOLUNTEER_RE.search(clean_title) or VOLUNTEER_RE.search(listing.summary[:250]):
         role_track = "volunteer"
         intern_type = None
     else:
@@ -303,9 +427,9 @@ def classify_listing(
     else:
         work_mode = "On-Site"
 
-    if DATA_DISCIPLINE_RE.search(listing.title):
+    if DATA_DISCIPLINE_RE.search(clean_title):
         discipline = "Data / Quantitative"
-    elif VIDEO_DISCIPLINE_RE.search(listing.title):
+    elif VIDEO_DISCIPLINE_RE.search(clean_title):
         discipline = "Video Analysis"
     elif DATA_DISCIPLINE_RE.search(listing.summary[:250]):
         discipline = "Data / Quantitative"
@@ -327,7 +451,7 @@ def classify_listing(
         if m:
             deadline = m.group(1)
 
-    fingerprint = make_role_fingerprint(club["club_id"], listing.title, role_track)
+    fingerprint = make_role_fingerprint(club["club_id"], clean_title, role_track)
     location_str = (
         listing.location.strip()
         or f"{club.get('city', 'Unknown')}, {league.get('country', '')}".strip(", ")
@@ -340,7 +464,7 @@ def classify_listing(
         "league_id": league["league_id"],
         "source_type": "direct_club_scrape",
         "ats_provider": club.get("ats_provider", "unknown"),
-        "title": clean_text(listing.title),
+        "title": clean_title,
         "org": club["name"],
         "location": location_str,
         "continent": league.get("continent", "Europe"),
@@ -363,26 +487,107 @@ def classify_listing(
 
 
 # ---------------------------------------------------------------------------
-# Lightweight Stdlib Fallback HTML Parser (used if beautifulsoup4 not installed)
+# Next.js / Embedded JSON Payload Scanner (for React/Next.js club sites)
+# ---------------------------------------------------------------------------
+def extract_embedded_json_jobs(html_text: str, base_url: str, club_name: str) -> list[RawListing]:
+    """Scan <script id='__NEXT_DATA__'> JSON blobs for vacancy titles or structured job nodes."""
+    listings: list[RawListing] = []
+    if "__NEXT_DATA__" not in html_text:
+        return listings
+
+    m = re.search(
+        r"<script[^>]*id=[\"']__NEXT_DATA__[\"'][^>]*>(.*?)</script>",
+        html_text,
+        re.IGNORECASE | re.DOTALL,
+    )
+    if not m:
+        return listings
+
+    try:
+        payload = json.loads(m.group(1).strip())
+    except Exception:
+        return listings
+
+    seen_keys: set[str] = set()
+
+    def _walk(node: Any, depth: int = 0) -> None:
+        if depth > 18:
+            return
+        if isinstance(node, dict):
+            # Case A: Structured job object ({title/jobTitle/name, url/slug})
+            raw_t = node.get("jobTitle") or node.get("vacancyTitle") or node.get("positionTitle")
+            if not raw_t and isinstance(node.get("title"), str) and any(k in node for k in ("applyUrl", "location", "department", "closingDate", "salary", "slug", "jobId")):
+                raw_t = node.get("title")
+            if isinstance(raw_t, str):
+                cleaned = normalize_job_title(raw_t)
+                if 5 <= len(cleaned) <= 130 and not is_sentence_like_description(cleaned):
+                    if is_relevant_football_role(cleaned) or ROLE_NOUN_RE.search(cleaned):
+                        k = title_dedup_key(cleaned, club_name)
+                        if k and k not in seen_keys:
+                            seen_keys.add(k)
+                            raw_u = str(node.get("applyUrl") or node.get("url") or node.get("slug") or "")
+                            full_u = urllib.parse.urljoin(base_url, raw_u) if raw_u else base_url
+                            loc = clean_text(str(node.get("location") or node.get("city") or ""))
+                            desc = clean_text(str(node.get("summary") or node.get("description") or node.get("department") or ""))
+                            listings.append(RawListing(title=cleaned, url=full_u, summary=desc[:400], location=loc, company=club_name))
+
+            # Case B: Rich-text HTML embedded inside CMS JSON fields (e.g., Contentful/Sanity/Next.js CMS)
+            for val in node.values():
+                if isinstance(val, str) and len(val) > 40 and ("<li" in val.lower() or "<a " in val.lower()):
+                    sub_items: list[tuple[str, str]] = []
+                    if BeautifulSoup is not None:
+                        sub_soup = BeautifulSoup(val, "html.parser")
+                        for el in sub_soup.find_all(["li", "a", "h3", "h4"]):
+                            sub_items.append((el.get_text(" ", strip=True), str(el.get("href") or "") if el.name == "a" else ""))
+                    else:
+                        _, sub_a, sub_h, sub_li = _extract_dom_elements(val)
+                        for href, txt, _ in sub_a:
+                            sub_items.append((txt, href))
+                        for txt, _ in sub_h:
+                            sub_items.append((txt, ""))
+                        for txt in sub_li:
+                            sub_items.append((txt, ""))
+                    for raw_txt, href in sub_items:
+                        txt = normalize_job_title(raw_txt)
+                        if 6 <= len(txt) <= 85 and not is_sentence_like_description(txt):
+                            if is_relevant_football_role(txt) or ROLE_NOUN_RE.search(txt):
+                                k = title_dedup_key(txt, club_name)
+                                if k and k not in seen_keys:
+                                    seen_keys.add(k)
+                                    full_u = urllib.parse.urljoin(base_url, href) if href else base_url
+                                    listings.append(RawListing(title=txt, url=full_u, summary=txt, company=club_name))
+                elif isinstance(val, (dict, list)):
+                    _walk(val, depth + 1)
+        elif isinstance(node, list):
+            for item in node[:400]:
+                if isinstance(item, (dict, list)):
+                    _walk(item, depth + 1)
+
+    _walk(payload)
+    return listings
+
+
+# ---------------------------------------------------------------------------
+# Lightweight Stdlib Fallback HTML Parser
 # ---------------------------------------------------------------------------
 class _StdlibHTMLScanner(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.json_ld_blocks: list[str] = []
-        self.anchors: list[tuple[str, str, str]] = []  # (href, link_text, container_text)
-        self.headings: list[tuple[str, str]] = []      # (heading_text, nearby_text)
+        self.anchors: list[tuple[str, str, str]] = []
+        self.headings: list[tuple[str, str]] = []
+        self.list_items: list[str] = []
 
         self._skip_depth = 0
         self._in_json_ld = False
         self._json_buf: list[str] = []
-
         self._in_a = False
         self._a_href = ""
         self._a_buf: list[str] = []
-
         self._in_h = False
         self._h_buf: list[str] = []
-
+        self._in_li = False
+        self._li_buf: list[str] = []
         self._block_stack: list[list[str]] = []
         self._block_anchors: list[list[int]] = []
 
@@ -410,9 +615,12 @@ class _StdlibHTMLScanner(HTMLParser):
             self._in_a = True
             self._a_href = attr_map["href"].strip()
             self._a_buf = []
-        elif t in ("h2", "h3", "h4"):
+        elif t in ("h2", "h3", "h4", "h5"):
             self._in_h = True
             self._h_buf = []
+        elif t == "li":
+            self._in_li = True
+            self._li_buf = []
 
     def handle_endtag(self, tag: str) -> None:
         t = tag.lower()
@@ -441,15 +649,21 @@ class _StdlibHTMLScanner(HTMLParser):
             self._in_a = False
             self._a_href = ""
             self._a_buf = []
-        elif t in ("h2", "h3", "h4") and self._in_h:
+        elif t in ("h2", "h3", "h4", "h5") and self._in_h:
             txt = clean_text(" ".join(self._h_buf))
             if txt:
                 self.headings.append((txt, ""))
             self._in_h = False
             self._h_buf = []
+        elif t == "li" and self._in_li:
+            txt = clean_text(" ".join(self._li_buf))
+            if txt:
+                self.list_items.append(txt)
+            self._in_li = False
+            self._li_buf = []
 
         if t in ("tr", "li", "article", "div") and self._block_stack:
-            blk_text = clean_text(" ".join(self._block_stack.pop()))[:420]
+            blk_text = clean_text(" ".join(self._block_stack.pop()))[:500]
             idxs = self._block_anchors.pop()
             for idx in idxs:
                 href, link_txt, _ = self.anchors[idx]
@@ -470,14 +684,15 @@ class _StdlibHTMLScanner(HTMLParser):
             self._a_buf.append(stripped)
         if self._in_h:
             self._h_buf.append(stripped)
+        if self._in_li:
+            self._li_buf.append(stripped)
         if self._block_stack:
             self._block_stack[-1].append(stripped)
 
 
 def _extract_dom_elements(
     html_text: str,
-) -> tuple[list[str], list[tuple[str, str, str]], list[tuple[str, str]]]:
-    """Return (json_ld_blocks, anchors[(href, text, ctx)], headings[(text, sibling)])."""
+) -> tuple[list[str], list[tuple[str, str, str]], list[tuple[str, str]], list[str]]:
     if BeautifulSoup is not None:
         soup = BeautifulSoup(html_text, "html.parser")
         json_ld = [
@@ -493,54 +708,145 @@ def _extract_dom_elements(
             href = a["href"].strip()
             txt = clean_text(a.get_text(" ", strip=True))
             parent = a.find_parent(["tr", "li", "article", "div"])
-            ctx = clean_text(parent.get_text(" ", strip=True))[:420] if parent else txt
+            if parent and len(clean_text(parent.get_text(" ", strip=True))) <= len(txt) + 14:
+                gp = parent.find_parent(["tr", "li", "article", "div"])
+                if gp is not None:
+                    parent = gp
+            ctx = clean_text(parent.get_text(" ", strip=True))[:520] if parent else txt
             if txt:
                 anchors.append((href, txt, ctx))
 
         headings: list[tuple[str, str]] = []
-        for h in soup.find_all(["h2", "h3", "h4"]):
+        for h in soup.find_all(["h2", "h3", "h4", "h5"]):
             txt = clean_text(h.get_text(" ", strip=True))
             nxt = h.find_next_sibling(["p", "div", "ul"])
             sib = clean_text(nxt.get_text(" ", strip=True))[:350] if nxt else ""
             if txt:
                 headings.append((txt, sib))
-        return json_ld, anchors, headings
+
+        list_items: list[str] = []
+        for li in soup.find_all("li"):
+            if li.find("a", href=True):
+                continue
+            txt = clean_text(li.get_text(" ", strip=True))
+            if 5 <= len(txt) <= 95:
+                list_items.append(txt)
+
+        return json_ld, anchors, headings, list_items
 
     scanner = _StdlibHTMLScanner()
     scanner.feed(html_text)
-    return scanner.json_ld_blocks, scanner.anchors, scanner.headings
+    return scanner.json_ld_blocks, scanner.anchors, scanner.headings, scanner.list_items
 
 
 # ---------------------------------------------------------------------------
-# HTTP Client with Shared-Board Caching (EFL iRecruit / MLS TeamWork Online)
+# Thread-Safe HTTP Client (with Retries, Throttling, Form POST & Optional HTTP/2)
 # ---------------------------------------------------------------------------
 class SharedHTTPFetcher:
-    def __init__(self, timeout: int = 18) -> None:
+    def __init__(self, timeout: int = 20, retries: int = 2) -> None:
         self.timeout = timeout
+        self.retries = retries
         self._get_cache: dict[str, tuple[int | None, str, str]] = {}
+        self._cache_lock = threading.Lock()
+        self._host_locks: dict[str, threading.Lock] = {}
+        self._host_last_ts: dict[str, float] = {}
+        self._host_meta_lock = threading.Lock()
         self.session = requests.Session() if requests is not None else None
         if self.session is not None:
             self.session.headers.update(DEFAULT_HEADERS)
 
+    def _throttle_host(self, url: str) -> None:
+        host = urllib.parse.urlparse(url).netloc.lower()
+        min_gap = HOST_MIN_INTERVAL_SEC.get(host, 0.0)
+        if min_gap <= 0:
+            return
+        with self._host_meta_lock:
+            lock = self._host_locks.setdefault(host, threading.Lock())
+        with lock:
+            last = self._host_last_ts.get(host, 0.0)
+            wait = min_gap - (time.monotonic() - last)
+            if wait > 0:
+                time.sleep(wait)
+            self._host_last_ts[host] = time.monotonic()
+
+    def _httpx_http2_fallback(self, url: str) -> tuple[int | None, str, str] | None:
+        """If httpx is installed, try an HTTP/2 GET when requests stalls on Akamai/HTTP1.1."""
+        if httpx is None:
+            return None
+        try:
+            with httpx.Client(http2=True, follow_redirects=True, timeout=self.timeout, headers=DEFAULT_HEADERS) as client:
+                r = client.get(url)
+                return r.status_code, r.text, "" if r.is_success else f"HTTP {r.status_code}"
+        except Exception:
+            try:
+                with httpx.Client(http2=False, follow_redirects=True, timeout=self.timeout, headers=DEFAULT_HEADERS) as client:
+                    r = client.get(url)
+                    return r.status_code, r.text, "" if r.is_success else f"HTTP {r.status_code}"
+            except Exception as exc:
+                return None, "", f"httpx fallback failed: {exc}"
+
     def get(self, url: str, use_cache: bool = False) -> tuple[int | None, str, str]:
-        if use_cache and url in self._get_cache:
-            return self._get_cache[url]
+        if use_cache:
+            with self._cache_lock:
+                if url in self._get_cache:
+                    return self._get_cache[url]
+
+        last_result: tuple[int | None, str, str] = (None, "", "No attempt made")
+        for attempt in range(self.retries + 1):
+            self._throttle_host(url)
+            try:
+                if self.session is not None:
+                    resp = self.session.get(url, timeout=self.timeout, allow_redirects=True)
+                    last_result = (resp.status_code, resp.text, "" if resp.ok else f"HTTP {resp.status_code}")
+                    if resp.ok or resp.status_code in (400, 401, 403, 404):
+                        break
+                else:
+                    req = urllib.request.Request(url, headers=DEFAULT_HEADERS)
+                    with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                        body = resp.read().decode("utf-8", errors="replace")
+                        last_result = (int(resp.status), body, "")
+                        break
+            except urllib.error.HTTPError as exc:
+                last_result = (int(exc.code), "", f"HTTP {exc.code}")
+                if exc.code in (400, 401, 403, 404):
+                    break
+            except Exception as exc:
+                last_result = (None, "", str(exc))
+
+            if attempt < self.retries:
+                time.sleep(0.9 * (attempt + 1))
+
+        # On timeout/connection failure, try HTTP/2 fallback if httpx is available
+        if last_result[0] is None and httpx is not None:
+            fb = self._httpx_http2_fallback(url)
+            if fb is not None and fb[0] is not None and 200 <= fb[0] < 400:
+                last_result = fb
+
+        if use_cache:
+            with self._cache_lock:
+                self._get_cache[url] = last_result
+        return last_result
+
+    def post_form(
+        self, url: str, data: dict[str, str], referer: str | None = None
+    ) -> tuple[int | None, str, str]:
+        self._throttle_host(url)
+        headers = dict(DEFAULT_HEADERS)
+        headers["Content-Type"] = "application/x-www-form-urlencoded"
+        if referer:
+            headers["Referer"] = referer
         try:
             if self.session is not None:
-                resp = self.session.get(url, timeout=self.timeout, allow_redirects=True)
-                result = (resp.status_code, resp.text, "" if resp.ok else f"HTTP {resp.status_code}")
-            else:
-                req = urllib.request.Request(url, headers=DEFAULT_HEADERS)
-                with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                    body = resp.read().decode("utf-8", errors="replace")
-                    result = (int(resp.status), body, "")
+                resp = self.session.post(url, data=data, headers=headers, timeout=self.timeout, allow_redirects=True)
+                return resp.status_code, resp.text, "" if resp.ok else f"HTTP {resp.status_code}"
+            encoded = urllib.parse.urlencode(data).encode("utf-8")
+            req = urllib.request.Request(url, data=encoded, headers=headers, method="POST")
+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                return int(resp.status), resp.read().decode("utf-8", errors="replace"), ""
         except urllib.error.HTTPError as exc:
-            result = (int(exc.code), "", f"HTTP {exc.code}")
+            return int(exc.code), "", f"HTTP {exc.code}"
         except Exception as exc:
-            result = (None, "", str(exc))
-        if use_cache:
-            self._get_cache[url] = result
-        return result
+            return None, "", str(exc)
 
     def post_json(
         self, url: str, payload: dict[str, Any], extra_headers: dict[str, str] | None = None
@@ -548,20 +854,31 @@ class SharedHTTPFetcher:
         headers = {"User-Agent": USER_AGENT, "Accept": "application/json", "Content-Type": "application/json"}
         if extra_headers:
             headers.update(extra_headers)
-        try:
-            if self.session is not None:
-                resp = self.session.post(url, json=payload, headers=headers, timeout=self.timeout)
-                if not resp.ok:
-                    return resp.status_code, None, f"HTTP {resp.status_code}"
-                return resp.status_code, resp.json(), ""
-            data_bytes = json.dumps(payload).encode("utf-8")
-            req = urllib.request.Request(url, data=data_bytes, headers=headers, method="POST")
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                return int(resp.status), json.loads(resp.read().decode("utf-8")), ""
-        except urllib.error.HTTPError as exc:
-            return int(exc.code), None, f"HTTP {exc.code}"
-        except Exception as exc:
-            return None, None, str(exc)
+        last_err = ""
+        last_status: int | None = None
+        for attempt in range(self.retries + 1):
+            try:
+                if self.session is not None:
+                    resp = self.session.post(url, json=payload, headers=headers, timeout=self.timeout)
+                    last_status = resp.status_code
+                    if not resp.ok:
+                        last_err = f"HTTP {resp.status_code}"
+                        if resp.status_code in (400, 401, 403, 404):
+                            return resp.status_code, None, last_err
+                    else:
+                        return resp.status_code, resp.json(), ""
+                else:
+                    data_bytes = json.dumps(payload).encode("utf-8")
+                    req = urllib.request.Request(url, data=data_bytes, headers=headers, method="POST")
+                    with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                        return int(resp.status), json.loads(resp.read().decode("utf-8")), ""
+            except urllib.error.HTTPError as exc:
+                return int(exc.code), None, f"HTTP {exc.code}"
+            except Exception as exc:
+                last_err = str(exc)
+            if attempt < self.retries:
+                time.sleep(0.8 * (attempt + 1))
+        return last_status, None, last_err
 
 
 # ---------------------------------------------------------------------------
@@ -700,6 +1017,67 @@ def adapter_pinpoint_json(club: dict[str, Any], fetcher: SharedHTTPFetcher) -> t
     return status, listings, ""
 
 
+def adapter_hibob_json(club: dict[str, Any], fetcher: SharedHTTPFetcher) -> tuple[int | None, list[RawListing], str]:
+    base = club["career_url"].rstrip("/")
+    api_url = f"{base}/api/job/list"
+    status, data, err = fetcher.post_json(api_url, {})
+    if not err and data is not None:
+        rows = (
+            data
+            if isinstance(data, list)
+            else (data.get("jobAdDetails") or data.get("jobs") or data.get("data") or [])
+        )
+        listings: list[RawListing] = []
+        if isinstance(rows, list):
+            for row in rows:
+                if not isinstance(row, dict):
+                    continue
+                title = clean_text(str(row.get("title") or row.get("name") or ""))
+                jid = str(row.get("id") or "")
+                loc = clean_text(str(row.get("site") or row.get("location") or row.get("city") or ""))
+                dept = clean_text(str(row.get("department") or ""))
+                desc = clean_text(str(row.get("description") or f"{dept} {loc}"))
+                job_url = f"{base}/jobs/{jid}" if jid else base
+                if title:
+                    listings.append(RawListing(title=title, url=job_url, summary=desc[:450], location=loc, company=club["name"]))
+        if listings:
+            return status, listings, ""
+
+    return adapter_multilingual_html(club, fetcher)
+
+
+def adapter_redbull_jobs(club: dict[str, Any], fetcher: SharedHTTPFetcher) -> tuple[int | None, list[RawListing], str]:
+    api_url = "https://jobs.redbull.com/api/search?locale=de&searchText=Leipzig&pageSize=50"
+    status, text, err = fetcher.get(api_url)
+    if not err and text:
+        try:
+            payload = json.loads(text)
+            rows = (
+                payload.get("jobs")
+                or payload.get("results")
+                or payload.get("items")
+                or (payload if isinstance(payload, list) else [])
+            )
+            listings: list[RawListing] = []
+            if isinstance(rows, list):
+                for row in rows:
+                    if not isinstance(row, dict):
+                        continue
+                    title = clean_text(str(row.get("title") or row.get("name") or ""))
+                    slug = str(row.get("slug") or row.get("url") or row.get("applyUrl") or "")
+                    job_url = urllib.parse.urljoin("https://jobs.redbull.com/de/", slug) if slug else club["career_url"]
+                    loc = clean_text(str(row.get("location") or row.get("city") or "Leipzig"))
+                    org = clean_text(str(row.get("company") or row.get("department") or "RB Leipzig"))
+                    if title:
+                        listings.append(RawListing(title=title, url=job_url, summary=f"{org} {loc}", location=loc, company=org))
+            if listings:
+                return status, listings, ""
+        except Exception:
+            pass
+
+    return adapter_multilingual_html(club, fetcher)
+
+
 def adapter_teamwork_online(club: dict[str, Any], fetcher: SharedHTTPFetcher) -> tuple[int | None, list[RawListing], str]:
     endpoint = club.get("feed_endpoint") or club["career_url"]
     use_cache = "mls-league-office-soccer-united-marketing" in endpoint
@@ -707,46 +1085,217 @@ def adapter_teamwork_online(club: dict[str, Any], fetcher: SharedHTTPFetcher) ->
     if err or not text:
         return status, [], err or "Empty TeamWork Online HTML"
 
-    json_ld, anchors, _ = _extract_dom_elements(text)
+    json_ld, anchors, _, _ = _extract_dom_elements(text)
     listings: list[RawListing] = parse_json_ld_blocks(json_ld, endpoint)
     seen_urls: set[str] = {x.url for x in listings}
 
     for href, title, ctx in anchors:
         if not any(seg in href for seg in ("/soccer-jobs/", "/multiple-properties/", "/jobs/")):
             continue
-        if len(title) < 5 or title.lower() in ("view all jobs", "apply now", "learn more", "all jobs"):
+        if len(title) < 5 or title.lower() in GENERIC_CTA_LINKS:
             continue
         full_url = urllib.parse.urljoin(endpoint, href)
         if full_url in seen_urls:
             continue
         seen_urls.add(full_url)
-        listings.append(RawListing(title=title, url=full_url, summary=ctx[:400], company=ctx[:220]))
+        comp_ctx = ctx[:300]
+        if not use_cache and club["name"].lower() not in comp_ctx.lower():
+            comp_ctx = f"{club['name']} | {comp_ctx}"
+        listings.append(RawListing(title=title, url=full_url, summary=ctx[:420], company=comp_ctx))
 
     return status, listings, ""
+
+
+# ---------------------------------------------------------------------------
+# EFL iRecruit Multi-Page Crawler (ASP.NET __doPostBack + Direct Link Support)
+# ---------------------------------------------------------------------------
+_EFL_CACHE_LOCK = threading.Lock()
+_EFL_BOARD_CACHE: dict[str, tuple[int | None, list[RawListing], str]] = {}
+
+
+def _efl_is_vacancy_url(full_url: str) -> bool:
+    u = full_url.lower()
+    if re.search(r"/vacancies/\d+/", u):
+        return True
+    if "vacancy-details" in u or "vacancydetails" in u or "jobid=" in u or "vacancyid=" in u:
+        return True
+    return False
+
+
+def _efl_parse_page_vacancies(
+    html_text: str, page_url: str, seen_urls: set[str]
+) -> tuple[list[RawListing], str | None, tuple[str, str] | None]:
+    """
+    Parse vacancy cards on one EFL iRecruit page AND detect the 'Next' pagination target:
+      returns (new_listings, next_href_or_None, postback_target_arg_or_None)
+    """
+    new_items: list[RawListing] = []
+    next_href: str | None = None
+    next_postback: tuple[str, str] | None = None
+
+    if BeautifulSoup is None:
+        _, anchors, _, _ = _extract_dom_elements(html_text)
+        for href, title, ctx in anchors:
+            t_low = title.lower()
+            if t_low in ("next", "next >", "next »", ">", "»"):
+                m_pb = re.search(r"__doPostBack\s*\(\s*['\"]([^'\"]+)['\"]\s*,\s*['\"]([^'\"]*)['\"]\s*\)", href)
+                if m_pb:
+                    next_postback = (m_pb.group(1), m_pb.group(2))
+                elif not href.startswith(("#", "javascript:")):
+                    cand = urllib.parse.urljoin(page_url, href)
+                    if cand != page_url:
+                        next_href = cand
+                continue
+            full_url = urllib.parse.urljoin(page_url, href)
+            if not _efl_is_vacancy_url(full_url) or len(title) < 4 or t_low in GENERIC_CTA_LINKS:
+                continue
+            if full_url in seen_urls:
+                continue
+            seen_urls.add(full_url)
+            new_items.append(RawListing(title=title, url=full_url, summary=ctx[:420], company=ctx[:350]))
+        return new_items, next_href, next_postback
+
+    soup = BeautifulSoup(html_text, "html.parser")
+
+    for a in soup.find_all("a", href=True):
+        href = a["href"].strip()
+        txt = clean_text(a.get_text(" ", strip=True))
+        txt_low = txt.lower()
+
+        # Detect pagination "Next" button
+        if txt_low in ("next", "next >", "next »", ">", "»") or "next" in " ".join(a.get("class") or []).lower():
+            if "disabled" not in " ".join(a.get("class") or []).lower() and not a.get("disabled"):
+                m_pb = re.search(r"__doPostBack\s*\(\s*['\"]([^'\"]+)['\"]\s*,\s*['\"]([^'\"]*)['\"]\s*\)", href)
+                if m_pb:
+                    next_postback = (m_pb.group(1), m_pb.group(2))
+                elif not href.startswith(("#", "javascript:")):
+                    cand = urllib.parse.urljoin(page_url, href)
+                    if cand != page_url:
+                        next_href = cand
+            continue
+
+        if href.startswith(("#", "javascript:", "mailto:")):
+            continue
+        full_url = urllib.parse.urljoin(page_url, href)
+        if not _efl_is_vacancy_url(full_url):
+            continue
+        if len(txt) < 4 or txt_low in GENERIC_CTA_LINKS:
+            continue
+        if full_url in seen_urls:
+            continue
+        seen_urls.add(full_url)
+
+        card = a.find_parent(["li", "tr", "article", "div"])
+        ctx = clean_text(card.get_text(" ", strip=True)) if card else txt
+        steps = 0
+        while card is not None and "company" not in ctx.lower() and steps < 5:
+            parent = card.find_parent(["li", "tr", "article", "div"])
+            if parent is None:
+                break
+            cand_ctx = clean_text(parent.get_text(" ", strip=True))
+            if len(cand_ctx) > 2500:
+                break
+            card = parent
+            ctx = cand_ctx
+            steps += 1
+
+        comp = ctx
+        m_comp = re.search(
+            r"Company\s*Name\s*:\s*([^|•\n]+?)(?:\s+Location\s*:|\s+Vacancy\s*:|\s+Salary\s*:|\s+Position\s*:|$)",
+            ctx,
+            re.IGNORECASE,
+        )
+        if m_comp:
+            comp = clean_text(m_comp.group(1))
+
+        loc = ""
+        m_loc = re.search(
+            r"Location\s*:\s*([^|•\n]+?)(?:\s+Vacancy|\s+Salary|\s+Closing|\s+Position|$)",
+            ctx,
+            re.IGNORECASE,
+        )
+        if m_loc:
+            loc = clean_text(m_loc.group(1))
+
+        new_items.append(RawListing(title=txt, url=full_url, summary=ctx[:420], location=loc, company=comp))
+
+    # Also check <input type="submit" value="Next" name="..."> ASP.NET pager buttons
+    if next_href is None and next_postback is None:
+        for inp in soup.find_all("input", attrs={"name": True}):
+            val = str(inp.get("value") or "").strip().lower()
+            nm = str(inp.get("name") or "")
+            if (val in ("next", ">", "»") or "next" in nm.lower()) and not inp.get("disabled"):
+                next_postback = (nm, "")
+                break
+
+    return new_items, next_href, next_postback
+
+
+def _extract_aspnet_hidden_fields(html_text: str) -> dict[str, str]:
+    fields: dict[str, str] = {}
+    if BeautifulSoup is not None:
+        soup = BeautifulSoup(html_text, "html.parser")
+        for inp in soup.find_all("input", attrs={"type": re.compile(r"^hidden$", re.I), "name": True}):
+            fields[str(inp["name"])] = str(inp.get("value") or "")
+        return fields
+    for m in re.finditer(r"<input\b[^>]*type=['\"]hidden['\"][^>]*>", html_text, re.I):
+        tag = m.group(0)
+        nm = re.search(r"name=['\"]([^'\"]+)['\"]", tag, re.I)
+        vl = re.search(r"value=['\"]([^'\"]*)['\"]", tag, re.I)
+        if nm:
+            fields[nm.group(1)] = html_lib.unescape(vl.group(1)) if vl else ""
+    return fields
 
 
 def adapter_efl_irecruit(club: dict[str, Any], fetcher: SharedHTTPFetcher) -> tuple[int | None, list[RawListing], str]:
-    endpoint = club.get("feed_endpoint") or "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx"
-    status, text, err = fetcher.get(endpoint, use_cache=True)
-    if err or not text:
-        return status, [], err or "Empty EFL iRecruit HTML"
+    """
+    Crawl all pages of EFL iRecruit ONCE per run and cache across all 11 EFL clubs.
+    Follows direct pagination hrefs OR ASP.NET WebForms `__doPostBack` form submissions.
+    """
+    base_endpoint = club.get("feed_endpoint") or "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx"
+    with _EFL_CACHE_LOCK:
+        if base_endpoint in _EFL_BOARD_CACHE:
+            return _EFL_BOARD_CACHE[base_endpoint]
 
-    _, anchors, _ = _extract_dom_elements(text)
-    listings: list[RawListing] = []
-    seen: set[str] = set()
+        all_listings: list[RawListing] = []
+        seen_urls: set[str] = set()
+        status, text, err = fetcher.get(base_endpoint)
+        if err or not text:
+            res = (status, [], err or "Empty EFL iRecruit HTML")
+            _EFL_BOARD_CACHE[base_endpoint] = res
+            return res
 
-    for href, title, ctx in anchors:
-        if "vacancy" not in href.lower() and "details" not in href.lower():
-            continue
-        if len(title) < 4:
-            continue
-        full_url = urllib.parse.urljoin(endpoint, href)
-        if full_url in seen:
-            continue
-        seen.add(full_url)
-        listings.append(RawListing(title=title, url=full_url, summary=ctx[:420], company=ctx[:260]))
+        current_url = base_endpoint
+        current_html = text
+        last_status = status
 
-    return status, listings, ""
+        for _ in range(12):  # Cap at 12 pages (~144 vacancies)
+            page_items, next_href, next_pb = _efl_parse_page_vacancies(current_html, current_url, seen_urls)
+            all_listings.extend(page_items)
+
+            if not page_items:
+                break
+
+            if next_href:
+                st, nxt_html, nxt_err = fetcher.get(next_href)
+                if nxt_err or not nxt_html:
+                    break
+                last_status, current_url, current_html = st, next_href, nxt_html
+            elif next_pb:
+                target, arg = next_pb
+                form_data = _extract_aspnet_hidden_fields(current_html)
+                form_data["__EVENTTARGET"] = target
+                form_data["__EVENTARGUMENT"] = arg
+                st, nxt_html, nxt_err = fetcher.post_form(current_url, form_data, referer=current_url)
+                if nxt_err or not nxt_html:
+                    break
+                last_status, current_html = st, nxt_html
+            else:
+                break
+
+        res = (last_status, all_listings, "")
+        _EFL_BOARD_CACHE[base_endpoint] = res
+        return res
 
 
 def adapter_paylocity(club: dict[str, Any], fetcher: SharedHTTPFetcher) -> tuple[int | None, list[RawListing], str]:
@@ -782,7 +1331,8 @@ def adapter_rss_or_html(club: dict[str, Any], fetcher: SharedHTTPFetcher) -> tup
     if err or not text:
         return status, [], err or "Empty response"
 
-    if text.lstrip().startswith("<?xml") or "<rss" in text[:400] or "<feed" in text[:400]:
+    head = text.lstrip()[:500].lower()
+    if head.startswith("<?xml") or "<rss" in head or "<feed" in head:
         listings: list[RawListing] = []
         try:
             root = ET.fromstring(text.encode("utf-8", errors="ignore"))
@@ -792,7 +1342,22 @@ def adapter_rss_or_html(club: dict[str, Any], fetcher: SharedHTTPFetcher) -> tup
                 desc = clean_text(item.findtext("description") or "")
                 if title:
                     listings.append(RawListing(title=title, url=link or club["career_url"], summary=desc[:450]))
-            return status, listings, ""
+            # Atom <entry> support
+            if not listings:
+                for entry in root.findall(".//{http://www.w3.org/2005/Atom}entry"):
+                    title = clean_text(entry.findtext("{http://www.w3.org/2005/Atom}title") or "")
+                    link_el = entry.find("{http://www.w3.org/2005/Atom}link")
+                    link = (link_el.get("href") if link_el is not None else "") or club["career_url"]
+                    desc = clean_text(entry.findtext("{http://www.w3.org/2005/Atom}summary") or "")
+                    if title:
+                        listings.append(RawListing(title=title, url=link, summary=desc[:450]))
+            if listings:
+                return status, listings, ""
+            # Valid XML feed with 0 items: fall back to the club's HTML career_url if different
+            if club.get("career_url") and club["career_url"] != endpoint:
+                club_html = dict(club, feed_endpoint=club["career_url"])
+                return adapter_multilingual_html(club_html, fetcher)
+            return status, [], ""
         except ET.ParseError:
             pass
 
@@ -804,11 +1369,6 @@ def adapter_multilingual_html(
     fetcher: SharedHTTPFetcher,
     override_html: tuple[int | None, str] | None = None,
 ) -> tuple[int | None, list[RawListing], str]:
-    """
-    Universal EN/DE/NL/FR club portal & Talos/Softgarden/HRworks extractor.
-    1) Extracts embedded schema.org JobPosting JSON-LD if present.
-    2) Scans structured vacancy links & headings on the page.
-    """
     endpoint = club.get("feed_endpoint") or club["career_url"]
     if override_html is not None:
         status, text = override_html
@@ -818,24 +1378,50 @@ def adapter_multilingual_html(
     if err or not text:
         return status, [], err or "Empty HTML"
 
-    json_ld, anchors, headings = _extract_dom_elements(text)
+    # 1. Extract structured JobPosting JSON-LD AND Next.js __NEXT_DATA__ BEFORE stripping scripts
+    json_ld, anchors, headings, list_items = _extract_dom_elements(text)
     listings: list[RawListing] = parse_json_ld_blocks(json_ld, endpoint)
-    seen_titles: set[str] = {x.title.lower() for x in listings}
+    listings.extend(extract_embedded_json_jobs(text, endpoint, club["name"]))
+    seen_keys: set[str] = {title_dedup_key(x.title, club["name"]) for x in listings}
 
     for href, title, ctx in anchors:
         if href.startswith(("#", "javascript:", "mailto:", "tel:")):
             continue
-        if len(title) < 5 or len(title) > 160 or title.lower() in seen_titles:
+        cleaned = normalize_job_title(title)
+        if len(cleaned) < 5 or len(cleaned) > 160 or cleaned.lower() in GENERIC_CTA_LINKS:
+            continue
+        k = title_dedup_key(cleaned, club["name"])
+        if not k or k in seen_keys:
             continue
         full_url = urllib.parse.urljoin(endpoint, href)
-        seen_titles.add(title.lower())
-        listings.append(RawListing(title=title, url=full_url, summary=ctx[:420], company=ctx[:220]))
+        seen_keys.add(k)
+        listings.append(RawListing(title=cleaned, url=full_url, summary=ctx[:420], company=ctx[:220]))
 
     for title, sib in headings:
-        if len(title) < 5 or len(title) > 140 or title.lower() in seen_titles:
+        cleaned = normalize_job_title(title)
+        if len(cleaned) < 5 or len(cleaned) > 130 or cleaned.lower() in GENERIC_CTA_LINKS:
             continue
-        seen_titles.add(title.lower())
-        listings.append(RawListing(title=title, url=endpoint, summary=sib, company=club["name"]))
+        if is_sentence_like_description(cleaned):
+            continue
+        k = title_dedup_key(cleaned, club["name"])
+        if not k or k in seen_keys:
+            continue
+        seen_keys.add(k)
+        listings.append(RawListing(title=cleaned, url=endpoint, summary=sib, company=club["name"]))
+
+    for li_txt in list_items:
+        cleaned = normalize_job_title(li_txt)
+        if len(cleaned) < 6 or len(cleaned) > 80 or len(cleaned.split()) > 9:
+            continue
+        if is_sentence_like_description(cleaned):
+            continue
+        if not (is_relevant_football_role(cleaned) or ROLE_NOUN_RE.search(cleaned)):
+            continue
+        k = title_dedup_key(cleaned, club["name"])
+        if not k or k in seen_keys:
+            continue
+        seen_keys.add(k)
+        listings.append(RawListing(title=cleaned, url=endpoint, summary=cleaned, company=club["name"]))
 
     return status, listings, ""
 
@@ -846,10 +1432,24 @@ def apply_company_filter(listings: list[RawListing], club: dict[str, Any]) -> li
         return listings
 
     needles = {comp_filter.lower(), club["name"].lower()}
-    if club["club_id"] == "toronto_fc":
-        needles.add("tfc")
-    if club["club_id"] == "new_york_city_fc":
-        needles.add("nycfc")
+    aliases = {
+        "toronto_fc": ("tfc",),
+        "new_york_city_fc": ("nycfc",),
+        "queens_park_rangers": ("qpr",),
+        "west_bromwich_albion": ("west brom", "wba"),
+        "preston_north_end": ("pne",),
+        "sheffield_united": ("sheff utd", "sufc"),
+        "blackburn_rovers": ("blackburn",),
+        "middlesbrough": ("middlesbrough fc", "mfc"),
+        "bristol_city": ("bristol sport",),
+        "la_galaxy": ("los angeles galaxy", "la galaxy"),
+        "charlotte_fc": ("charlotte",),
+        "colorado_rapids": ("rapids",),
+        "real_salt_lake": ("rsl", "real salt lake"),
+        "rb_leipzig": ("leipzig", "rb leipzig"),
+    }
+    for alias in aliases.get(club["club_id"], ()):
+        needles.add(alias)
 
     filtered: list[RawListing] = []
     for item in listings:
@@ -885,6 +1485,10 @@ def scrape_single_club(
             status, raw_list, err = adapter_workday_cxs(club, fetcher)
         elif provider == "pinpoint":
             status, raw_list, err = adapter_pinpoint_json(club, fetcher)
+        elif provider == "hibob":
+            status, raw_list, err = adapter_hibob_json(club, fetcher)
+        elif provider == "redbull_jobs":
+            status, raw_list, err = adapter_redbull_jobs(club, fetcher)
         elif provider == "teamwork_online":
             status, raw_list, err = adapter_teamwork_online(club, fetcher)
         elif provider == "efl_irecruit":
@@ -915,15 +1519,17 @@ def scrape_single_club(
         )
 
     club_scoped = apply_company_filter(raw_list, club)
-    dedup_fp: set[str] = set()
+    dedup_keys: set[str] = set()
     relevant: list[RawListing] = []
     for item in club_scoped:
-        if not is_relevant_football_role(item.title, item.summary):
+        clean_t = normalize_job_title(item.title)
+        if not is_relevant_football_role(clean_t, item.summary):
             continue
-        norm_key = re.sub(r"[^a-z0-9]+", " ", item.title.lower()).strip()
-        if norm_key in dedup_fp:
+        k = title_dedup_key(clean_t, club["name"])
+        if not k or k in dedup_keys:
             continue
-        dedup_fp.add(norm_key)
+        dedup_keys.add(k)
+        item.title = clean_t
         relevant.append(item)
 
     return ClubScrapeOutcome(
@@ -1227,9 +1833,6 @@ def export_yearly_parquet(conn: sqlite3.Connection, archive_dir: Path, year: int
         return None
 
 
-# ---------------------------------------------------------------------------
-# Main Orchestrator
-# ---------------------------------------------------------------------------
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Scrape direct club career pages & ATS feeds into SQLite + opportunities.json."
@@ -1237,27 +1840,14 @@ def main() -> None:
     parser.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY_PATH)
     parser.add_argument("--opportunities", type=Path, default=DEFAULT_OPPORTUNITIES_PATH)
     parser.add_argument("--db", type=Path, default=DEFAULT_SQLITE_PATH)
-    parser.add_argument("--league", type=str, default=None, help="Filter to a single league_id (e.g. eng_pl)")
-    parser.add_argument("--club", type=str, default=None, help="Filter to a single club_id (e.g. wrexham)")
-    parser.add_argument("--workers", type=int, default=8, help="Parallel HTTP workers (default: 8)")
-    parser.add_argument("--timeout", type=int, default=18, help="HTTP request timeout seconds")
-    parser.add_argument("--dry-run", action="store_true", help="Print findings without writing files or SQLite")
-    parser.add_argument(
-        "--replace-curated",
-        action="store_true",
-        help="Output only direct club roles (by default, preserves Ongoing Pathway & Benchmark entries in opportunities.json).",
-    )
-    parser.add_argument(
-        "--export-parquet",
-        action="store_true",
-        help="Also export current year's jobs_history to data/archive/{year}.parquet (requires pandas+pyarrow).",
-    )
-    parser.add_argument(
-        "--reload-api",
-        type=str,
-        default=None,
-        help="Optional FastAPI base URL to hot-reload after saving (e.g. http://127.0.0.1:8088).",
-    )
+    parser.add_argument("--league", type=str, default=None)
+    parser.add_argument("--club", type=str, default=None)
+    parser.add_argument("--workers", type=int, default=8)
+    parser.add_argument("--timeout", type=int, default=20)
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--replace-curated", action="store_true")
+    parser.add_argument("--export-parquet", action="store_true")
+    parser.add_argument("--reload-api", type=str, default=None)
     args = parser.parse_args()
 
     registry = json.loads(args.registry.read_text(encoding="utf-8"))
@@ -1286,12 +1876,9 @@ def main() -> None:
     shared_urls = {
         c.get("feed_endpoint")
         for c in target_clubs
-        if c.get("ats_provider") in ("efl_irecruit", "teamwork_online")
+        if c.get("ats_provider") == "teamwork_online"
         and c.get("feed_endpoint")
-        and (
-            "irecruit.efl.com" in c["feed_endpoint"]
-            or "mls-league-office-soccer-united-marketing" in c["feed_endpoint"]
-        )
+        and "mls-league-office-soccer-united-marketing" in c["feed_endpoint"]
     }
     for url in shared_urls:
         fetcher.get(url, use_cache=True)

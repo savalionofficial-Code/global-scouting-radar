@@ -2,8 +2,8 @@ name: Update Direct Scouting Coverage & Feed
 
 on:
   schedule:
-    - cron: "0 */12 * * *" # Runs every 12 hours (UTC)
-  workflow_dispatch:       # Lets you trigger a run manually anytime
+    - cron: "0 */12 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -17,14 +17,16 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install scraper dependencies
-        run: pip install requests beautifulsoup4
+        run: pip install requests beautifulsoup4 "httpx[http2]"
       - name: Run direct club scraper & log SQLite history
         run: python registry_tools/direct_scraper.py
+      - name: Run feed confidence audit & publish GitHub Job Summary
+        run: python registry_tools/audit_scraper.py
       - name: Rebuild coverage summary from fresh scrape telemetry
         run: python registry_tools/coverage_report.py
-      - name: Commit updated feed, coverage & SQLite archive
+      - name: Commit updated feed, coverage, audit & SQLite archive
         run: |
           git config user.name "scouting-radar-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add data/clubs_registry.json data/coverage_summary.json data/opportunities.json data/scouting_history.db
-          git diff --staged --quiet || (git commit -m "chore: update direct scouting feed & coverage" && git push)
+          git add data/clubs_registry.json data/coverage_summary.json data/opportunities.json data/scouting_history.db data/audit_report.md data/audit_report.csv
+          git diff --staged --quiet || (git commit -m "chore: update direct scouting feed & audit" && git push)
