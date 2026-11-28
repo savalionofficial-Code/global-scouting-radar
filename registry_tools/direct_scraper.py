@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Global Football Scouting & Analysis Radar — Direct Club ATS & Multilingual Scraper (v2.0)
+Global Football Scouting & Analysis Radar — Direct Club ATS & Multilingual Scraper (v2.1)
 =========================================================================================
 Single-pass scraper + built-in confidence auditor + selective Playwright fallback.
 
@@ -164,6 +164,8 @@ BARE_SECTION_HEADERS = {
     "dépistage",
     "stages",
     "vrijwilligers",
+    "presse, scouting & médias",
+    "presse, scouting & medias",
 }
 
 BOILERPLATE_LINK_RE = re.compile(
@@ -261,7 +263,7 @@ NEGATIVE_EXCLUDE_RE = re.compile(
     r"crm|fan\s+engagement|commercial\s+data|ticketing\s+data|business\s+development|"
     r"verkoop|kassa|horeca|schoonmaak|beveiliging|fysiotherapeut|"
     r"vertrieb|buchhaltung|gastronomie|reinigung|empfang|hausmeister|"
-    r"billetterie|comptable|accueil|nettoyage|kin[eé]sith[eé]rapeute|"
+    r"billetterie|comptable|accueil|nettoyage|kin[eé]sith[eé]rapeute|presse|m[eé]dias|"
     r"cookie|privacy\s+policy|terms\s+of\s+use|contact\s+us|sign\s+in|log\s+in"
     r")\b",
     re.IGNORECASE,
@@ -574,7 +576,7 @@ def classify_listing(
         "discipline": discipline,
         "status": "Open Now",
         "deadline": deadline,
-        "summary": clean_text(listing.summary)[:360]
+        "summary": clean_text(listing.summary)[:900]
         or f"Direct listing detected on {club['name']}'s official careers portal ({club.get('ats_provider')}).",
         "requirements": reqs[:8],
         "url": listing.url or club.get("career_url"),
@@ -2055,6 +2057,120 @@ def run_selective_playwright_fallback(
     return recovered
 
 
+
+# ---------------------------------------------------------------------------
+# Stage-2 Detail-Page JD Enrichment (Runs ONLY on the ~33 Matched Role URLs)
+# ---------------------------------------------------------------------------
+def _extract_jd_snippet(html_text: str) -> str:
+    """Extract clean job-description paragraphs/bullets from an individual vacancy page."""
+    if not html_text:
+        return ""
+    if BeautifulSoup is not None:
+        soup = BeautifulSoup(html_text, "html.parser")
+        for tag in soup.find_all(["nav", "footer", "header", "script", "style", "noscript", "aside", "form", "svg"]):
+            tag.decompose()
+        container = (
+            soup.find("main")
+            or soup.find("article")
+            or soup.find(attrs={"role": "main"})
+            or soup.body
+            or soup
+        )
+        chunks: list[str] = []
+        seen: set[str] = set()
+        for el in container.find_all(["p", "li"]):
+            txt = clean_text(el.get_text(" ", strip=True))
+            if len(txt) < 30 or len(txt) > 550:
+                continue
+            low = txt.lower()
+            if any(
+                skip in low
+                for skip in (
+                    "cookie",
+                    "privacy policy",
+                    "all rights reserved",
+                    "javascript",
+                    "sign in",
+                    "subscribe to our newsletter",
+                )
+            ):
+                continue
+            if low in seen:
+                continue
+            seen.add(low)
+            chunks.append(txt)
+            if sum(len(c) for c in chunks) >= 920:
+                break
+        return " ".join(chunks)[:900].strip()
+
+    # Stdlib fallback
+    stripped = re.sub(r"<(script|style|nav|footer|header)[^>]*>.*?</\1>", " ", html_text, flags=re.I | re.S)
+    return clean_text(stripped)[:900]
+
+
+def enrich_matched_listings(
+    outcomes: list[ClubScrapeOutcome],
+    fetcher: SharedHTTPFetcher,
+    max_workers: int = 8,
+) -> int:
+    """
+    Fetch individual detail pages ONLY for matched scouting/analysis roles that have
+    a distinct detail URL and a sparse summary (<180 chars or generic card text).
+    Replaces sparse summaries with real JD text so the CV matcher sees full skills/context.
+    """
+    tasks: list[tuple[ClubScrapeOutcome, RawListing]] = []
+    for out in outcomes:
+        if not out.relevant_listings:
+            continue
+        base_ep = (out.endpoint_url or "").rstrip("/")
+        for item in out.relevant_listings:
+            u = (item.url or "").strip()
+            if not u or not u.startswith(("http://", "https://")):
+                continue
+            # Skip if detail URL is identical to the listing index page or an external form
+            if u.rstrip("/") == base_ep:
+                continue
+            if any(skip in u.lower() for skip in ("forms.monday.com", "docs.google.com/forms", ".pdf", "mailto:")):
+                continue
+            cur_sum = clean_text(item.summary)
+            if len(cur_sum) >= 240 and not cur_sum.lower().startswith("direct listing detected"):
+                continue
+            tasks.append((out, item))
+
+    if not tasks:
+        return 0
+
+    enriched = 0
+
+    def _fetch_one(pair: tuple[ClubScrapeOutcome, RawListing]) -> bool:
+        _, listing = pair
+        st, body, err = fetcher.get(listing.url)
+        if err or not body or st is None or not (200 <= st < 400):
+            return False
+        # Prefer structured JSON-LD description if present on the detail page
+        json_ld, _, _, _ = _extract_dom_elements(body)
+        ld_items = parse_json_ld_blocks(json_ld, listing.url)
+        jd_text = ""
+        if ld_items and len(ld_items[0].summary) >= 120:
+            jd_text = ld_items[0].summary
+        if len(jd_text) < 180:
+            extracted = _extract_jd_snippet(body)
+            if len(extracted) > len(jd_text):
+                jd_text = extracted
+        if len(jd_text) > max(120, len(clean_text(listing.summary)) + 40):
+            listing.summary = jd_text[:900]
+            return True
+        return False
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(max_workers, len(tasks)))) as pool:
+        for ok in pool.map(_fetch_one, tasks):
+            if ok:
+                enriched += 1
+
+    print(f"[JD Enrich] Enriched {enriched}/{len(tasks)} sparse live role summaries from detail pages.")
+    return enriched
+
+
 # ---------------------------------------------------------------------------
 # Shared-Board Post-Reconciliation (Honest Zero-Today Verification)
 # ---------------------------------------------------------------------------
@@ -2167,7 +2283,7 @@ def build_audit_markdown(outcomes: list[ClubScrapeOutcome], generated_utc: str) 
     shared_zeros = sum(1 for r in outcomes if "SHARED_BOARD_ZERO_TODAY" in r.diagnostic_flags)
 
     lines: list[str] = [
-        "# Direct Club Feed Confidence Audit (Single-Pass v2.0)",
+        "# Direct Club Feed Confidence Audit (Single-Pass v2.1)",
         f"**Generated:** `{generated_utc}` | **Clubs Audited:** `{total}` | "
         f"**Verified Working:** `{verified_working}/{total} ({pct_total}%)` "
         f"(`{verified_working}/{addressable} = {pct_addr}%` of mapped clubs) | "
@@ -2604,6 +2720,7 @@ def main() -> None:
         action="store_true",
         help="Write data/audit_report.md, data/audit_report.csv, and GITHUB_STEP_SUMMARY from this single pass.",
     )
+    parser.add_argument("--no-enrich-jd", action="store_true", help="Skip Stage-2 detail-page JD enrichment for matched roles.")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--replace-curated", action="store_true")
     parser.add_argument("--export-parquet", action="store_true")
@@ -2665,6 +2782,10 @@ def main() -> None:
             fetcher=fetcher,
             max_clubs=args.max_playwright,
         )
+
+    # Pass 3: Stage-2 Detail-Page JD Enrichment (only the ~33 matched live roles)
+    if not args.no_enrich_jd:
+        enrich_matched_listings(outcomes, fetcher, max_workers=args.workers)
 
     # Emit single-pass confidence audit scorecard (works even with --dry-run)
     if args.emit_audit:
