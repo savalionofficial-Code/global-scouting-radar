@@ -1,16 +1,16 @@
 {
-  "generated_utc": "2026-11-28T21:33:07Z",
+  "generated_utc": "2026-11-28T21:59:50Z",
   "season": "2026-27",
   "overall": {
     "total_clubs": 128,
     "addressable_clubs": 127,
     "mapped_direct_count": 124,
     "structured_ats_count": 56,
-    "healthy_live_count": 122,
+    "healthy_live_count": 120,
     "mapped_pct": 96.9,
     "addressable_mapped_pct": 97.6,
     "structured_ats_pct": 43.8,
-    "live_health_pct": 95.3
+    "live_health_pct": 93.8
   },
   "by_league": [
     {
@@ -21,11 +21,11 @@
       "addressable_clubs": 20,
       "mapped_direct_count": 20,
       "structured_ats_count": 13,
-      "healthy_live_count": 19,
+      "healthy_live_count": 20,
       "mapped_pct": 100.0,
       "addressable_mapped_pct": 100.0,
       "structured_ats_pct": 65.0,
-      "live_health_pct": 95.0
+      "live_health_pct": 100.0
     },
     {
       "league_id": "eng_champ",
@@ -35,11 +35,11 @@
       "addressable_clubs": 24,
       "mapped_direct_count": 22,
       "structured_ats_count": 12,
-      "healthy_live_count": 22,
+      "healthy_live_count": 21,
       "mapped_pct": 91.7,
       "addressable_mapped_pct": 91.7,
       "structured_ats_pct": 50.0,
-      "live_health_pct": 91.7
+      "live_health_pct": 87.5
     },
     {
       "league_id": "ger_bl1",
@@ -49,11 +49,11 @@
       "addressable_clubs": 18,
       "mapped_direct_count": 18,
       "structured_ats_count": 3,
-      "healthy_live_count": 18,
+      "healthy_live_count": 16,
       "mapped_pct": 100.0,
       "addressable_mapped_pct": 100.0,
       "structured_ats_pct": 16.7,
-      "live_health_pct": 100.0
+      "live_health_pct": 88.9
     },
     {
       "league_id": "ned_ere",
@@ -77,11 +77,11 @@
       "addressable_clubs": 18,
       "mapped_direct_count": 17,
       "structured_ats_count": 0,
-      "healthy_live_count": 16,
+      "healthy_live_count": 17,
       "mapped_pct": 94.4,
       "addressable_mapped_pct": 94.4,
       "structured_ats_pct": 0.0,
-      "live_health_pct": 88.9
+      "live_health_pct": 94.4
     },
     {
       "league_id": "usa_mls",
@@ -91,11 +91,11 @@
       "addressable_clubs": 30,
       "mapped_direct_count": 30,
       "structured_ats_count": 28,
-      "healthy_live_count": 30,
+      "healthy_live_count": 29,
       "mapped_pct": 100.0,
       "addressable_mapped_pct": 100.0,
       "structured_ats_pct": 93.3,
-      "live_health_pct": 100.0
+      "live_health_pct": 96.7
     }
   ],
   "ats_breakdown": [
@@ -207,10 +207,10 @@
   ],
   "actionable_gaps": [
     {
-      "league": "Premier League",
-      "club": "Fulham",
+      "league": "EFL Championship",
+      "club": "Southampton",
       "issue": "probe_failed (429)",
-      "notes": "https://fulhamfc.careers.hibob.com/"
+      "notes": "https://saintsfc.wd3.myworkdayjobs.com/SFC001"
     },
     {
       "league": "EFL Championship",
@@ -225,6 +225,18 @@
       "notes": "Watford FC CSE Trust is verified on Teamtailor; verify main club first-team careers URL on watfordfc.com."
     },
     {
+      "league": "Bundesliga",
+      "club": "TSG Hoffenheim",
+      "issue": "probe_failed (403)",
+      "notes": "https://www.tsg-hoffenheim.de/tsg/karriere/stellenangebote"
+    },
+    {
+      "league": "Bundesliga",
+      "club": "FC Bayern Munich",
+      "issue": "probe_failed (None)",
+      "notes": "https://careers.fcbayern.com/go/Alle-Jobangebote-anzeigen/8774701/"
+    },
+    {
       "league": "Eredivisie",
       "club": "Go Ahead Eagles",
       "issue": "needs_verification",
@@ -232,15 +244,15 @@
     },
     {
       "league": "Belgian Pro League",
-      "club": "K.A.A. Gent",
-      "issue": "probe_failed (None)",
-      "notes": "https://www.kaagent.be/nl/onze-club/jobs"
-    },
-    {
-      "league": "Belgian Pro League",
       "club": "Sint-Truidense V.V.",
       "issue": "needs_verification",
       "notes": "Publishes vacancies as individual club news posts; no standalone /vacatures index verified yet."
+    },
+    {
+      "league": "Major League Soccer",
+      "club": "Toronto FC",
+      "issue": "probe_failed (429)",
+      "notes": "https://mlse.wd3.myworkdayjobs.com/MLSE"
     }
   ]
 }
