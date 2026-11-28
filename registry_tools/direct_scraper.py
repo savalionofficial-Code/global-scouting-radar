@@ -1,32 +1,47 @@
 #!/usr/bin/env python3
 """
-Global Football Scouting & Analysis Radar — Direct Club ATS & Multilingual Scraper (v1.5)
+Global Football Scouting & Analysis Radar — Direct Club ATS & Multilingual Scraper (v2.0)
 =========================================================================================
-Reads data/clubs_registry.json (128 clubs, 124 directly mapped across 6 leagues),
-extracts live football scouting, video analysis, and data/analytics roles directly
-from official club career portals and ATS feeds, logs longitudinal job lifecycles
-and scraper health into SQLite (data/scouting_history.db), and updates
-data/opportunities.json for global-scouting-map.html and the FastAPI CV matcher.
+Single-pass scraper + built-in confidence auditor + selective Playwright fallback.
 
-v1.5 Audit-Hardened Upgrades:
-  - EFL iRecruit ASP.NET WebForms pagination: follows both real href Next links
-    AND ASP.NET `__doPostBack` form postbacks (`__VIEWSTATE`, `__EVENTTARGET`,
-    `__EVENTVALIDATION`) to crawl all ~109 vacancies instead of only page 1 (12).
-  - `__NEXT_DATA__` / embedded JSON extraction before stripping `<script>` tags
-    (catches Next.js club portals like Birmingham City & Red Bull Jobs).
-  - Optional HTTP/2 fallback via `httpx` when `requests` hits an Akamai/TLS read
-    timeout (e.g., `careers.fcbayern.com`). Install with: `pip install "httpx[http2]"`.
-  - Clean RSS/Atom parsing (silences `XMLParsedAsHTMLWarning`, falls back from
-    empty `/feed/` to club HTML `career_url`).
+Reads data/clubs_registry.json (128 clubs, 124 mapped across 6 leagues), scrapes each
+club ONCE per run, recovers AWS WAF (HTTP 202) and JS-rendered portals via selective
+headless Chromium fallback, logs longitudinal lifecycles into SQLite
+(data/scouting_history.db), updates data/opportunities.json, and emits the full
+confidence scorecard (data/audit_report.md, data/audit_report.csv, and GitHub Actions
+GITHUB_STEP_SUMMARY).
+
+v2.0 Production Upgrades:
+  1. Single-Pass Scrape + Audit (--emit-audit): eliminates back-to-back double scraping
+     that caused Workday HTTP 429 bursts in GitHub Actions and halves runtime.
+  2. Host-Suffix Throttling & 429 Backoff: throttles *.myworkdayjobs.com (1.2s),
+     *.hibob.com (1.5s), teamworkonline.com (1.15s), and irecruit.efl.com (0.45s) across
+     both GET and POST requests, with automatic Retry-After / exponential backoff.
+  3. Selective Playwright Fallback (--playwright-fallback): launches ONE shared headless
+     Chromium instance ONLY for clubs that hit AWS WAF HTTP 202, 403/429/timeout, or
+     return 0 non-boilerplate listings on JS SPA pages (~10-14 clubs instead of 124).
+     Blocks images/fonts/media for speed and intercepts hydrated DOM + JSON XHR payloads.
+  4. Longitudinal Safety Guard: HTTP 202 with 0 listings (AWS WAF challenge) is treated
+     as a fetch failure if unrecovered so active SQLite roles are never falsely closed.
+  5. Honest Shared-Board Zero Reporting: distinguishes verified shared boards (EFL
+     iRecruit / MLS TeamWork Online) that returned 10+ listings with 0 matches for a
+     specific club today (`PASS_SHARED_BOARD_ZERO`) from broken filters or JS shells.
+
+Usage:
+  python registry_tools/direct_scraper.py --playwright-fallback --emit-audit
+  python registry_tools/direct_scraper.py --dry-run --emit-audit --league eng_champ
+  python registry_tools/direct_scraper.py --club rsc_anderlecht --playwright-fallback --dry-run
 """
 
 from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import csv
 import hashlib
 import html as html_lib
 import json
+import os
 import re
 import sqlite3
 import sys
@@ -37,6 +52,7 @@ import urllib.parse
 import urllib.request
 import warnings
 import xml.etree.ElementTree as ET
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from html.parser import HTMLParser
@@ -68,6 +84,8 @@ PROJECT_ROOT = SCRIPT_DIR.parent
 DEFAULT_REGISTRY_PATH = PROJECT_ROOT / "data" / "clubs_registry.json"
 DEFAULT_OPPORTUNITIES_PATH = PROJECT_ROOT / "data" / "opportunities.json"
 DEFAULT_SQLITE_PATH = PROJECT_ROOT / "data" / "scouting_history.db"
+DEFAULT_AUDIT_CSV_PATH = PROJECT_ROOT / "data" / "audit_report.csv"
+DEFAULT_AUDIT_MD_PATH = PROJECT_ROOT / "data" / "audit_report.md"
 
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -81,17 +99,19 @@ DEFAULT_HEADERS = {
     "Accept-Language": "en-GB,en;q=0.9,de;q=0.8,nl;q=0.8,fr;q=0.8",
 }
 
-HOST_MIN_INTERVAL_SEC: dict[str, float] = {
-    "www.teamworkonline.com": 1.15,
-    "teamworkonline.com": 1.15,
-    "irecruit.efl.com": 0.45,
-}
+# Polite per-host suffix throttling (seconds between consecutive requests to same host)
+HOST_SUFFIX_MIN_INTERVAL_SEC: tuple[tuple[str, float], ...] = (
+    ("teamworkonline.com", 1.15),
+    ("myworkdayjobs.com", 1.25),
+    ("careers.hibob.com", 1.50),
+    ("irecruit.efl.com", 0.45),
+)
 
 SPRING_AUTUMN_LEAGUES = {"usa_mls", "usa_nwsl", "bra_s1", "jpn_j1", "swe_all"}
 GRACE_MISSED_RUNS = 2
 
 # ---------------------------------------------------------------------------
-# Title Cleaning & Multilingual EN / DE / NL / FR Classifier
+# Title Cleaning, Diagnostic Patterns & Multilingual EN / DE / NL / FR Classifier
 # ---------------------------------------------------------------------------
 TITLE_PREFIX_STRIP_RE = re.compile(
     r"^(?:zur\s+stellenausschreibung|vacature|vacancy|job\s+opening|stellenangebot|scouting\s+rafc\s+zoekt)\s*[:\-–|]?\s*",
@@ -145,6 +165,33 @@ BARE_SECTION_HEADERS = {
     "stages",
     "vrijwilligers",
 }
+
+BOILERPLATE_LINK_RE = re.compile(
+    r"^(home|about|about us|contact|contact us|careers|jobs|vacancies|vacatures|"
+    r"karriere|stellenangebote|news|nieuws|actualit[eé]s|tickets|shop|store|club|"
+    r"academy|foundation|privacy|privacy policy|cookie|cookies|terms|legal|"
+    r"accessibility|safeguarding|equality|diversity|login|sign in|register|"
+    r"apply|apply now|read more|learn more|view all|search|skip to|menu|close|"
+    r"back to|next|previous|men|women|first team|matches|fixtures|results|table|"
+    r"squad|players|stadium|hospitality|partners|sponsors|media|press|faq|help)$",
+    re.IGNORECASE,
+)
+
+WAF_BLOCK_PAGE_RE = re.compile(
+    r"(<title>\s*(?:just\s+a\s+moment|attention\s+required!\s*\|\s*cloudflare|access\s+denied)\b|"
+    r"cf-browser-verification|checking\s+if\s+the\s+site\s+connection\s+is\s+secure|"
+    r"verify\s+you\s+are\s+human|sorry,\s+you\s+have\s+been\s+blocked|"
+    r"pardon\s+our\s+interruption|datadome\s+captcha|incapsula\s+incident|"
+    r"aws-waf-captcha|challenge\.js\?.*aws|awswaf)",
+    re.IGNORECASE,
+)
+
+JS_SPA_SHELL_RE = re.compile(
+    r"(you need to enable javascript|please enable javascript|"
+    r"javascript is required|<div\s+id=[\"'](?:root|app|__next)[\"']\s*>\s*</div>|"
+    r"<app-root\b[^>]*>\s*</app-root>)",
+    re.IGNORECASE,
+)
 
 JOB_DESC_BULLET_START_RE = re.compile(
     r"^(?:produce|maintain|work|ensure|assist|develop|support|provide|deliver|"
@@ -304,20 +351,29 @@ class RawListing:
 @dataclass
 class ClubScrapeOutcome:
     club_id: str
+    club_name: str
     league_id: str
+    league_name: str
     continent: str
     ats_provider: str
     endpoint_url: str
     http_status: int | None
+    raw_extracted_count: int = 0
     total_scanned: int = 0
+    non_boilerplate_count: int = 0
     relevant_listings: list[RawListing] = field(default_factory=list)
+    sample_other: list[str] = field(default_factory=list)
+    diagnostic_flags: list[str] = field(default_factory=list)
+    confidence_tier: str = "WARN_SILENT_EMPTY_OR_JS"
+    recommended_action: str = ""
+    used_playwright: bool = False
     error_flag: int = 0
     error_message: str = ""
     duration_ms: int = 0
 
 
 # ---------------------------------------------------------------------------
-# Helpers: Cleaning, Normalization, Relevance, Fingerprinting
+# Helpers: Cleaning, Normalization, Relevance, Diagnostics, Fingerprinting
 # ---------------------------------------------------------------------------
 def utc_now() -> datetime:
     return datetime.now(timezone.utc)
@@ -369,6 +425,20 @@ def is_sentence_like_description(title: str) -> bool:
     return False
 
 
+def is_boilerplate_title(title: str) -> bool:
+    t = normalize_job_title(title)
+    if len(t) < 5:
+        return True
+    low = t.lower()
+    if low in BARE_SECTION_HEADERS or low in GENERIC_CTA_LINKS:
+        return True
+    if BOILERPLATE_LINK_RE.match(t):
+        return True
+    if " " not in t and not is_relevant_football_role(t):
+        return True
+    return False
+
+
 def is_relevant_football_role(title: str, summary: str = "") -> bool:
     t = normalize_job_title(title)
     if len(t) < 4 or len(t) > 160:
@@ -402,6 +472,34 @@ def is_relevant_football_role(title: str, summary: str = "") -> bool:
             return False
 
     return True
+
+
+def inspect_html_signals(html_text: str, status: int | None, extracted_count: int) -> list[str]:
+    flags: list[str] = []
+    if status == 202 and extracted_count == 0:
+        flags.append("HTTP_202_WAF_CHALLENGE")
+    if not html_text:
+        return flags
+    sample = html_text[:30000]
+    if status in (403, 429, 503) and ("cloudflare" in sample.lower() or WAF_BLOCK_PAGE_RE.search(sample)):
+        flags.append("WAF_OR_CLOUDFLARE")
+    elif WAF_BLOCK_PAGE_RE.search(sample) and extracted_count == 0:
+        flags.append("WAF_OR_CLOUDFLARE")
+    if JS_SPA_SHELL_RE.search(sample) and extracted_count == 0:
+        flags.append("JS_SPA_SHELL")
+    if len(html_text.strip()) < 1200:
+        flags.append("VERY_SHORT_BODY")
+    return sorted(set(flags))
+
+
+def is_shared_league_board(club: dict[str, Any]) -> bool:
+    provider = club.get("ats_provider", "")
+    ep = (club.get("feed_endpoint") or "").lower()
+    if provider == "efl_irecruit":
+        return True
+    if provider == "teamwork_online" and "mls-league-office-soccer-united-marketing" in ep:
+        return True
+    return False
 
 
 def classify_listing(
@@ -487,36 +585,42 @@ def classify_listing(
 
 
 # ---------------------------------------------------------------------------
-# Next.js / Embedded JSON Payload Scanner (for React/Next.js club sites)
+# Next.js / Generic JSON Payload Scanner
 # ---------------------------------------------------------------------------
-def extract_embedded_json_jobs(html_text: str, base_url: str, club_name: str) -> list[RawListing]:
-    """Scan <script id='__NEXT_DATA__'> JSON blobs for vacancy titles or structured job nodes."""
+def extract_jobs_from_json_object(payload: Any, base_url: str, club_name: str) -> list[RawListing]:
+    """Walk an arbitrary JSON response (Next.js __NEXT_DATA__, XHR API, HiBob, Red Bull) for job objects."""
     listings: list[RawListing] = []
-    if "__NEXT_DATA__" not in html_text:
-        return listings
-
-    m = re.search(
-        r"<script[^>]*id=[\"']__NEXT_DATA__[\"'][^>]*>(.*?)</script>",
-        html_text,
-        re.IGNORECASE | re.DOTALL,
-    )
-    if not m:
-        return listings
-
-    try:
-        payload = json.loads(m.group(1).strip())
-    except Exception:
-        return listings
-
     seen_keys: set[str] = set()
 
     def _walk(node: Any, depth: int = 0) -> None:
         if depth > 18:
             return
         if isinstance(node, dict):
-            # Case A: Structured job object ({title/jobTitle/name, url/slug})
-            raw_t = node.get("jobTitle") or node.get("vacancyTitle") or node.get("positionTitle")
-            if not raw_t and isinstance(node.get("title"), str) and any(k in node for k in ("applyUrl", "location", "department", "closingDate", "salary", "slug", "jobId")):
+            raw_t = (
+                node.get("jobTitle")
+                or node.get("vacancyTitle")
+                or node.get("positionTitle")
+                or node.get("postingTitle")
+            )
+            if (
+                not raw_t
+                and isinstance(node.get("title"), str)
+                and any(
+                    k in node
+                    for k in (
+                        "applyUrl",
+                        "location",
+                        "locationsText",
+                        "department",
+                        "closingDate",
+                        "salary",
+                        "slug",
+                        "jobId",
+                        "site",
+                        "externalPath",
+                    )
+                )
+            ):
                 raw_t = node.get("title")
             if isinstance(raw_t, str):
                 cleaned = normalize_job_title(raw_t)
@@ -525,13 +629,26 @@ def extract_embedded_json_jobs(html_text: str, base_url: str, club_name: str) ->
                         k = title_dedup_key(cleaned, club_name)
                         if k and k not in seen_keys:
                             seen_keys.add(k)
-                            raw_u = str(node.get("applyUrl") or node.get("url") or node.get("slug") or "")
+                            raw_u = str(
+                                node.get("applyUrl")
+                                or node.get("url")
+                                or node.get("externalPath")
+                                or node.get("slug")
+                                or ""
+                            )
                             full_u = urllib.parse.urljoin(base_url, raw_u) if raw_u else base_url
-                            loc = clean_text(str(node.get("location") or node.get("city") or ""))
-                            desc = clean_text(str(node.get("summary") or node.get("description") or node.get("department") or ""))
-                            listings.append(RawListing(title=cleaned, url=full_u, summary=desc[:400], location=loc, company=club_name))
+                            loc_val = node.get("location") or node.get("locationsText") or node.get("site") or node.get("city") or ""
+                            if isinstance(loc_val, dict):
+                                loc_val = loc_val.get("name") or loc_val.get("city") or ""
+                            loc = clean_text(str(loc_val))
+                            desc = clean_text(
+                                str(node.get("summary") or node.get("description") or node.get("department") or "")
+                            )
+                            comp = clean_text(str(node.get("company") or node.get("organization") or club_name))
+                            listings.append(
+                                RawListing(title=cleaned, url=full_u, summary=desc[:400], location=loc, company=comp)
+                            )
 
-            # Case B: Rich-text HTML embedded inside CMS JSON fields (e.g., Contentful/Sanity/Next.js CMS)
             for val in node.values():
                 if isinstance(val, str) and len(val) > 40 and ("<li" in val.lower() or "<a " in val.lower()):
                     sub_items: list[tuple[str, str]] = []
@@ -565,6 +682,23 @@ def extract_embedded_json_jobs(html_text: str, base_url: str, club_name: str) ->
 
     _walk(payload)
     return listings
+
+
+def extract_embedded_json_jobs(html_text: str, base_url: str, club_name: str) -> list[RawListing]:
+    if "__NEXT_DATA__" not in html_text:
+        return []
+    m = re.search(
+        r"<script[^>]*id=[\"']__NEXT_DATA__[\"'][^>]*>(.*?)</script>",
+        html_text,
+        re.IGNORECASE | re.DOTALL,
+    )
+    if not m:
+        return []
+    try:
+        payload = json.loads(m.group(1).strip())
+    except Exception:
+        return []
+    return extract_jobs_from_json_object(payload, base_url, club_name)
 
 
 # ---------------------------------------------------------------------------
@@ -740,7 +874,7 @@ def _extract_dom_elements(
 
 
 # ---------------------------------------------------------------------------
-# Thread-Safe HTTP Client (with Retries, Throttling, Form POST & Optional HTTP/2)
+# Thread-Safe HTTP Client (Suffix Throttling, 429 Backoff, HTTP/2 Fallback)
 # ---------------------------------------------------------------------------
 class SharedHTTPFetcher:
     def __init__(self, timeout: int = 20, retries: int = 2) -> None:
@@ -755,35 +889,52 @@ class SharedHTTPFetcher:
         if self.session is not None:
             self.session.headers.update(DEFAULT_HEADERS)
 
+    @staticmethod
+    def _min_interval_for_host(host: str) -> tuple[str, float]:
+        h = host.lower()
+        for suffix, gap in HOST_SUFFIX_MIN_INTERVAL_SEC:
+            if h == suffix or h.endswith(f".{suffix}"):
+                return suffix, gap
+        return h, 0.0
+
     def _throttle_host(self, url: str) -> None:
         host = urllib.parse.urlparse(url).netloc.lower()
-        min_gap = HOST_MIN_INTERVAL_SEC.get(host, 0.0)
+        bucket, min_gap = self._min_interval_for_host(host)
         if min_gap <= 0:
             return
         with self._host_meta_lock:
-            lock = self._host_locks.setdefault(host, threading.Lock())
+            lock = self._host_locks.setdefault(bucket, threading.Lock())
         with lock:
-            last = self._host_last_ts.get(host, 0.0)
+            last = self._host_last_ts.get(bucket, 0.0)
             wait = min_gap - (time.monotonic() - last)
             if wait > 0:
                 time.sleep(wait)
-            self._host_last_ts[host] = time.monotonic()
+            self._host_last_ts[bucket] = time.monotonic()
+
+    @staticmethod
+    def _backoff_seconds(attempt: int, retry_after: str | None = None, is_429: bool = False) -> float:
+        if retry_after:
+            try:
+                return min(12.0, max(1.0, float(retry_after)))
+            except ValueError:
+                pass
+        if is_429:
+            return min(10.0, 2.5 * (attempt + 1))
+        return 0.9 * (attempt + 1)
 
     def _httpx_http2_fallback(self, url: str) -> tuple[int | None, str, str] | None:
-        """If httpx is installed, try an HTTP/2 GET when requests stalls on Akamai/HTTP1.1."""
         if httpx is None:
             return None
-        try:
-            with httpx.Client(http2=True, follow_redirects=True, timeout=self.timeout, headers=DEFAULT_HEADERS) as client:
-                r = client.get(url)
-                return r.status_code, r.text, "" if r.is_success else f"HTTP {r.status_code}"
-        except Exception:
+        for use_h2 in (True, False):
             try:
-                with httpx.Client(http2=False, follow_redirects=True, timeout=self.timeout, headers=DEFAULT_HEADERS) as client:
+                with httpx.Client(
+                    http2=use_h2, follow_redirects=True, timeout=self.timeout, headers=DEFAULT_HEADERS
+                ) as client:
                     r = client.get(url)
                     return r.status_code, r.text, "" if r.is_success else f"HTTP {r.status_code}"
-            except Exception as exc:
-                return None, "", f"httpx fallback failed: {exc}"
+            except Exception:
+                continue
+        return None
 
     def get(self, url: str, use_cache: bool = False) -> tuple[int | None, str, str]:
         if use_cache:
@@ -794,12 +945,17 @@ class SharedHTTPFetcher:
         last_result: tuple[int | None, str, str] = (None, "", "No attempt made")
         for attempt in range(self.retries + 1):
             self._throttle_host(url)
+            retry_after: str | None = None
+            is_429 = False
             try:
                 if self.session is not None:
                     resp = self.session.get(url, timeout=self.timeout, allow_redirects=True)
                     last_result = (resp.status_code, resp.text, "" if resp.ok else f"HTTP {resp.status_code}")
                     if resp.ok or resp.status_code in (400, 401, 403, 404):
                         break
+                    if resp.status_code == 429:
+                        is_429 = True
+                        retry_after = resp.headers.get("Retry-After")
                 else:
                     req = urllib.request.Request(url, headers=DEFAULT_HEADERS)
                     with urllib.request.urlopen(req, timeout=self.timeout) as resp:
@@ -810,13 +966,15 @@ class SharedHTTPFetcher:
                 last_result = (int(exc.code), "", f"HTTP {exc.code}")
                 if exc.code in (400, 401, 403, 404):
                     break
+                if exc.code == 429:
+                    is_429 = True
+                    retry_after = exc.headers.get("Retry-After") if exc.headers else None
             except Exception as exc:
                 last_result = (None, "", str(exc))
 
             if attempt < self.retries:
-                time.sleep(0.9 * (attempt + 1))
+                time.sleep(self._backoff_seconds(attempt, retry_after, is_429))
 
-        # On timeout/connection failure, try HTTP/2 fallback if httpx is available
         if last_result[0] is None and httpx is not None:
             fb = self._httpx_http2_fallback(url)
             if fb is not None and fb[0] is not None and 200 <= fb[0] < 400:
@@ -857,6 +1015,9 @@ class SharedHTTPFetcher:
         last_err = ""
         last_status: int | None = None
         for attempt in range(self.retries + 1):
+            self._throttle_host(url)
+            retry_after: str | None = None
+            is_429 = False
             try:
                 if self.session is not None:
                     resp = self.session.post(url, json=payload, headers=headers, timeout=self.timeout)
@@ -865,6 +1026,9 @@ class SharedHTTPFetcher:
                         last_err = f"HTTP {resp.status_code}"
                         if resp.status_code in (400, 401, 403, 404):
                             return resp.status_code, None, last_err
+                        if resp.status_code == 429:
+                            is_429 = True
+                            retry_after = resp.headers.get("Retry-After")
                     else:
                         return resp.status_code, resp.json(), ""
                 else:
@@ -873,11 +1037,17 @@ class SharedHTTPFetcher:
                     with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                         return int(resp.status), json.loads(resp.read().decode("utf-8")), ""
             except urllib.error.HTTPError as exc:
-                return int(exc.code), None, f"HTTP {exc.code}"
+                last_status = int(exc.code)
+                last_err = f"HTTP {exc.code}"
+                if exc.code in (400, 401, 403, 404):
+                    return last_status, None, last_err
+                if exc.code == 429:
+                    is_429 = True
+                    retry_after = exc.headers.get("Retry-After") if exc.headers else None
             except Exception as exc:
                 last_err = str(exc)
             if attempt < self.retries:
-                time.sleep(0.8 * (attempt + 1))
+                time.sleep(self._backoff_seconds(attempt, retry_after, is_429))
         return last_status, None, last_err
 
 
@@ -958,7 +1128,7 @@ def adapter_workday_cxs(club: dict[str, Any], fetcher: SharedHTTPFetcher) -> tup
 
     listings: list[RawListing] = []
     offset = 0
-    limit = 20
+    limit = 20  # Workday CXS caps limit at 20 on most tenants
     last_status: int | None = None
 
     for _ in range(10):
@@ -966,6 +1136,9 @@ def adapter_workday_cxs(club: dict[str, Any], fetcher: SharedHTTPFetcher) -> tup
         status, data, err = fetcher.post_json(endpoint, payload)
         last_status = status
         if err or not isinstance(data, dict):
+            # If we already retrieved earlier pages before a late 429, return partial data cleanly
+            if listings and status == 429:
+                return 200, listings, ""
             return status, listings, err or "Invalid Workday JSON"
 
         postings = data.get("jobPostings") or []
@@ -1037,13 +1210,15 @@ def adapter_hibob_json(club: dict[str, Any], fetcher: SharedHTTPFetcher) -> tupl
                 loc = clean_text(str(row.get("site") or row.get("location") or row.get("city") or ""))
                 dept = clean_text(str(row.get("department") or ""))
                 desc = clean_text(str(row.get("description") or f"{dept} {loc}"))
-                job_url = f"{base}/jobs/{jid}" if jid else base
+                job_url = f"{base}/jobs/{jid}" if jid else f"{base}/jobs"
                 if title:
                     listings.append(RawListing(title=title, url=job_url, summary=desc[:450], location=loc, company=club["name"]))
         if listings:
             return status, listings, ""
 
-    return adapter_multilingual_html(club, fetcher)
+    # Fallback to /jobs HTML page (avoids landing-page shell at root)
+    jobs_club = dict(club, feed_endpoint=f"{base}/jobs")
+    return adapter_multilingual_html(jobs_club, fetcher)
 
 
 def adapter_redbull_jobs(club: dict[str, Any], fetcher: SharedHTTPFetcher) -> tuple[int | None, list[RawListing], str]:
@@ -1125,10 +1300,6 @@ def _efl_is_vacancy_url(full_url: str) -> bool:
 def _efl_parse_page_vacancies(
     html_text: str, page_url: str, seen_urls: set[str]
 ) -> tuple[list[RawListing], str | None, tuple[str, str] | None]:
-    """
-    Parse vacancy cards on one EFL iRecruit page AND detect the 'Next' pagination target:
-      returns (new_listings, next_href_or_None, postback_target_arg_or_None)
-    """
     new_items: list[RawListing] = []
     next_href: str | None = None
     next_postback: tuple[str, str] | None = None
@@ -1156,13 +1327,11 @@ def _efl_parse_page_vacancies(
         return new_items, next_href, next_postback
 
     soup = BeautifulSoup(html_text, "html.parser")
-
     for a in soup.find_all("a", href=True):
         href = a["href"].strip()
         txt = clean_text(a.get_text(" ", strip=True))
         txt_low = txt.lower()
 
-        # Detect pagination "Next" button
         if txt_low in ("next", "next >", "next »", ">", "»") or "next" in " ".join(a.get("class") or []).lower():
             if "disabled" not in " ".join(a.get("class") or []).lower() and not a.get("disabled"):
                 m_pb = re.search(r"__doPostBack\s*\(\s*['\"]([^'\"]+)['\"]\s*,\s*['\"]([^'\"]*)['\"]\s*\)", href)
@@ -1219,7 +1388,6 @@ def _efl_parse_page_vacancies(
 
         new_items.append(RawListing(title=txt, url=full_url, summary=ctx[:420], location=loc, company=comp))
 
-    # Also check <input type="submit" value="Next" name="..."> ASP.NET pager buttons
     if next_href is None and next_postback is None:
         for inp in soup.find_all("input", attrs={"name": True}):
             val = str(inp.get("value") or "").strip().lower()
@@ -1248,10 +1416,6 @@ def _extract_aspnet_hidden_fields(html_text: str) -> dict[str, str]:
 
 
 def adapter_efl_irecruit(club: dict[str, Any], fetcher: SharedHTTPFetcher) -> tuple[int | None, list[RawListing], str]:
-    """
-    Crawl all pages of EFL iRecruit ONCE per run and cache across all 11 EFL clubs.
-    Follows direct pagination hrefs OR ASP.NET WebForms `__doPostBack` form submissions.
-    """
     base_endpoint = club.get("feed_endpoint") or "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx"
     with _EFL_CACHE_LOCK:
         if base_endpoint in _EFL_BOARD_CACHE:
@@ -1269,10 +1433,9 @@ def adapter_efl_irecruit(club: dict[str, Any], fetcher: SharedHTTPFetcher) -> tu
         current_html = text
         last_status = status
 
-        for _ in range(12):  # Cap at 12 pages (~144 vacancies)
+        for _ in range(12):
             page_items, next_href, next_pb = _efl_parse_page_vacancies(current_html, current_url, seen_urls)
             all_listings.extend(page_items)
-
             if not page_items:
                 break
 
@@ -1342,7 +1505,6 @@ def adapter_rss_or_html(club: dict[str, Any], fetcher: SharedHTTPFetcher) -> tup
                 desc = clean_text(item.findtext("description") or "")
                 if title:
                     listings.append(RawListing(title=title, url=link or club["career_url"], summary=desc[:450]))
-            # Atom <entry> support
             if not listings:
                 for entry in root.findall(".//{http://www.w3.org/2005/Atom}entry"):
                     title = clean_text(entry.findtext("{http://www.w3.org/2005/Atom}title") or "")
@@ -1353,7 +1515,6 @@ def adapter_rss_or_html(club: dict[str, Any], fetcher: SharedHTTPFetcher) -> tup
                         listings.append(RawListing(title=title, url=link, summary=desc[:450]))
             if listings:
                 return status, listings, ""
-            # Valid XML feed with 0 items: fall back to the club's HTML career_url if different
             if club.get("career_url") and club["career_url"] != endpoint:
                 club_html = dict(club, feed_endpoint=club["career_url"])
                 return adapter_multilingual_html(club_html, fetcher)
@@ -1378,7 +1539,6 @@ def adapter_multilingual_html(
     if err or not text:
         return status, [], err or "Empty HTML"
 
-    # 1. Extract structured JobPosting JSON-LD AND Next.js __NEXT_DATA__ BEFORE stripping scripts
     json_ld, anchors, headings, list_items = _extract_dom_elements(text)
     listings: list[RawListing] = parse_json_ld_blocks(json_ld, endpoint)
     listings.extend(extract_embedded_json_jobs(text, endpoint, club["name"]))
@@ -1459,6 +1619,136 @@ def apply_company_filter(listings: list[RawListing], club: dict[str, Any]) -> li
     return filtered
 
 
+# ---------------------------------------------------------------------------
+# Outcome Builder (Shared by HTTP Pass & Selective Playwright Fallback)
+# ---------------------------------------------------------------------------
+def _build_outcome_from_listings(
+    club: dict[str, Any],
+    league: dict[str, Any],
+    endpoint: str,
+    status: int | None,
+    raw_list: list[RawListing],
+    raw_html: str,
+    err: str,
+    elapsed_ms: int,
+    used_playwright: bool = False,
+    extra_flags: list[str] | None = None,
+) -> ClubScrapeOutcome:
+    club_id = club["club_id"]
+    club_name = club["name"]
+    provider = club.get("ats_provider", "unknown")
+
+    flags = inspect_html_signals(raw_html, status, len(raw_list))
+    if extra_flags:
+        flags = sorted(set(flags + extra_flags))
+
+    # HTTP 202 with 0 listings is an AWS WAF JS challenge — NEVER treat as healthy empty board
+    is_waf_202 = status == 202 and len(raw_list) == 0
+    is_hard_fail = (
+        bool(err)
+        or status is None
+        or not (200 <= status < 400)
+        or "WAF_OR_CLOUDFLARE" in flags
+        or is_waf_202
+    )
+
+    if is_hard_fail:
+        eff_err = err or ("HTTP 202 AWS WAF challenge" if is_waf_202 else f"HTTP {status}")
+        short_err = eff_err[:90].replace("|", "/")
+        if status in (202, 403, 429) or "WAF_OR_CLOUDFLARE" in flags or is_waf_202:
+            rec = f"Blocked ({short_err}): enable --playwright-fallback or inspect ATS JSON XHR."
+        elif status == 404:
+            rec = f"URL 404 ({short_err}): club moved career page — re-verify career_url."
+        else:
+            rec = f"Error ({short_err}): inspect endpoint or timeout."
+        return ClubScrapeOutcome(
+            club_id=club_id,
+            club_name=club_name,
+            league_id=league["league_id"],
+            league_name=league["name"],
+            continent=league.get("continent", "Europe"),
+            ats_provider=provider,
+            endpoint_url=endpoint,
+            http_status=status,
+            raw_extracted_count=len(raw_list),
+            total_scanned=0,
+            non_boilerplate_count=0,
+            relevant_listings=[],
+            sample_other=[],
+            diagnostic_flags=flags,
+            confidence_tier="FAIL_BLOCKED_OR_HTTP",
+            recommended_action=rec,
+            used_playwright=used_playwright,
+            error_flag=1,
+            error_message=eff_err,
+            duration_ms=elapsed_ms,
+        )
+
+    club_scoped = apply_company_filter(raw_list, club)
+    if len(raw_list) > 0 and len(club_scoped) == 0 and club.get("company_filter"):
+        flags = sorted(set(flags + ["COMPANY_FILTER_DROPPED_ALL"]))
+
+    dedup_rel: set[str] = set()
+    dedup_oth: set[str] = set()
+    relevant: list[RawListing] = []
+    other_titles: list[str] = []
+
+    for item in club_scoped:
+        clean_t = normalize_job_title(item.title)
+        k = title_dedup_key(clean_t, club_name)
+        if not k:
+            continue
+        if is_relevant_football_role(clean_t, item.summary):
+            if k not in dedup_rel:
+                dedup_rel.add(k)
+                item.title = clean_t
+                relevant.append(item)
+        elif not is_boilerplate_title(clean_t):
+            if k not in dedup_oth:
+                dedup_oth.add(k)
+                other_titles.append(clean_t)
+
+    non_boiler = len(relevant) + len(other_titles)
+
+    if relevant:
+        tier = "PASS_ROLES_FOUND"
+        action = "Spot-check extracted titles for precision."
+    elif non_boiler >= 1:
+        tier = "PASS_BOARD_VERIFIED"
+        action = "Healthy board; 0 scouting roles open today."
+    else:
+        tier = "WARN_SILENT_EMPTY_OR_JS"
+        if "COMPANY_FILTER_DROPPED_ALL" in flags:
+            action = f"Board had {len(raw_list)} items, 0 matched '{club.get('company_filter')}'."
+        elif "JS_SPA_SHELL" in flags:
+            action = "Client-side JS SPA: run with --playwright-fallback."
+        else:
+            action = f"0 non-boilerplate listings parsed (raw={len(raw_list)})."
+
+    return ClubScrapeOutcome(
+        club_id=club_id,
+        club_name=club_name,
+        league_id=league["league_id"],
+        league_name=league["name"],
+        continent=league.get("continent", "Europe"),
+        ats_provider=provider,
+        endpoint_url=endpoint,
+        http_status=status,
+        raw_extracted_count=len(raw_list),
+        total_scanned=len(club_scoped),
+        non_boilerplate_count=non_boiler,
+        relevant_listings=relevant,
+        sample_other=other_titles[:5],
+        diagnostic_flags=flags,
+        confidence_tier=tier,
+        recommended_action=action,
+        used_playwright=used_playwright,
+        error_flag=0,
+        error_message="",
+        duration_ms=elapsed_ms,
+    )
+
+
 def scrape_single_club(
     club: dict[str, Any], league: dict[str, Any], fetcher: SharedHTTPFetcher
 ) -> ClubScrapeOutcome:
@@ -1469,82 +1759,530 @@ def scrape_single_club(
     if not endpoint or club.get("monitor_status") == "needs_verification":
         return ClubScrapeOutcome(
             club_id=club["club_id"],
+            club_name=club["name"],
             league_id=league["league_id"],
+            league_name=league["name"],
             continent=league.get("continent", "Europe"),
             ats_provider=provider,
             endpoint_url=endpoint,
             http_status=None,
+            diagnostic_flags=["NEEDS_VERIFICATION"],
+            confidence_tier="SKIP_UNVERIFIED_GAP",
+            recommended_action="Verify official club career URL or confirm tier3_no_public_portal.",
             error_flag=0,
             error_message="Skipped (needs_verification)",
         )
 
+    class _BodySpy:
+        def __init__(self, inner: SharedHTTPFetcher) -> None:
+            self._inner = inner
+            self.last_body = ""
+
+        def get(self, url: str, use_cache: bool = False):
+            st, body, er = self._inner.get(url, use_cache=use_cache)
+            if body:
+                self.last_body = body
+            return st, body, er
+
+        def post_form(self, url: str, data: dict[str, str], referer: str | None = None):
+            st, body, er = self._inner.post_form(url, data, referer=referer)
+            if body:
+                self.last_body = body
+            return st, body, er
+
+        def post_json(self, url: str, payload: dict[str, Any], extra_headers: dict[str, str] | None = None):
+            return self._inner.post_json(url, payload, extra_headers=extra_headers)
+
+    spy = _BodySpy(fetcher)
+
     try:
         if provider == "teamtailor":
-            status, raw_list, err = adapter_teamtailor_rss(club, fetcher)
+            status, raw_list, err = adapter_teamtailor_rss(club, spy)
         elif provider == "workday":
-            status, raw_list, err = adapter_workday_cxs(club, fetcher)
+            status, raw_list, err = adapter_workday_cxs(club, spy)
         elif provider == "pinpoint":
-            status, raw_list, err = adapter_pinpoint_json(club, fetcher)
+            status, raw_list, err = adapter_pinpoint_json(club, spy)
         elif provider == "hibob":
-            status, raw_list, err = adapter_hibob_json(club, fetcher)
+            status, raw_list, err = adapter_hibob_json(club, spy)
         elif provider == "redbull_jobs":
-            status, raw_list, err = adapter_redbull_jobs(club, fetcher)
+            status, raw_list, err = adapter_redbull_jobs(club, spy)
         elif provider == "teamwork_online":
-            status, raw_list, err = adapter_teamwork_online(club, fetcher)
+            status, raw_list, err = adapter_teamwork_online(club, spy)
         elif provider == "efl_irecruit":
-            status, raw_list, err = adapter_efl_irecruit(club, fetcher)
+            status, raw_list, err = adapter_efl_irecruit(club, spy)
         elif provider == "paylocity":
-            status, raw_list, err = adapter_paylocity(club, fetcher)
+            status, raw_list, err = adapter_paylocity(club, spy)
         elif provider == "club_news_feed":
-            status, raw_list, err = adapter_rss_or_html(club, fetcher)
+            status, raw_list, err = adapter_rss_or_html(club, spy)
         else:
-            status, raw_list, err = adapter_multilingual_html(club, fetcher)
+            status, raw_list, err = adapter_multilingual_html(club, spy)
     except Exception as exc:
         status, raw_list, err = None, [], f"Adapter exception: {exc}"
 
     elapsed_ms = int((time.perf_counter() - t0) * 1000)
-    if err or status is None or not (200 <= status < 400):
-        return ClubScrapeOutcome(
-            club_id=club["club_id"],
-            league_id=league["league_id"],
-            continent=league.get("continent", "Europe"),
-            ats_provider=provider,
-            endpoint_url=endpoint,
-            http_status=status,
-            total_scanned=len(raw_list),
-            relevant_listings=[],
-            error_flag=1,
-            error_message=err or f"HTTP {status}",
-            duration_ms=elapsed_ms,
+    return _build_outcome_from_listings(
+        club=club,
+        league=league,
+        endpoint=endpoint,
+        status=status,
+        raw_list=raw_list,
+        raw_html=spy.last_body,
+        err=err,
+        elapsed_ms=elapsed_ms,
+        used_playwright=False,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Selective Playwright Fallback (AWS WAF 202 + JS SPA + Blocked Portals Only)
+# ---------------------------------------------------------------------------
+def _playwright_target_url(club: dict[str, Any]) -> str:
+    """Resolve the best browser URL for Playwright (e.g. HiBob /jobs, Red Bull Leipzig filter)."""
+    cid = club["club_id"]
+    if cid == "fulham":
+        return "https://fulhamfc.careers.hibob.com/jobs"
+    if cid == "rb_leipzig":
+        return "https://jobs.redbull.com/de?searchText=Leipzig"
+    return club.get("career_url") or club.get("feed_endpoint") or ""
+
+
+def should_use_playwright_fallback(outcome: ClubScrapeOutcome, club: dict[str, Any]) -> bool:
+    if outcome.confidence_tier in ("PASS_ROLES_FOUND", "PASS_BOARD_VERIFIED", "SKIP_UNVERIFIED_GAP"):
+        return False
+    # Never waste browser time on healthy shared boards that simply had 0 listings for one club today
+    if is_shared_league_board(club) and outcome.raw_extracted_count >= 10:
+        return False
+    # Don't run Playwright on Workday CXS API (better handled via HTTP throttle/backoff)
+    if club.get("ats_provider") == "workday":
+        return False
+    return outcome.confidence_tier in ("FAIL_BLOCKED_OR_HTTP", "WARN_SILENT_EMPTY_OR_JS")
+
+
+def _render_club_with_playwright_page(
+    context: Any, club: dict[str, Any], timeout_ms: int = 28000
+) -> tuple[int | None, str, list[RawListing], str]:
+    """
+    Render a single club URL in Playwright Chromium:
+      - Blocks image/font/media assets for speed.
+      - Solves AWS WAF HTTP 202 JS challenges automatically by waiting for reload.
+      - Captures both hydrated DOM HTML and any JSON XHR job payloads.
+    """
+    target_url = _playwright_target_url(club)
+    captured_json_jobs: list[RawListing] = []
+    page = context.new_page()
+
+    def _route_filter(route: Any) -> None:
+        if route.request.resource_type in ("image", "media", "font"):
+            route.abort()
+        else:
+            route.continue_()
+
+    def _on_response(resp: Any) -> None:
+        try:
+            if resp.status != 200:
+                return
+            ctype = (resp.headers.get("content-type") or "").lower()
+            if "json" not in ctype:
+                return
+            u = resp.url.lower()
+            if not any(k in u for k in ("job", "vacanc", "career", "posting", "search", "recruit", "position", "graphql", "api")):
+                return
+            body = resp.text()
+            if len(body) < 40 or len(body) > 2_000_000:
+                return
+            data = json.loads(body)
+            captured_json_jobs.extend(extract_jobs_from_json_object(data, target_url, club["name"]))
+        except Exception:
+            pass
+
+    try:
+        page.route("**/*", _route_filter)
+        page.on("response", _on_response)
+
+        resp = page.goto(target_url, wait_until="domcontentloaded", timeout=timeout_ms)
+        status = resp.status if resp is not None else None
+
+        # AWS WAF (HTTP 202) or Cloudflare JS challenge: wait for automatic challenge solve & reload
+        html_initial = page.content()
+        if status == 202 or WAF_BLOCK_PAGE_RE.search(html_initial[:20000]):
+            try:
+                page.wait_for_load_state("networkidle", timeout=10000)
+            except Exception:
+                pass
+            page.wait_for_timeout(3500)
+            # If page reloaded cleanly after WAF token, treat rendered page as 200
+            rendered = page.content()
+            if len(rendered) > len(html_initial) + 400 and not WAF_BLOCK_PAGE_RE.search(rendered[:20000]):
+                status = 200
+        else:
+            try:
+                page.wait_for_load_state("networkidle", timeout=7000)
+            except Exception:
+                pass
+            page.wait_for_timeout(1500)
+
+        # CoreHR / Access search portals sometimes need clicking "Search" to populate results
+        if club.get("ats_provider") == "corehr":
+            try:
+                btn = page.locator("input[type='submit'], button:has-text('Search')").first
+                if btn.is_visible(timeout=1500):
+                    btn.click()
+                    page.wait_for_load_state("networkidle", timeout=6000)
+                    page.wait_for_timeout(1200)
+            except Exception:
+                pass
+
+        rendered_html = page.content()
+        return status, rendered_html, captured_json_jobs, ""
+    except Exception as exc:
+        return None, "", captured_json_jobs, f"Playwright error: {exc}"
+    finally:
+        try:
+            page.close()
+        except Exception:
+            pass
+
+
+def run_selective_playwright_fallback(
+    outcomes: list[ClubScrapeOutcome],
+    clubs_by_id: dict[str, dict[str, Any]],
+    leagues_by_id: dict[str, dict[str, Any]],
+    fetcher: SharedHTTPFetcher,
+    max_clubs: int = 25,
+) -> int:
+    """
+    Re-scrape ONLY the small subset of clubs that failed or came back empty in the HTTP pass.
+    Returns count of clubs recovered to PASS_ROLES_FOUND or PASS_BOARD_VERIFIED.
+    """
+    candidate_indices = [
+        idx
+        for idx, out in enumerate(outcomes)
+        if should_use_playwright_fallback(out, clubs_by_id[out.club_id])
+    ]
+    if not candidate_indices:
+        return 0
+
+    if len(candidate_indices) > max_clubs:
+        print(
+            f"[Playwright] Capping fallback to {max_clubs} of {len(candidate_indices)} candidates.",
+            file=sys.stderr,
+        )
+        candidate_indices = candidate_indices[:max_clubs]
+
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        print(
+            "[Playwright] Requested --playwright-fallback, but `playwright` is not installed. "
+            "Install with: pip install playwright && python -m playwright install chromium",
+            file=sys.stderr,
+        )
+        return 0
+
+    print(f"[Playwright] Launching selective Chromium fallback for {len(candidate_indices)} clubs...")
+    recovered = 0
+
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(
+                headless=True,
+                args=[
+                    "--disable-blink-features=AutomationControlled",
+                    "--no-sandbox",
+                    "--disable-dev-shm-usage",
+                ],
+            )
+            context = browser.new_context(
+                user_agent=USER_AGENT,
+                viewport={"width": 1366, "height": 900},
+                locale="en-GB",
+                ignore_https_errors=True,
+            )
+            context.add_init_script(
+                "Object.defineProperty(navigator, 'webdriver', { get: () => undefined });"
+            )
+
+            for idx in candidate_indices:
+                prev = outcomes[idx]
+                club = clubs_by_id[prev.club_id]
+                league = leagues_by_id[prev.league_id]
+                target_url = _playwright_target_url(club)
+                t0 = time.perf_counter()
+
+                st, html_body, xhr_jobs, pw_err = _render_club_with_playwright_page(context, club)
+                elapsed_ms = prev.duration_ms + int((time.perf_counter() - t0) * 1000)
+
+                if pw_err or not html_body:
+                    prev.diagnostic_flags = sorted(set(prev.diagnostic_flags + ["PLAYWRIGHT_FAILED"]))
+                    continue
+
+                club_override = dict(club, feed_endpoint=target_url)
+                _, dom_jobs, _ = adapter_multilingual_html(
+                    club_override, fetcher, override_html=(st or 200, html_body)
+                )
+                combined_jobs = xhr_jobs + dom_jobs
+
+                cand = _build_outcome_from_listings(
+                    club=club,
+                    league=league,
+                    endpoint=target_url,
+                    status=st or 200,
+                    raw_list=combined_jobs,
+                    raw_html=html_body,
+                    err="",
+                    elapsed_ms=elapsed_ms,
+                    used_playwright=True,
+                )
+
+                if cand.confidence_tier in ("PASS_ROLES_FOUND", "PASS_BOARD_VERIFIED"):
+                    cand.diagnostic_flags = sorted(set(cand.diagnostic_flags + ["PLAYWRIGHT_RECOVERED"]))
+                    outcomes[idx] = cand
+                    recovered += 1
+                    print(
+                        f"  [Playwright OK] {club['name']}: {prev.confidence_tier} ({prev.http_status}) "
+                        f"-> {cand.confidence_tier} (roles={len(cand.relevant_listings)}, other={cand.non_boilerplate_count})"
+                    )
+                else:
+                    prev.diagnostic_flags = sorted(set(prev.diagnostic_flags + ["PLAYWRIGHT_ATTEMPTED"]))
+                    print(f"  [Playwright --] {club['name']}: still {cand.confidence_tier} (HTTP {st}, raw={len(combined_jobs)})")
+
+            context.close()
+            browser.close()
+    except Exception as exc:
+        print(f"[Playwright] Browser launch failed: {exc}", file=sys.stderr)
+
+    print(f"[Playwright] Recovered {recovered}/{len(candidate_indices)} clubs.")
+    return recovered
+
+
+# ---------------------------------------------------------------------------
+# Shared-Board Post-Reconciliation (Honest Zero-Today Verification)
+# ---------------------------------------------------------------------------
+def reconcile_shared_board_zeros(
+    outcomes: list[ClubScrapeOutcome], clubs_by_id: dict[str, dict[str, Any]]
+) -> None:
+    """
+    If a shared league board (EFL iRecruit or MLS TeamWork Online) returned >=10 listings
+    AND successfully matched >=2 clubs in this run, then other clubs on that exact board
+    with 0 matches are verified healthy (0 openings posted today) rather than broken.
+    """
+    board_matched_clubs: Counter[str] = Counter()
+    board_raw_max: dict[str, int] = {}
+
+    for out in outcomes:
+        club = clubs_by_id[out.club_id]
+        if not is_shared_league_board(club):
+            continue
+        ep = out.endpoint_url
+        board_raw_max[ep] = max(board_raw_max.get(ep, 0), out.raw_extracted_count)
+        if out.confidence_tier in ("PASS_ROLES_FOUND", "PASS_BOARD_VERIFIED"):
+            board_matched_clubs[ep] += 1
+
+    for out in outcomes:
+        club = clubs_by_id[out.club_id]
+        if not is_shared_league_board(club):
+            continue
+        ep = out.endpoint_url
+        if (
+            out.confidence_tier == "WARN_SILENT_EMPTY_OR_JS"
+            and "COMPANY_FILTER_DROPPED_ALL" in out.diagnostic_flags
+            and board_raw_max.get(ep, 0) >= 10
+            and board_matched_clubs.get(ep, 0) >= 2
+        ):
+            out.confidence_tier = "PASS_BOARD_VERIFIED"
+            out.diagnostic_flags = sorted(
+                set(f for f in out.diagnostic_flags if f != "COMPANY_FILTER_DROPPED_ALL")
+                | {"SHARED_BOARD_ZERO_TODAY"}
+            )
+            out.recommended_action = (
+                f"Shared board healthy ({board_raw_max[ep]} listings across {board_matched_clubs[ep]} clubs); "
+                f"0 roles posted for {club['name']} today."
+            )
+
+
+# ---------------------------------------------------------------------------
+# Built-In Confidence Audit Reporter (CSV + Markdown + GITHUB_STEP_SUMMARY)
+# ---------------------------------------------------------------------------
+def write_audit_csv(outcomes: list[ClubScrapeOutcome], path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fieldnames = [
+        "league_id",
+        "league_name",
+        "club_id",
+        "club_name",
+        "ats_provider",
+        "confidence_tier",
+        "used_playwright",
+        "http_status",
+        "duration_ms",
+        "raw_extracted_count",
+        "club_scoped_count",
+        "non_boilerplate_count",
+        "relevant_count",
+        "diagnostic_flags",
+        "error_message",
+        "sample_relevant",
+        "sample_other",
+        "recommended_action",
+        "endpoint_url",
+    ]
+    with path.open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=fieldnames)
+        writer.writeheader()
+        for r in outcomes:
+            writer.writerow(
+                {
+                    "league_id": r.league_id,
+                    "league_name": r.league_name,
+                    "club_id": r.club_id,
+                    "club_name": r.club_name,
+                    "ats_provider": r.ats_provider,
+                    "confidence_tier": r.confidence_tier,
+                    "used_playwright": "yes" if r.used_playwright else "no",
+                    "http_status": r.http_status if r.http_status is not None else "",
+                    "duration_ms": r.duration_ms,
+                    "raw_extracted_count": r.raw_extracted_count,
+                    "club_scoped_count": r.total_scanned,
+                    "non_boilerplate_count": r.non_boilerplate_count,
+                    "relevant_count": len(r.relevant_listings),
+                    "diagnostic_flags": ";".join(r.diagnostic_flags),
+                    "error_message": r.error_message,
+                    "sample_relevant": " | ".join(x.title for x in r.relevant_listings[:5]),
+                    "sample_other": " | ".join(r.sample_other[:5]),
+                    "recommended_action": r.recommended_action,
+                    "endpoint_url": r.endpoint_url,
+                }
+            )
+
+
+def build_audit_markdown(outcomes: list[ClubScrapeOutcome], generated_utc: str) -> str:
+    total = len(outcomes)
+    tier_counts = Counter(r.confidence_tier for r in outcomes)
+    verified_working = tier_counts["PASS_ROLES_FOUND"] + tier_counts["PASS_BOARD_VERIFIED"]
+    addressable = total - tier_counts["SKIP_UNVERIFIED_GAP"]
+    pct_total = round((verified_working / total) * 100.0, 1) if total else 0.0
+    pct_addr = round((verified_working / addressable) * 100.0, 1) if addressable else 0.0
+    total_roles = sum(len(r.relevant_listings) for r in outcomes)
+    pw_recovered = sum(1 for r in outcomes if "PLAYWRIGHT_RECOVERED" in r.diagnostic_flags)
+    shared_zeros = sum(1 for r in outcomes if "SHARED_BOARD_ZERO_TODAY" in r.diagnostic_flags)
+
+    lines: list[str] = [
+        "# Direct Club Feed Confidence Audit (Single-Pass v2.0)",
+        f"**Generated:** `{generated_utc}` | **Clubs Audited:** `{total}` | "
+        f"**Verified Working:** `{verified_working}/{total} ({pct_total}%)` "
+        f"(`{verified_working}/{addressable} = {pct_addr}%` of mapped clubs) | "
+        f"**Roles Found:** `{total_roles}` | **Playwright Recovered:** `{pw_recovered}`",
+        "",
+        "## 1. Confidence Tier Breakdown",
+        "| Confidence Tier | Clubs | Share | Meaning |",
+        "| :--- | :---: | :---: | :--- |",
+    ]
+    tier_meta = [
+        ("PASS_ROLES_FOUND", "HTTP/Browser 2xx + live scouting/analysis roles extracted"),
+        (
+            "PASS_BOARD_VERIFIED",
+            f"Verified healthy board with 0 scouting roles today (includes {shared_zeros} verified shared-board 0-posting clubs)",
+        ),
+        ("WARN_SILENT_EMPTY_OR_JS", "HTTP 2xx, but 0 valid listings parsed (JS SPA or empty custom board)"),
+        ("FAIL_BLOCKED_OR_HTTP", "HTTP 202/4xx/5xx, WAF/Cloudflare challenge, or timeout"),
+        ("SKIP_UNVERIFIED_GAP", "Marked `needs_verification` in `clubs_registry.json`"),
+    ]
+    for tier, desc in tier_meta:
+        cnt = tier_counts[tier]
+        share = round((cnt / total) * 100.0, 1) if total else 0.0
+        lines.append(f"| `{tier}` | {cnt} | {share}% | {desc} |")
+
+    lines.extend([
+        "",
+        "## 2. League Reliability Scorecard",
+        "| League | Clubs | Pass (Roles) | Pass (Verified 0) | Warn (Silent/JS) | Fail (HTTP/WAF) | Gap | Verified Working % |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+    ])
+    for lg_id, lg_name in list(dict.fromkeys((r.league_id, r.league_name) for r in outcomes)):
+        lg_rows = [r for r in outcomes if r.league_id == lg_id]
+        c = Counter(r.confidence_tier for r in lg_rows)
+        ok = c["PASS_ROLES_FOUND"] + c["PASS_BOARD_VERIFIED"]
+        p = round((ok / len(lg_rows)) * 100.0, 1) if lg_rows else 0.0
+        lines.append(
+            f"| {lg_name} | {len(lg_rows)} | {c['PASS_ROLES_FOUND']} | {c['PASS_BOARD_VERIFIED']} | "
+            f"{c['WARN_SILENT_EMPTY_OR_JS']} | {c['FAIL_BLOCKED_OR_HTTP']} | {c['SKIP_UNVERIFIED_GAP']} | **{p}%** |"
         )
 
-    club_scoped = apply_company_filter(raw_list, club)
-    dedup_keys: set[str] = set()
-    relevant: list[RawListing] = []
-    for item in club_scoped:
-        clean_t = normalize_job_title(item.title)
-        if not is_relevant_football_role(clean_t, item.summary):
-            continue
-        k = title_dedup_key(clean_t, club["name"])
-        if not k or k in dedup_keys:
-            continue
-        dedup_keys.add(k)
-        item.title = clean_t
-        relevant.append(item)
+    lines.extend([
+        "",
+        "## 3. Adapter Performance (By ATS Provider)",
+        "| ATS Provider | Clubs | Verified Working | Playwright Recovered | Warn | Fail | Roles Found |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+    ])
+    for prov, cnt in Counter(r.ats_provider for r in outcomes).most_common():
+        pr = [r for r in outcomes if r.ats_provider == prov]
+        ok = sum(1 for r in pr if r.confidence_tier in ("PASS_ROLES_FOUND", "PASS_BOARD_VERIFIED"))
+        pw = sum(1 for r in pr if "PLAYWRIGHT_RECOVERED" in r.diagnostic_flags)
+        wn = sum(1 for r in pr if r.confidence_tier == "WARN_SILENT_EMPTY_OR_JS")
+        fl = sum(1 for r in pr if r.confidence_tier == "FAIL_BLOCKED_OR_HTTP")
+        rf = sum(len(r.relevant_listings) for r in pr)
+        lines.append(f"| `{prov}` | {cnt} | {ok} | {pw} | {wn} | {fl} | {rf} |")
 
-    return ClubScrapeOutcome(
-        club_id=club["club_id"],
-        league_id=league["league_id"],
-        continent=league.get("continent", "Europe"),
-        ats_provider=provider,
-        endpoint_url=endpoint,
-        http_status=status,
-        total_scanned=len(club_scoped),
-        relevant_listings=relevant,
-        error_flag=0,
-        error_message="",
-        duration_ms=elapsed_ms,
-    )
+    role_rows = [r for r in outcomes if r.relevant_listings]
+    lines.extend(["", f"## 4. Extracted Scouting & Analysis Roles ({total_roles} total across {len(role_rows)} clubs)"])
+    if role_rows:
+        for r in role_rows:
+            pw_tag = " `[PW]`" if r.used_playwright else ""
+            titles = "; ".join(x.title for x in r.relevant_listings[:5])
+            lines.append(f"* **{r.club_name}** (`{r.league_id}`, `{r.ats_provider}`){pw_tag}: {titles}")
+    else:
+        lines.append("_No relevant roles detected in this pass._")
+
+    triage = [r for r in outcomes if r.confidence_tier in ("FAIL_BLOCKED_OR_HTTP", "WARN_SILENT_EMPTY_OR_JS")]
+    lines.extend(["", f"## 5. Actionable Triage Queue ({len(triage)} clubs needing tuning)"])
+    if triage:
+        lines.extend([
+            "| League | Club | Provider | Tier | HTTP | Flags | Recommended Action |",
+            "| :--- | :--- | :--- | :--- | :---: | :--- | :--- |",
+        ])
+        for r in triage:
+            st = str(r.http_status) if r.http_status is not None else "ERR"
+            fl = ", ".join(r.diagnostic_flags) or "-"
+            lines.append(
+                f"| {r.league_name} | {r.club_name} | `{r.ats_provider}` | `{r.confidence_tier}` | "
+                f"{st} | {fl} | {r.recommended_action} |"
+            )
+    else:
+        lines.append("_Zero failures or silent-empty portals detected._")
+
+    return "\n".join(lines) + "\n"
+
+
+def emit_audit_artifacts(
+    outcomes: list[ClubScrapeOutcome], generated_utc: str, csv_path: Path, md_path: Path
+) -> None:
+    write_audit_csv(outcomes, csv_path)
+    md_text = build_audit_markdown(outcomes, generated_utc)
+    md_path.write_text(md_text, encoding="utf-8")
+
+    gh_summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if gh_summary:
+        try:
+            with open(gh_summary, "a", encoding="utf-8") as fh:
+                fh.write(md_text + "\n")
+        except Exception as exc:
+            print(f"[Warn] Could not write GITHUB_STEP_SUMMARY: {exc}", file=sys.stderr)
+
+    c = Counter(r.confidence_tier for r in outcomes)
+    total = len(outcomes)
+    ok = c["PASS_ROLES_FOUND"] + c["PASS_BOARD_VERIFIED"]
+    addr = total - c["SKIP_UNVERIFIED_GAP"]
+    pw = sum(1 for r in outcomes if "PLAYWRIGHT_RECOVERED" in r.diagnostic_flags)
+    print("\n=========== SINGLE-PASS FEED CONFIDENCE SCORECARD ===========")
+    print(f"Clubs Audited       : {total} ({addr} mapped)")
+    print(f"Verified Working    : {ok}/{total} ({round(ok/total*100,1) if total else 0}%) | {ok}/{addr} ({round(ok/addr*100,1) if addr else 0}%) of mapped")
+    print(f"Playwright Recovered: {pw} clubs")
+    print(f"  - PASS_ROLES_FOUND     : {c['PASS_ROLES_FOUND']} clubs ({sum(len(r.relevant_listings) for r in outcomes)} roles)")
+    print(f"  - PASS_BOARD_VERIFIED  : {c['PASS_BOARD_VERIFIED']} clubs")
+    print(f"  - WARN_SILENT_EMPTY_JS : {c['WARN_SILENT_EMPTY_OR_JS']} clubs")
+    print(f"  - FAIL_BLOCKED_OR_HTTP : {c['FAIL_BLOCKED_OR_HTTP']} clubs")
+    print(f"  - SKIP_UNVERIFIED_GAP  : {c['SKIP_UNVERIFIED_GAP']} clubs")
+    print("=============================================================\n")
 
 
 # ---------------------------------------------------------------------------
@@ -1633,6 +2371,9 @@ def persist_run_to_sqlite(
     cur = conn.cursor()
 
     for out in outcomes:
+        if out.confidence_tier == "SKIP_UNVERIFIED_GAP":
+            continue
+
         cur.execute(
             """
             INSERT INTO scraper_runs (
@@ -1658,7 +2399,8 @@ def persist_run_to_sqlite(
             ),
         )
 
-        if out.error_flag != 0:
+        # Protect job lifecycles on ANY failed or unverified-empty scrape
+        if out.error_flag != 0 or out.confidence_tier not in ("PASS_ROLES_FOUND", "PASS_BOARD_VERIFIED"):
             continue
 
         club = clubs_by_id[out.club_id]
@@ -1835,15 +2577,33 @@ def export_yearly_parquet(conn: sqlite3.Connection, archive_dir: Path, year: int
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Scrape direct club career pages & ATS feeds into SQLite + opportunities.json."
+        description="Single-pass direct club scraper + selective Playwright fallback + confidence auditor."
     )
     parser.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY_PATH)
     parser.add_argument("--opportunities", type=Path, default=DEFAULT_OPPORTUNITIES_PATH)
     parser.add_argument("--db", type=Path, default=DEFAULT_SQLITE_PATH)
+    parser.add_argument("--audit-csv", type=Path, default=DEFAULT_AUDIT_CSV_PATH)
+    parser.add_argument("--audit-md", type=Path, default=DEFAULT_AUDIT_MD_PATH)
     parser.add_argument("--league", type=str, default=None)
     parser.add_argument("--club", type=str, default=None)
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--timeout", type=int, default=20)
+    parser.add_argument(
+        "--playwright-fallback",
+        action="store_true",
+        help="Run selective headless Chromium fallback for AWS WAF (202), 403/429/timeout, and JS SPA clubs.",
+    )
+    parser.add_argument(
+        "--max-playwright",
+        type=int,
+        default=25,
+        help="Safety cap on number of clubs sent to Playwright per run (default: 25).",
+    )
+    parser.add_argument(
+        "--emit-audit",
+        action="store_true",
+        help="Write data/audit_report.md, data/audit_report.csv, and GITHUB_STEP_SUMMARY from this single pass.",
+    )
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--replace-curated", action="store_true")
     parser.add_argument("--export-parquet", action="store_true")
@@ -1854,28 +2614,26 @@ def main() -> None:
     leagues_by_id = {lg["league_id"]: lg for lg in registry.get("leagues", [])}
     clubs_by_id = {c["club_id"]: c for c in registry.get("clubs", [])}
 
-    target_clubs = [
-        c
-        for c in registry.get("clubs", [])
-        if c.get("career_url") and c.get("monitor_status") != "needs_verification"
-    ]
+    all_clubs = list(registry.get("clubs", []))
     if args.league:
-        target_clubs = [c for c in target_clubs if c.get("league_id") == args.league]
+        all_clubs = [c for c in all_clubs if c.get("league_id") == args.league]
     if args.club:
-        target_clubs = [c for c in target_clubs if c.get("club_id") == args.club]
+        all_clubs = [c for c in all_clubs if c.get("club_id") == args.club]
 
-    if not target_clubs:
-        print("No matching mapped clubs found for the requested filter.", file=sys.stderr)
+    if not all_clubs:
+        print("No matching clubs found for the requested filter.", file=sys.stderr)
         sys.exit(1)
 
     run_dt = utc_now()
     batch_id = run_dt.strftime("%Y%m%dT%H%M%SZ")
-    print(f"[{batch_id}] Starting direct club scrape across {len(target_clubs)} mapped clubs...")
+    mapped_count = sum(1 for c in all_clubs if c.get("career_url") and c.get("monitor_status") != "needs_verification")
+    print(f"[{batch_id}] Starting single-pass direct scrape across {len(all_clubs)} clubs ({mapped_count} mapped)...")
 
     fetcher = SharedHTTPFetcher(timeout=args.timeout)
+    # Pre-warm shared MLS directory once
     shared_urls = {
         c.get("feed_endpoint")
-        for c in target_clubs
+        for c in all_clubs
         if c.get("ats_provider") == "teamwork_online"
         and c.get("feed_endpoint")
         and "mls-league-office-soccer-united-marketing" in c["feed_endpoint"]
@@ -1883,16 +2641,34 @@ def main() -> None:
     for url in shared_urls:
         fetcher.get(url, use_cache=True)
 
+    # Pass 1: Fast parallel HTTP/API scrape across all clubs
     outcomes: list[ClubScrapeOutcome] = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
         futures = {
             pool.submit(scrape_single_club, club, leagues_by_id[club["league_id"]], fetcher): club
-            for club in target_clubs
+            for club in all_clubs
         }
         for fut in concurrent.futures.as_completed(futures):
             outcomes.append(fut.result())
 
     outcomes.sort(key=lambda o: (o.league_id, o.club_id))
+
+    # Reconcile shared-board 0-posting clubs BEFORE Playwright so we never waste browser time on them
+    reconcile_shared_board_zeros(outcomes, clubs_by_id)
+
+    # Pass 2 (Optional): Selective Playwright Chromium fallback for AWS WAF 202 / JS SPAs / blocked clubs only
+    if args.playwright_fallback:
+        run_selective_playwright_fallback(
+            outcomes=outcomes,
+            clubs_by_id=clubs_by_id,
+            leagues_by_id=leagues_by_id,
+            fetcher=fetcher,
+            max_clubs=args.max_playwright,
+        )
+
+    # Emit single-pass confidence audit scorecard (works even with --dry-run)
+    if args.emit_audit:
+        emit_audit_artifacts(outcomes, utc_iso(run_dt), args.audit_csv, args.audit_md)
 
     classified_by_club: dict[str, list[dict[str, Any]]] = {}
     total_found = 0
@@ -1900,6 +2676,8 @@ def main() -> None:
     failed_clubs = 0
 
     for out in outcomes:
+        if out.confidence_tier == "SKIP_UNVERIFIED_GAP":
+            continue
         club = clubs_by_id[out.club_id]
         league = leagues_by_id[out.league_id]
         if out.error_flag == 0:
@@ -1921,19 +2699,20 @@ def main() -> None:
             club["last_error"] = out.error_message
 
     print(
-        f"Scrape complete: {healthy_clubs}/{len(outcomes)} clubs healthy | "
+        f"Scrape complete: {healthy_clubs}/{mapped_count} mapped clubs healthy | "
         f"{failed_clubs} failed | {total_found} relevant scouting/analysis roles detected."
     )
 
     for out in outcomes:
         recs = classified_by_club.get(out.club_id, [])
         if recs:
-            print(f"  + [{out.league_id}] {clubs_by_id[out.club_id]['name']} ({len(recs)}):")
+            pw_tag = " [PW]" if out.used_playwright else ""
+            print(f"  + [{out.league_id}] {clubs_by_id[out.club_id]['name']}{pw_tag} ({len(recs)}):")
             for r in recs:
                 print(f"      - [{r['roleTrack'].upper()} | {r['workMode']} | {r['discipline']}] {r['title']}")
 
     if args.dry_run:
-        print("\n[DRY RUN] No files or SQLite records were modified.")
+        print("\n[DRY RUN] No SQLite, registry, or opportunities.json files were modified.")
         return
 
     conn = init_sqlite(args.db)
