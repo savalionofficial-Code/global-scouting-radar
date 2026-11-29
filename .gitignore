@@ -1,2 +1,8 @@
 
 *.bak
+
+__pycache__/
+*.py[cod]
+*.pdf
+*.docx
+data/cv_match_audit.md
