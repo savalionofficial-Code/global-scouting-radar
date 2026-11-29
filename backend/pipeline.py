@@ -457,10 +457,61 @@ class HybridScoutingMatcher:
         bm25_doc = cls._expand_cross_lingual_bm25(raw_bm25)
         return tactical_txt, technical_txt, env_txt, bm25_doc
 
+    def _get_index_lock(self):
+        import threading as _threading
+        lock = getattr(self, "_index_lock", None)
+        if lock is None:
+            lock = _threading.RLock()
+            self._index_lock = lock
+        return lock
+
+    def _load_embedding_cache(self, cache_path: Path) -> dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]]:
+        if not cache_path.exists():
+            return {}
+        try:
+            with np.load(str(cache_path), allow_pickle=False) as data:
+                keys = data["keys"]
+                tac = data["tac"]
+                tech = data["tech"]
+                env = data["env"]
+            if len(keys) != len(tac) or len(keys) != len(tech) or len(keys) != len(env):
+                return {}
+            return {
+                str(keys[i]): (tac[i], tech[i], env[i])
+                for i in range(len(keys))
+            }
+        except Exception:
+            return {}
+
+    def _save_embedding_cache(
+        self,
+        cache_path: Path,
+        cache_map: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]],
+    ) -> None:
+        if not cache_map:
+            return
+        try:
+            cache_path.parent.mkdir(parents=True, exist_ok=True)
+            keys_arr = np.array(list(cache_map.keys()), dtype="<U64")
+            tac_arr = np.stack([v[0] for v in cache_map.values()]).astype(np.float32)
+            tech_arr = np.stack([v[1] for v in cache_map.values()]).astype(np.float32)
+            env_arr = np.stack([v[2] for v in cache_map.values()]).astype(np.float32)
+            tmp_path = cache_path.with_name(cache_path.stem + ".tmp.npz")
+            np.savez(str(tmp_path), keys=keys_arr, tac=tac_arr, tech=tech_arr, env=env_arr)
+            os.replace(str(tmp_path), str(cache_path))
+        except Exception as exc:
+            print(f"[Cache Warn] Could not save embedding cache {cache_path}: {exc}")
+
     def load_opportunities(self, json_path: Path) -> int:
+        import hashlib as _hashlib
+        import time as _time
+
+        t0 = _time.perf_counter()
         if not json_path.exists():
-            self.opportunities = []
-            self.bm25 = None
+            with self._get_index_lock():
+                self.opportunities = []
+                self.opp_extracted_signals = []
+                self.bm25 = None
             return 0
 
         payload = json.loads(json_path.read_text(encoding="utf-8"))
@@ -471,25 +522,33 @@ class HybridScoutingMatcher:
         else:
             raw_list = []
 
-        self.opportunities = [
+        new_opportunities = [
             normalize_opportunity(item, idx)
             for idx, item in enumerate(raw_list)
             if isinstance(item, dict)
         ]
 
-        if not self.opportunities:
-            self.bm25 = None
+        if not new_opportunities:
+            with self._get_index_lock():
+                self.opportunities = []
+                self.opp_extracted_signals = []
+                self.bm25 = None
             return 0
 
         tactical_texts, technical_texts, env_texts, bm25_tokens = [], [], [], []
-        self.opp_extracted_signals = []
+        new_signals: list[set[str]] = []
+        cache_keys: list[str] = []
+        model_id = getattr(self, "model_name", "BAAI/bge-m3")
 
-        for opp in self.opportunities:
+        for opp in new_opportunities:
             tac, tech, env, full_doc = self._opportunity_facets(opp)
             tactical_texts.append(tac)
             technical_texts.append(tech)
             env_texts.append(env)
             bm25_tokens.append(tokenize(full_doc))
+
+            h = _hashlib.sha256(f"{model_id}|{tac}|{tech}|{env}".encode("utf-8")).hexdigest()[:24]
+            cache_keys.append(h)
 
             signals = set(
                 _match_taxonomy(full_doc, TECH_STACK_TAXONOMY)
@@ -497,13 +556,45 @@ class HybridScoutingMatcher:
                 + _match_taxonomy(full_doc, DISCIPLINES_TAXONOMY)
                 + _match_taxonomy(full_doc, LEAGUES_TAXONOMY)
             )
-            self.opp_extracted_signals.append(signals)
+            new_signals.append(signals)
 
-        self.opp_tactical_vecs = self._encode(tactical_texts)
-        self.opp_technical_vecs = self._encode(technical_texts)
-        self.opp_env_vecs = self._encode(env_texts)
-        self.bm25 = BM25Okapi(bm25_tokens)
-        return len(self.opportunities)
+        # Load persistent .npz cache and delta-encode only missing/changed roles
+        cache_path = json_path.parent / "opp_embeddings_cache.npz"
+        cache_map = self._load_embedding_cache(cache_path)
+
+        miss_indices = [i for i, k in enumerate(cache_keys) if k not in cache_map]
+        hits = len(cache_keys) - len(miss_indices)
+
+        if miss_indices:
+            miss_tac = self._encode([tactical_texts[i] for i in miss_indices])
+            miss_tech = self._encode([technical_texts[i] for i in miss_indices])
+            miss_env = self._encode([env_texts[i] for i in miss_indices])
+            for pos, orig_i in enumerate(miss_indices):
+                cache_map[cache_keys[orig_i]] = (miss_tac[pos], miss_tech[pos], miss_env[pos])
+            # Keep cache bounded to active keys so deleted roles don't bloat disk
+            active_cache = {k: cache_map[k] for k in dict.fromkeys(cache_keys)}
+            self._save_embedding_cache(cache_path, active_cache)
+
+        new_tac_vecs = np.stack([cache_map[k][0] for k in cache_keys]).astype(np.float32)
+        new_tech_vecs = np.stack([cache_map[k][1] for k in cache_keys]).astype(np.float32)
+        new_env_vecs = np.stack([cache_map[k][2] for k in cache_keys]).astype(np.float32)
+        new_bm25 = BM25Okapi(bm25_tokens)
+
+        # Atomic swap under lock so concurrent /match requests never see mismatched arrays
+        with self._get_index_lock():
+            self.opportunities = new_opportunities
+            self.opp_extracted_signals = new_signals
+            self.opp_tactical_vecs = new_tac_vecs
+            self.opp_technical_vecs = new_tech_vecs
+            self.opp_env_vecs = new_env_vecs
+            self.bm25 = new_bm25
+
+        elapsed_ms = int((_time.perf_counter() - t0) * 1000)
+        print(
+            f"[Index Cache] {len(new_opportunities)} opportunities ready in {elapsed_ms} ms "
+            f"(cache_hits={hits}, encoded={len(miss_indices)}, file={cache_path.name})"
+        )
+        return len(new_opportunities)
 
     def _passes_hard_filters(self, opp: OpportunityRecord, filters: MatchFilters) -> bool:
         if filters.role_track != "all" and opp.role_track != filters.role_track:
@@ -519,11 +610,20 @@ class HybridScoutingMatcher:
     def match_profile(
         self, profile: ScoutingProfile, filters: MatchFilters
     ) -> tuple[int, list[MatchResult]]:
-        if not self.opportunities or self.bm25 is None:
+        # Snapshot index atomically so concurrent reloads cannot cause IndexError
+        with self._get_index_lock():
+            opportunities = self.opportunities
+            bm25 = self.bm25
+            opp_tactical_vecs = getattr(self, "opp_tactical_vecs", None)
+            opp_technical_vecs = getattr(self, "opp_technical_vecs", None)
+            opp_env_vecs = getattr(self, "opp_env_vecs", None)
+            opp_extracted_signals = getattr(self, "opp_extracted_signals", [])
+
+        if not opportunities or bm25 is None or opp_tactical_vecs is None:
             return 0, []
 
         candidate_indices = [
-            i for i, opp in enumerate(self.opportunities)
+            i for i, opp in enumerate(opportunities)
             if self._passes_hard_filters(opp, filters)
         ]
         if not candidate_indices:
@@ -537,9 +637,9 @@ class HybridScoutingMatcher:
         cv_tac, cv_tech, cv_env = cv_vecs[0], cv_vecs[1], cv_vecs[2]
         idx_arr = np.array(candidate_indices, dtype=np.int64)
 
-        tac_sims = self.opp_tactical_vecs[idx_arr] @ cv_tac
-        tech_sims = self.opp_technical_vecs[idx_arr] @ cv_tech
-        env_sims = self.opp_env_vecs[idx_arr] @ cv_env
+        tac_sims = opp_tactical_vecs[idx_arr] @ cv_tac
+        tech_sims = opp_technical_vecs[idx_arr] @ cv_tech
+        env_sims = opp_env_vecs[idx_arr] @ cv_env
 
         dense_scores = (
             self.W_TACTICAL * tac_sims
@@ -558,7 +658,7 @@ class HybridScoutingMatcher:
                 + [profile.tactical_summary]
             )
         )
-        all_bm25 = np.asarray(self.bm25.get_scores(bm25_query), dtype=np.float32)
+        all_bm25 = np.asarray(bm25.get_scores(bm25_query), dtype=np.float32)
         bm25_scores = all_bm25[idx_arr]
 
         dense_order = np.argsort(-dense_scores)
@@ -584,7 +684,7 @@ class HybridScoutingMatcher:
         # Benchmark / Target) get a transparent 0.88x calibration so live openings surface first.
         evergreen_mult = np.ones(len(candidate_indices), dtype=np.float32)
         for local_i, global_i in enumerate(candidate_indices):
-            opp_c = self.opportunities[global_i]
+            opp_c = opportunities[global_i]
             status_low = (opp_c.status or "").lower()
             is_direct = opp_c.id.startswith("dir-")
             if not is_direct and any(k in status_low for k in ("ongoing", "benchmark", "target", "evergreen")):
@@ -597,7 +697,7 @@ class HybridScoutingMatcher:
         adjusted_fit = raw_fit.copy()
         club_seen_counts: dict[str, int] = {}
         for local_i in prelim_order:
-            org_key = (self.opportunities[candidate_indices[int(local_i)]].org or "").strip().lower()
+            org_key = (opportunities[candidate_indices[int(local_i)]].org or "").strip().lower()
             seen = club_seen_counts.get(org_key, 0)
             if seen > 0:
                 adjusted_fit[local_i] = max(0.0, adjusted_fit[local_i] - (3.0 * seen))
@@ -618,8 +718,8 @@ class HybridScoutingMatcher:
         results: list[MatchResult] = []
         for rank_pos, local_i in enumerate(final_order, start=1):
             global_i = candidate_indices[int(local_i)]
-            opp = self.opportunities[global_i]
-            opp_signals = self.opp_extracted_signals[global_i]
+            opp = opportunities[global_i]
+            opp_signals = opp_extracted_signals[global_i]
 
             matched = sorted(cv_signals & opp_signals)
             missing = sorted(opp_signals - cv_signals)

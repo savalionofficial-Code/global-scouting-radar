@@ -6,3 +6,5 @@ __pycache__/
 *.pdf
 *.docx
 data/cv_match_audit.md
+
+*.npz
