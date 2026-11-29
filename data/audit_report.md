@@ -1,5 +1,5 @@
 # Direct Club Feed Confidence Audit (Single-Pass v2.1)
-**Generated:** `2026-11-29T00:41:19Z` | **Clubs Audited:** `128` | **Verified Working:** `119/128 (93.0%)` (`119/124 = 96.0%` of mapped clubs) | **Roles Found:** `32` | **Playwright Recovered:** `11`
+**Generated:** `2026-11-29T12:47:32Z` | **Clubs Audited:** `128` | **Verified Working:** `119/128 (93.0%)` (`119/124 = 96.0%` of mapped clubs) | **Roles Found:** `32` | **Playwright Recovered:** `11`
 
 ## 1. Confidence Tier Breakdown
 | Confidence Tier | Clubs | Share | Meaning |
@@ -15,21 +15,21 @@
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | Belgian Pro League | 18 | 4 | 13 | 0 | 0 | 1 | **94.4%** |
 | EFL Championship | 24 | 7 | 14 | 0 | 1 | 2 | **87.5%** |
-| Premier League | 20 | 4 | 14 | 1 | 1 | 0 | **90.0%** |
-| Bundesliga | 18 | 2 | 15 | 0 | 1 | 0 | **94.4%** |
+| Premier League | 20 | 4 | 15 | 1 | 0 | 0 | **95.0%** |
+| Bundesliga | 18 | 2 | 14 | 0 | 2 | 0 | **88.9%** |
 | Eredivisie | 18 | 3 | 14 | 0 | 0 | 1 | **94.4%** |
 | Major League Soccer | 30 | 2 | 27 | 0 | 1 | 0 | **96.7%** |
 
 ## 3. Adapter Performance (By ATS Provider)
 | ATS Provider | Clubs | Verified Working | Playwright Recovered | Warn | Fail | Roles Found |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `custom_club_page` | 51 | 51 | 6 | 0 | 0 | 16 |
+| `custom_club_page` | 51 | 50 | 6 | 0 | 1 | 16 |
 | `teamwork_online` | 26 | 26 | 0 | 0 | 0 | 3 |
 | `custom_portal_unverified_ats` | 13 | 13 | 2 | 0 | 0 | 1 |
 | `efl_irecruit` | 11 | 11 | 0 | 0 | 0 | 6 |
 | `club_news_feed` | 4 | 2 | 1 | 0 | 0 | 0 |
 | `teamtailor` | 4 | 4 | 0 | 0 | 0 | 2 |
-| `workday` | 3 | 0 | 0 | 0 | 3 | 0 |
+| `workday` | 3 | 1 | 0 | 0 | 2 | 0 |
 | `talos_ats` | 3 | 3 | 0 | 0 | 0 | 3 |
 | `unknown` | 1 | 0 | 0 | 0 | 0 | 0 |
 | `pinpoint` | 1 | 1 | 0 | 0 | 0 | 0 |
@@ -73,7 +73,7 @@
 | League | Club | Provider | Tier | HTTP | Flags | Recommended Action |
 | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
 | EFL Championship | Southampton | `workday` | `FAIL_BLOCKED_OR_HTTP` | 429 | - | Blocked (HTTP 429): enable --playwright-fallback or inspect ATS JSON XHR. |
-| Premier League | Aston Villa | `workday` | `FAIL_BLOCKED_OR_HTTP` | 429 | - | Blocked (HTTP 429): enable --playwright-fallback or inspect ATS JSON XHR. |
 | Premier League | Chelsea | `corehr` | `WARN_SILENT_EMPTY_OR_JS` | 200 | PLAYWRIGHT_ATTEMPTED | 0 non-boilerplate listings parsed (raw=0). |
 | Bundesliga | FC Bayern Munich | `sap_successfactors` | `FAIL_BLOCKED_OR_HTTP` | ERR | PLAYWRIGHT_ATTEMPTED | Error (HTTPSConnectionPool(host='careers.fcbayern.com', port=443): Read timed out. (read timeout=): inspect endpoint or timeout. |
+| Bundesliga | TSG Hoffenheim | `custom_club_page` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_ATTEMPTED, VERY_SHORT_BODY | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
 | Major League Soccer | Toronto FC | `workday` | `FAIL_BLOCKED_OR_HTTP` | 429 | - | Blocked (HTTP 429): enable --playwright-fallback or inspect ATS JSON XHR. |
