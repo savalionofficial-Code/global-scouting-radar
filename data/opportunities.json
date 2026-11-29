@@ -1,8 +1,8 @@
 {
   "schema_version": "1.2",
-  "generated_utc": "2026-11-28T23:49:27Z",
-  "batch_id": "20261128T234927Z",
-  "direct_club_roles": 38,
+  "generated_utc": "2026-11-29T00:41:19Z",
+  "batch_id": "20261129T004119Z",
+  "direct_club_roles": 37,
   "curated_pathways": 13,
   "opportunities": [
     {
@@ -209,31 +209,6 @@
         "Premier League"
       ],
       "url": "https://fulhamfc.careers.hibob.com/jobs"
-    },
-    {
-      "id": "dir-raal_la_louviere-3c5af339db",
-      "role_fingerprint": "3c5af339db36657a2335f264",
-      "source_type": "direct_club_scrape",
-      "title": "Presse, Scouting & Médias",
-      "org": "RAAL La Louvière",
-      "location": "La Louvière",
-      "continent": "Europe",
-      "competition": "Belgian Pro League",
-      "lat": 50.4839,
-      "lon": 4.1981,
-      "roleTrack": "paid",
-      "workMode": "On-Site",
-      "discipline": "Scouting / Talent ID",
-      "status": "Open Now",
-      "deadline": null,
-      "first_seen_utc": "2026-11-28T22:40:54Z",
-      "days_open": 0,
-      "summary": "Boutique Billetterie Coeur de Loup Presse, Scouting & Médias ROI de l’Easi Arena",
-      "requirements": [
-        "Scouting / Talent ID",
-        "Belgian Pro League"
-      ],
-      "url": "https://www.raal.be/zone-presse-medias/"
     },
     {
       "id": "dir-blackburn_rovers-9cbeeeb71b",
