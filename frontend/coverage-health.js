@@ -1,11 +1,13 @@
 /*!
- * Global Football Scouting & Analysis Radar — Live Coverage & Health Tab (v2.0)
+ * Global Football Scouting & Analysis Radar — Live Coverage & Health Tab + Startup Feed Auto-Sync (v2.2)
  * Self-contained drop-in UI module for frontend/global-scouting-map.html & desktop_app.py.
  * Dark-mode palette: #0d0d0d base, #7C3AED accent, #FFFFFF primary text.
  */
 (function () {
   "use strict";
 
+  const DEFAULT_GH_FEED_URL =
+    "https://savalionofficial-code.github.io/global-scouting-radar/data/opportunities.json";
   const DEFAULT_GH_COVERAGE_URL =
     "https://savalionofficial-code.github.io/global-scouting-radar/data/coverage_summary.json";
   const STORAGE_KEY_COV_URL = "gsr_coverage_summary_url_v2";
@@ -75,6 +77,7 @@
     // 4. Relative paths when served via HTTP/HTTPS (GitHub Pages or local desktop server)
     if (window.location && /^https?:$/i.test(window.location.protocol)) {
       pushUnique("../data/coverage_summary.json");
+      pushUnique("/data/coverage_summary.json");
       pushUnique("./data/coverage_summary.json");
     }
 
@@ -183,13 +186,14 @@
 
       #gsr-health-trigger {
         position: fixed;
-        top: 14px;
+        top: 66px;
         right: 16px;
         z-index: 9998;
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        padding: 8px 14px;
+        white-space: nowrap;
+        padding: 7px 13px;
         background: rgba(13, 13, 13, 0.92);
         color: #ffffff;
         border: 1px solid rgba(124, 58, 237, 0.65);
@@ -203,11 +207,13 @@
         backdrop-filter: blur(8px);
         transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
       }
+      body.widget-mode #gsr-health-trigger { display: none !important; }
       #gsr-health-trigger.gsr-inline-btn {
         position: static;
         box-shadow: none;
-        padding: 6px 12px;
+        padding: 5px 11px;
         font-size: 12px;
+        height: 29px;
       }
       #gsr-health-trigger:hover {
         border-color: #a78bfa;
@@ -557,16 +563,10 @@
       btn.innerHTML = `<span class="gsr-dot" id="gsr-trigger-dot"></span><span>Coverage &amp; Health</span><span class="gsr-pill-pct" id="gsr-trigger-pct">...</span>`;
       btn.addEventListener("click", () => openDrawer());
 
-      // Try placing cleanly inside an existing top toolbar/actions bar if present
-      const hostBar =
-        document.querySelector(".header-actions, .top-actions, .toolbar-actions, .nav-actions, header .controls") ||
-        null;
-      if (hostBar) {
-        btn.classList.add("gsr-inline-btn");
-        hostBar.appendChild(btn);
-      } else {
-        document.body.appendChild(btn);
-      }
+      // Mount on document.body (top-right below topbar) so .topbar overflow never clips it;
+      // stays hidden automatically in compact ?mode=widget mini-map mode.
+      btn.classList.add("hide-widget");
+      document.body.appendChild(btn);
     }
 
     if (!document.getElementById("gsr-health-backdrop")) {
@@ -960,15 +960,75 @@
     open: openDrawer,
     close: closeDrawer,
     refresh: fetchCoverageData,
+    syncFeed: autoSyncLiveFeed,
     setCoverageUrl: (url) => {
       window.GSR_COVERAGE_URL = url;
       return fetchCoverageData(url);
     },
   };
 
+  function deriveFeedCandidates() {
+    const candidates = [];
+    const pushUnique = (u) => {
+      if (u && typeof u === "string" && !candidates.includes(u.trim())) {
+        candidates.push(u.trim());
+      }
+    };
+    // 1. Desktop app injected live feed URL
+    if (window.GSR_FEED_URL) pushUnique(window.GSR_FEED_URL);
+    // 2. Saved Feed Sync URL in localStorage
+    try {
+      const saved = localStorage.getItem("gsr_feed_url");
+      if (saved) pushUnique(saved);
+    } catch (_) {}
+    // 3. Relative / same-origin data paths (GitHub Pages + local desktop DualRootHTTPHandler)
+    if (window.location && /^https?:$/i.test(window.location.protocol)) {
+      pushUnique("../data/opportunities.json");
+      pushUnique("/data/opportunities.json");
+      pushUnique("./data/opportunities.json");
+    }
+    // 4. Live GitHub Pages fallback (works even from file:// or fresh desktop install)
+    pushUnique(DEFAULT_GH_FEED_URL);
+    return candidates;
+  }
+
+  let feedSyncInFlight = false;
+  async function autoSyncLiveFeed() {
+    if (feedSyncInFlight || typeof window.refreshOpportunities !== "function") return;
+    feedSyncInFlight = true;
+    try {
+      const candidates = deriveFeedCandidates();
+      for (const url of candidates) {
+        try {
+          const sep = url.includes("?") ? "&" : "?";
+          const resp = await fetch(`${url}${sep}_probe=${Date.now()}`, { cache: "no-store" });
+          if (!resp.ok) continue;
+          const payload = await resp.json();
+          const list = Array.isArray(payload) ? payload : (payload.opportunities || payload.items || payload.data || []);
+          if (!list.length) continue;
+
+          // Persist live URL if none saved yet & pre-fill the Feed Sync modal input
+          try {
+            if (!localStorage.getItem("gsr_feed_url")) {
+              localStorage.setItem("gsr_feed_url", url);
+            }
+          } catch (_) {}
+          const inp = document.getElementById("feedUrlInput");
+          if (inp && !inp.value.trim()) inp.value = url;
+
+          await window.refreshOpportunities(url);
+          return;
+        } catch (_) {}
+      }
+    } finally {
+      feedSyncInFlight = false;
+    }
+  }
+
   function boot() {
     ensureDOM();
     fetchCoverageData();
+    autoSyncLiveFeed();
     // Auto-open if launched with #health hash
     if (window.location && window.location.hash === "#health") {
       openDrawer("overview");

@@ -1,24 +1,32 @@
 #!/usr/bin/env python3
 """
-Global Football Scouting & Analysis Radar — Windows Floating Desktop Widget (v2.0)
+Global Football Scouting & Analysis Radar — Windows Dual-Window Desktop App (v2.1)
 ==================================================================================
-Runs frontend/global-scouting-map.html inside a floating pywebview window with a
-pystray Windows system-tray controller that:
-  1. Polls opportunities.json AND coverage_summary.json on a background interval.
-  2. Color-codes the Windows tray icon dynamically by live mapped scraper health:
-       - Emerald (>=90% mapped working)
-       - Amber   (80% - 89.9%)
-       - Rose    (<80% or feed unreachable)
-  3. Shows live telemetry in the tray tooltip & menu ("Health: 95.2% (118/124) • 33 roles").
-  4. Lets you jump straight to the Coverage & Health tab from the tray menu.
-  5. Sends Windows toast notifications when NEW direct scouting roles appear OR if
-     scraper health drops below the configured threshold (default: 85%).
-  6. Serves the local project over an ephemeral localhost HTTP server so WebView2
-     never hits file:// CORS blocks while syncing live GitHub Pages JSON feeds.
+Restores the full dual-window experience (frameless bottom-right compact mini-map
+widget + expandable full map window) and merges live Coverage & Health telemetry:
 
-Dependencies:
-  pip install pywebview pystray pillow requests
-  (optional native Windows toasts: pip install winotify)
+  1. Dual Windows (Original UX Restored):
+       - Compact frameless always-on-top mini-map widget (`?mode=widget`, 430x360)
+         docked bottom-right with "Full Map" and "Hide" controls.
+       - Expandable Full Map window (`1360x860`, hidden until opened).
+       - Fixed localhost port `18472` + persistent WebView2 storage preserves
+         localStorage across restarts.
+  2. Automatic Startup Live Sync (51 Roles):
+       - Defaults `feed_url` to your live GitHub Pages `opportunities.json`
+         (auto-migrates blank `feed_url: ""` in existing config.json).
+       - Serves both `frontend/` (at `/`) and `data/` (at `/data/`) locally as
+         an offline fallback.
+       - Pushes live feed sync into BOTH mini-map and full map as soon as each
+         window finishes loading.
+  3. Live Coverage & Health System-Tray Monitor:
+       - Polls `opportunities.json` AND `coverage_summary.json` every 30 min.
+       - Color-codes the Windows tray radar dot by live mapped reliability:
+           Emerald (>=90%) | Amber (80-89.9%) | Rose (<80%)
+       - Shows live status line in tray menu + hover tooltip.
+       - Direct "Open Coverage & Health Tab" shortcut opens the full map straight
+         to the Coverage & Health drawer.
+       - Sends native Windows toast alerts for NEW roles (respecting Alert Filter)
+         AND if scraper health drops below `min_health_alert_pct` (default 85%).
 """
 
 from __future__ import annotations
@@ -27,36 +35,31 @@ import functools
 import http.server
 import json
 import os
+import posixpath
 import socketserver
 import subprocess
 import sys
 import threading
 import time
+import urllib.parse
 import urllib.request
 import webbrowser
 from pathlib import Path
 from typing import Any
 
-try:
-    import requests
-except ImportError:
-    requests = None  # type: ignore[assignment]
+import pystray
+import webview
+from PIL import Image, ImageDraw
 
 try:
-    import webview
+    from winotify import Notification, audio
 except ImportError:
-    webview = None  # type: ignore[assignment]
+    Notification = None  # type: ignore[assignment]
+    audio = None  # type: ignore[assignment]
 
-try:
-    import pystray
-    from PIL import Image, ImageDraw
-except ImportError:
-    pystray = None  # type: ignore[assignment]
-    Image = None  # type: ignore[assignment]
-    ImageDraw = None  # type: ignore[assignment]
-
-SCRIPT_DIR = Path(__file__).resolve().parent
-PROJECT_ROOT = SCRIPT_DIR.parent
+APP_NAME = "Global Scouting Radar"
+HTML_FILENAME = "global-scouting-map.html"
+DEFAULT_LOCAL_PORT = 18472  # Fixed port preserves WebView2 localStorage across restarts
 
 DEFAULT_FEED_URL = (
     "https://savalionofficial-code.github.io/global-scouting-radar/data/opportunities.json"
@@ -68,168 +71,193 @@ DEFAULT_ACTIONS_URL = (
     "https://github.com/savalionofficial-Code/global-scouting-radar/actions"
 )
 
-CONFIG_DIR = Path(os.environ.get("APPDATA") or Path.home()) / "GlobalScoutingRadar"
-CONFIG_PATH = CONFIG_DIR / "config.json"
-STATE_PATH = CONFIG_DIR / "seen_roles.json"
+APP_DATA_DIR = Path(os.environ.get("APPDATA", Path.home())) / "GlobalScoutingRadar"
+APP_DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+CONFIG_PATH = APP_DATA_DIR / "config.json"
+STATE_PATH = APP_DATA_DIR / "state.json"
+ICON_PATH = APP_DATA_DIR / "radar_icon.png"
+WEBVIEW_STORAGE_DIR = APP_DATA_DIR / "webview_storage"
+WEBVIEW_STORAGE_DIR.mkdir(parents=True, exist_ok=True)
 
 DEFAULT_CONFIG: dict[str, Any] = {
     "feed_url": DEFAULT_FEED_URL,
-    "coverage_url": "",  # Auto-derived from feed_url if blank
+    "coverage_url": "",  # Auto-derived from feed_url when blank
+    "remote_app_url": "",
     "poll_interval_minutes": 30,
-    "always_on_top": False,
-    "notify_new_roles": True,
+    "widget_on_top": True,
+    "alert_filter": "all",  # "all" | "paid" | "volunteer" | "intern"
+    "mute_sound": False,
     "notify_health_drop": True,
     "min_health_alert_pct": 85.0,
-    "window_width": 1240,
-    "window_height": 780,
 }
 
 
-def load_config() -> dict[str, Any]:
-    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-    cfg = dict(DEFAULT_CONFIG)
-    if CONFIG_PATH.exists():
+def get_project_dirs() -> tuple[Path, Path]:
+    """Resolve (frontend_dir, data_dir) in repo layout or PyInstaller bundle."""
+    candidates: list[Path] = []
+    if getattr(sys, "frozen", False):
+        exe_dir = Path(sys.executable).resolve().parent
+        candidates.extend([exe_dir, exe_dir / "frontend"])
+        meipass = getattr(sys, "_MEIPASS", None)
+        if meipass:
+            candidates.extend([Path(meipass), Path(meipass) / "frontend"])
+
+    script_dir = Path(__file__).resolve().parent
+    candidates.extend([script_dir / "frontend", script_dir.parent / "frontend", script_dir, script_dir.parent])
+
+    frontend_dir = script_dir.parent / "frontend"
+    for folder in candidates:
+        if (folder / HTML_FILENAME).exists():
+            frontend_dir = folder
+            break
+
+    data_candidates = [
+        frontend_dir.parent / "data",
+        script_dir.parent / "data",
+        frontend_dir / "data",
+    ]
+    data_dir = data_candidates[0]
+    for d in data_candidates:
+        if d.exists():
+            data_dir = d
+            break
+
+    return frontend_dir, data_dir
+
+
+def load_json(path: Path, default: Any) -> Any:
+    if path.exists():
         try:
-            user_cfg = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
-            if isinstance(user_cfg, dict):
-                cfg.update(user_cfg)
+            return json.loads(path.read_text(encoding="utf-8"))
         except Exception:
             pass
-    else:
-        CONFIG_PATH.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
-    return cfg
+    return default
 
 
-def save_config(cfg: dict[str, Any]) -> None:
-    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-    CONFIG_PATH.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+def save_json(path: Path, data: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def resolve_coverage_url(cfg: dict[str, Any]) -> str:
-    explicit = str(cfg.get("coverage_url") or "").strip()
+def resolve_feed_url(config: dict[str, Any]) -> str:
+    url = str(config.get("feed_url") or "").strip()
+    return url or DEFAULT_FEED_URL
+
+
+def resolve_coverage_url(config: dict[str, Any]) -> str:
+    explicit = str(config.get("coverage_url") or "").strip()
     if explicit:
         return explicit
-    feed_url = str(cfg.get("feed_url") or "").strip()
-    if feed_url and "opportunities.json" in feed_url:
+    feed_url = resolve_feed_url(config)
+    if "opportunities.json" in feed_url:
         return feed_url.replace("opportunities.json", "coverage_summary.json")
     return DEFAULT_COVERAGE_URL
 
 
-def fetch_json(url: str, timeout: int = 15) -> dict[str, Any] | None:
-    sep = "&" if "?" in url else "?"
-    target = f"{url}{sep}_t={int(time.time())}"
+def make_radar_icon(status_color: str = "#7C3AED", save_png: bool = False) -> Image.Image:
+    """Generate a dark-mode purple radar icon with a live health center dot."""
+    img = Image.new("RGBA", (128, 128), (13, 13, 13, 255))
+    draw = ImageDraw.Draw(img)
+    # Outer ring & inner ring in signature purple
+    draw.ellipse((10, 10, 118, 118), outline=(124, 58, 237, 255), width=8)
+    draw.ellipse((32, 32, 96, 96), outline=(167, 139, 250, 190), width=4)
+    # Radar crosshairs
+    draw.line((64, 18, 64, 110), fill=(124, 58, 237, 120), width=3)
+    draw.line((18, 64, 110, 64), fill=(124, 58, 237, 120), width=3)
+    # Center status dot (emerald / amber / rose / purple)
+    hx = status_color.lstrip("#")
+    rgb = tuple(int(hx[i : i + 2], 16) for i in (0, 2, 4))
+    draw.ellipse((46, 46, 82, 82), fill=rgb + (255,), outline=(255, 255, 255, 235), width=4)
+    if save_png:
+        try:
+            img.save(ICON_PATH, format="PNG")
+        except Exception:
+            pass
+    return img
+
+
+class DualRootHTTPHandler(http.server.SimpleHTTPRequestHandler):
+    """Serves frontend/ at `/` and data/ at `/data/` while keeping origin http://127.0.0.1:18472."""
+
+    def __init__(self, *args: Any, frontend_dir: Path, data_dir: Path, **kwargs: Any) -> None:
+        self._frontend_dir = frontend_dir.resolve()
+        self._data_dir = data_dir.resolve()
+        super().__init__(*args, directory=str(self._frontend_dir), **kwargs)
+
+    def log_message(self, format: str, *args: Any) -> None:
+        return
+
+    def end_headers(self) -> None:
+        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+        self.send_header("Pragma", "no-cache")
+        super().end_headers()
+
+    def translate_path(self, path: str) -> str:
+        clean_path = urllib.parse.urlsplit(path).path
+        norm = posixpath.normpath(urllib.parse.unquote(clean_path))
+        if norm == "/data" or norm.startswith("/data/"):
+            rel = norm[len("/data/") :] if norm.startswith("/data/") else ""
+            parts = [p for p in rel.split("/") if p and p not in (".", "..")]
+            return str(self._data_dir.joinpath(*parts))
+        return super().translate_path(path)
+
+
+class ReusableThreadingTCPServer(socketserver.ThreadingTCPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+
+
+def start_local_server(frontend_dir: Path, data_dir: Path) -> tuple[ReusableThreadingTCPServer, str, int]:
+    handler = functools.partial(DualRootHTTPHandler, frontend_dir=frontend_dir, data_dir=data_dir)
     try:
-        if requests is not None:
-            r = requests.get(target, timeout=timeout, headers={"User-Agent": "GlobalScoutingRadarDesktop/2.0"})
-            if r.ok:
-                return r.json()
-            return None
-        req = urllib.request.Request(target, headers={"User-Agent": "GlobalScoutingRadarDesktop/2.0"})
+        httpd = ReusableThreadingTCPServer(("127.0.0.1", DEFAULT_LOCAL_PORT), handler)
+    except OSError:
+        httpd = ReusableThreadingTCPServer(("127.0.0.1", 0), handler)
+
+    port = int(httpd.server_address[1])
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    return httpd, f"http://127.0.0.1:{port}/{HTML_FILENAME}", port
+
+
+def fetch_json_url(url: str, timeout: int = 18) -> Any | None:
+    sep = "&" if "?" in url else "?"
+    target = f"{url}{sep}t={int(time.time() * 1000)}"
+    req = urllib.request.Request(target, headers={"User-Agent": "GlobalScoutingRadarDesktop/2.1"})
+    try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except Exception:
         return None
 
 
-def send_windows_toast(title: str, message: str, click_url: str | None = None) -> None:
-    """Best-effort Windows toast notification (winotify -> PowerShell fallback -> console)."""
-    try:
-        from winotify import Notification  # type: ignore[import-not-found]
+class ScoutingRadarController:
+    def __init__(self, base_url: str, local_port: int | None, config: dict[str, Any]) -> None:
+        self.base_url = base_url
+        self.local_port = local_port
+        self.config = config
+        self.state = load_json(STATE_PATH, {"seen_ids": []})
+        self.seen_ids: set[str] = set(self.state.get("seen_ids", []))
 
-        toast = Notification(app_id="Global Scouting Radar", title=title, msg=message, duration="short")
-        if click_url:
-            toast.add_actions(label="Open Radar", launch=click_url)
-        toast.show()
-        return
-    except Exception:
-        pass
+        self.widget_window: webview.Window | None = None
+        self.full_window: webview.Window | None = None
+        self.tray_icon: pystray.Icon | None = None
 
-    if sys.platform == "win32":
-        safe_t = title.replace("'", "''")
-        safe_m = message.replace("'", "''")
-        ps = (
-            "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null;"
-            "$t = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02);"
-            f"$t.GetElementsByTagName('text')[0].AppendChild($t.CreateTextNode('{safe_t}')) | Out-Null;"
-            f"$t.GetElementsByTagName('text')[1].AppendChild($t.CreateTextNode('{safe_m}')) | Out-Null;"
-            "$n = [Windows.UI.Notifications.ToastNotification]::new($t);"
-            "[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('Global Scouting Radar').Show($n);"
-        )
-        try:
-            subprocess.Popen(
-                ["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", ps],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-            return
-        except Exception:
-            pass
+        self.widget_visible: bool = True
+        self.full_visible: bool = False
+        self.is_quitting: bool = False
+        self.stop_event = threading.Event()
+        self.check_now_event = threading.Event()
+        self._lock = threading.Lock()
 
-    print(f"[Alert] {title}: {message}")
-
-
-def make_tray_icon(status_color: str = "#7C3AED") -> Any:
-    """Generate a crisp dark-mode purple/emerald/amber/rose radar icon for the Windows tray."""
-    if Image is None or ImageDraw is None:
-        return None
-    img = Image.new("RGBA", (64, 64), (13, 13, 13, 255))
-    draw = ImageDraw.Draw(img)
-    # Outer ring in signature purple
-    draw.ellipse((4, 4, 60, 60), outline=(124, 58, 237, 255), width=5)
-    # Inner radar crosshairs
-    draw.line((32, 12, 32, 52), fill=(124, 58, 237, 130), width=2)
-    draw.line((12, 32, 52, 32), fill=(124, 58, 237, 130), width=2)
-    # Center health status dot
-    hex_c = status_color.lstrip("#")
-    rgb = tuple(int(hex_c[i : i + 2], 16) for i in (0, 2, 4))
-    draw.ellipse((21, 21, 43, 43), fill=rgb + (255,), outline=(255, 255, 255, 230), width=2)
-    return img
-
-
-class QuietHandler(http.server.SimpleHTTPRequestHandler):
-    def log_message(self, format: str, *args: Any) -> None:
-        return
-
-
-def start_local_static_server(root_dir: Path) -> tuple[socketserver.TCPServer, int]:
-    handler = functools.partial(QuietHandler, directory=str(root_dir))
-    httpd = socketserver.TCPServer(("127.0.0.1", 0), handler)
-    port = httpd.server_address[1]
-    t = threading.Thread(target=httpd.serve_forever, daemon=True)
-    t.start()
-    return httpd, port
-
-
-class ScoutingRadarDesktop:
-    def __init__(self) -> None:
-        self.cfg = load_config()
-        self.window: Any = None
-        self.tray: Any = None
-        self._stop_event = threading.Event()
-        self.seen_ids: set[str] = self._load_seen_ids()
-
-        # Live health telemetry state
+        # Live Coverage & Health telemetry state
         self.health_pct: float | None = None
-        self.health_label: str = "Health: checking…"
-        self.live_roles_count: int = 0
+        self.health_label: str = "Health: syncing…"
+        self.total_roles_count: int = 0
+        self.direct_roles_count: int = 0
         self.triage_count: int = 0
-        self.pw_recovered: int = 0
         self._last_health_alert_below: bool = False
-
-        self.httpd, self.local_port = start_local_static_server(PROJECT_ROOT)
-
-    def _load_seen_ids(self) -> set[str]:
-        if not STATE_PATH.exists():
-            return set()
-        try:
-            data = json.loads(STATE_PATH.read_text(encoding="utf-8"))
-            return set(data) if isinstance(data, list) else set()
-        except Exception:
-            return set()
-
-    def _save_seen_ids(self) -> None:
-        CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-        STATE_PATH.write_text(json.dumps(sorted(self.seen_ids), indent=2), encoding="utf-8")
 
     def _status_color(self) -> str:
         if self.health_pct is None:
@@ -240,48 +268,207 @@ class ScoutingRadarDesktop:
             return "#f59e0b"
         return "#ef4444"
 
-    def _update_tray_appearance(self) -> None:
-        if self.tray is None:
+    def _update_tray_visuals(self) -> None:
+        if not self.tray_icon:
             return
         try:
-            icon_img = make_tray_icon(self._status_color())
-            if icon_img is not None:
-                self.tray.icon = icon_img
+            self.tray_icon.icon = make_radar_icon(self._status_color(), save_png=False)
             pct_str = f"{self.health_pct:.1f}%" if self.health_pct is not None else "syncing"
-            self.tray.title = f"Scouting Radar • {pct_str} • {self.live_roles_count} live roles"
-            self.tray.update_menu()
+            roles_str = f"{self.total_roles_count} roles" if self.total_roles_count else "syncing"
+            self.tray_icon.title = f"{APP_NAME} • {pct_str} • {roles_str}"
+            self.tray_icon.update_menu()
         except Exception:
             pass
 
-    def poll_once(self, manual: bool = False) -> dict[str, Any]:
-        feed_url = str(self.cfg.get("feed_url") or DEFAULT_FEED_URL)
-        cov_url = resolve_coverage_url(self.cfg)
-        summary: dict[str, Any] = {"new_roles": 0, "health_pct": None}
-
-        # 1. Poll live roles feed (opportunities.json)
-        feed_data = fetch_json(feed_url)
-        if isinstance(feed_data, dict):
-            opps = feed_data.get("opportunities") or []
-            direct_opps = [o for o in opps if isinstance(o, dict) and o.get("source_type") == "direct_club_scrape"]
-            self.live_roles_count = len(direct_opps) if direct_opps else len(opps)
-
-            new_direct = [o for o in direct_opps if o.get("id") and o["id"] not in self.seen_ids]
-            if self.seen_ids and new_direct and self.cfg.get("notify_new_roles", True):
-                top_lines = ", ".join(f"{o.get('org')}: {o.get('title')}" for o in new_direct[:2])
-                extra = f" (+{len(new_direct) - 2} more)" if len(new_direct) > 2 else ""
-                send_windows_toast(
-                    f"{len(new_direct)} New Scouting Role{'s' if len(new_direct) != 1 else ''}",
-                    f"{top_lines}{extra}",
-                    click_url=new_direct[0].get("url"),
+    def show_full_app(self, *_: Any, open_health: bool = False) -> None:
+        if not self.full_window:
+            return
+        self.full_window.show()
+        self.full_window.restore()
+        self.full_visible = True
+        if open_health:
+            cov_url = resolve_coverage_url(self.config)
+            try:
+                self.full_window.evaluate_js(
+                    f"if (window.GSRHealth) {{ window.GSR_COVERAGE_URL = {json.dumps(cov_url)}; window.GSRHealth.open('overview'); }}"
                 )
-            for o in direct_opps:
-                if o.get("id"):
-                    self.seen_ids.add(str(o["id"]))
-            self._save_seen_ids()
-            summary["new_roles"] = len(new_direct)
+            except Exception:
+                pass
 
-        # 2. Poll live coverage & scraper health (coverage_summary.json)
-        cov_data = fetch_json(cov_url)
+    def show_health_tab(self, *_: Any) -> None:
+        self.show_full_app(open_health=True)
+
+    def hide_full_app(self, *_: Any) -> None:
+        if not self.full_window:
+            return
+        self.full_window.hide()
+        self.full_visible = False
+
+    def toggle_widget(self, *_: Any) -> None:
+        if not self.widget_window:
+            return
+        if self.widget_visible:
+            self.widget_window.hide()
+            self.widget_visible = False
+        else:
+            self.widget_window.show()
+            self.widget_window.restore()
+            self.widget_visible = True
+        if self.tray_icon:
+            try:
+                self.tray_icon.update_menu()
+            except Exception:
+                pass
+
+    def toggle_widget_on_top(self, *_: Any) -> None:
+        new_state = not bool(self.config.get("widget_on_top", True))
+        self.config["widget_on_top"] = new_state
+        save_json(CONFIG_PATH, self.config)
+        if self.widget_window:
+            self.widget_window.on_top = new_state
+        if self.tray_icon:
+            try:
+                self.tray_icon.update_menu()
+            except Exception:
+                pass
+
+    def set_alert_filter(self, mode: str) -> None:
+        self.config["alert_filter"] = mode
+        save_json(CONFIG_PATH, self.config)
+        if self.tray_icon:
+            try:
+                self.tray_icon.update_menu()
+            except Exception:
+                pass
+
+    def trigger_manual_check(self, *_: Any) -> None:
+        self.check_now_event.set()
+
+    def on_widget_closing(self) -> bool:
+        if self.is_quitting:
+            return True
+        if self.widget_window:
+            self.widget_window.hide()
+            self.widget_visible = False
+        return False
+
+    def on_full_closing(self) -> bool:
+        if self.is_quitting:
+            return True
+        if self.full_window:
+            self.full_window.hide()
+            self.full_visible = False
+        return False
+
+    def sync_window_on_load(self, win: webview.Window | None) -> None:
+        """Immediately inject live feed + coverage URLs and pull the 51 live roles into a loaded window."""
+        if win is None:
+            return
+        feed_url = resolve_feed_url(self.config)
+        cov_url = resolve_coverage_url(self.config)
+        js = (
+            f"window.GSR_FEED_URL = {json.dumps(feed_url)};"
+            f"window.GSR_COVERAGE_URL = {json.dumps(cov_url)};"
+            f"try {{ if (!localStorage.getItem('gsr_feed_url')) localStorage.setItem('gsr_feed_url', {json.dumps(feed_url)}); }} catch(e) {{}}"
+            f"if (window.refreshOpportunities) window.refreshOpportunities({json.dumps(feed_url)});"
+            f"if (window.GSRHealth) window.GSRHealth.setCoverageUrl({json.dumps(cov_url)});"
+        )
+        try:
+            win.evaluate_js(js)
+        except Exception:
+            pass
+
+    def push_refresh_to_views(self, feed_url: str | None = None, cov_url: str | None = None) -> None:
+        f_url = feed_url or resolve_feed_url(self.config)
+        c_url = cov_url or resolve_coverage_url(self.config)
+        js = (
+            f"window.GSR_FEED_URL = {json.dumps(f_url)};"
+            f"window.GSR_COVERAGE_URL = {json.dumps(c_url)};"
+            f"if (window.refreshOpportunities) window.refreshOpportunities({json.dumps(f_url)});"
+            f"if (window.GSRHealth) window.GSRHealth.setCoverageUrl({json.dumps(c_url)});"
+        )
+        for win in (self.widget_window, self.full_window):
+            if win is None:
+                continue
+            try:
+                win.evaluate_js(js)
+            except Exception:
+                pass
+
+    def send_toast(
+        self,
+        title: str,
+        message: str,
+        action_label: str | None = None,
+        action_url: str | None = None,
+    ) -> None:
+        if Notification is not None:
+            try:
+                toast = Notification(
+                    app_id=APP_NAME,
+                    title=title,
+                    msg=message,
+                    duration="short",
+                    icon=str(ICON_PATH.resolve()),
+                )
+                if not self.config.get("mute_sound", False) and audio is not None:
+                    toast.set_audio(audio.Default, loop=False)
+                if action_label and action_url and action_url.startswith(("http://", "https://")):
+                    toast.add_actions(label=action_label, launch=action_url)
+                toast.show()
+                return
+            except Exception as exc:
+                print(f"[Toast Error] {exc}", file=sys.stderr)
+
+        if sys.platform == "win32":
+            safe_t = title.replace("'", "''")
+            safe_m = message.replace("'", "''")
+            ps = (
+                "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null;"
+                "$t = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02);"
+                f"$t.GetElementsByTagName('text')[0].AppendChild($t.CreateTextNode('{safe_t}')) | Out-Null;"
+                f"$t.GetElementsByTagName('text')[1].AppendChild($t.CreateTextNode('{safe_m}')) | Out-Null;"
+                "$n = [Windows.UI.Notifications.ToastNotification]::new($t);"
+                f"[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('{APP_NAME}').Show($n);"
+            )
+            try:
+                subprocess.Popen(
+                    ["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", ps],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+            except Exception:
+                pass
+
+    @staticmethod
+    def _extract_items(payload: Any) -> list[dict[str, Any]]:
+        if isinstance(payload, list):
+            return [x for x in payload if isinstance(x, dict)]
+        if isinstance(payload, dict):
+            for key in ("opportunities", "items", "data"):
+                val = payload.get(key)
+                if isinstance(val, list):
+                    return [x for x in val if isinstance(x, dict)]
+        return []
+
+    def _matches_alert_filter(self, item: dict[str, Any]) -> bool:
+        mode = self.config.get("alert_filter", "all")
+        if mode == "all":
+            return True
+        track = str(
+            item.get("roleTrack")
+            or item.get("role_track")
+            or item.get("compensation")
+            or item.get("type")
+            or ""
+        ).lower()
+        return mode in track
+
+    def _poll_coverage_health(self, cov_url: str) -> None:
+        cov_data = fetch_json_url(cov_url)
+        if not isinstance(cov_data, dict) and self.local_port:
+            cov_data = fetch_json_url(f"http://127.0.0.1:{self.local_port}/data/coverage_summary.json")
+
         if isinstance(cov_data, dict) and isinstance(cov_data.get("headline"), dict):
             hl = cov_data["headline"]
             mapped_pct = float(hl.get("verified_working_pct_mapped", hl.get("verified_working_pct_all", 0.0)))
@@ -289,162 +476,326 @@ class ScoutingRadarDesktop:
             mapped = int(hl.get("mapped_clubs", hl.get("total_clubs", 0)))
             self.health_pct = mapped_pct
             self.triage_count = int(hl.get("fail_blocked_http", 0)) + int(hl.get("warn_silent_empty", 0))
-            self.pw_recovered = int(hl.get("playwright_recovered", 0))
-            self.health_label = (
-                f"Health: {mapped_pct:.1f}% ({verified}/{mapped}) | "
-                f"{self.live_roles_count} roles | {self.triage_count} triage"
+            roles_txt = (
+                f"{self.total_roles_count} roles ({self.direct_roles_count} live)"
+                if self.total_roles_count
+                else f"{int(hl.get('total_roles_found', 0))} live roles"
             )
-            summary["health_pct"] = mapped_pct
+            self.health_label = f"Health: {mapped_pct:.1f}% ({verified}/{mapped}) | {roles_txt} | {self.triage_count} triage"
 
-            min_pct = float(self.cfg.get("min_health_alert_pct", 85.0))
-            if self.cfg.get("notify_health_drop", True) and mapped_pct < min_pct:
+            min_pct = float(self.config.get("min_health_alert_pct", 85.0))
+            if self.config.get("notify_health_drop", True) and mapped_pct < min_pct:
                 if not self._last_health_alert_below:
-                    send_windows_toast(
+                    self.send_toast(
                         f"Scouting Feed Health Dropped ({mapped_pct:.1f}%)",
-                        f"{self.triage_count} clubs in triage queue. Open Coverage & Health to inspect.",
-                        click_url=DEFAULT_ACTIONS_URL,
+                        f"{self.triage_count} clubs need triage. Open Coverage & Health to inspect.",
+                        action_label="Open Actions",
+                        action_url=DEFAULT_ACTIONS_URL,
                     )
                     self._last_health_alert_below = True
             else:
                 self._last_health_alert_below = False
-        elif manual:
-            self.health_label = "Health: coverage_summary.json unreachable"
 
-        self._update_tray_appearance()
+    def check_feed_once(self, manual: bool = False) -> None:
+        feed_url = resolve_feed_url(self.config)
+        cov_url = resolve_coverage_url(self.config)
 
-        # Push fresh coverage refresh to open webview if visible
-        if self.window is not None:
-            try:
-                self.window.evaluate_js(
-                    f"window.GSRHealth && window.GSRHealth.setCoverageUrl({json.dumps(cov_url)});"
-                )
-            except Exception:
-                pass
+        payload = fetch_json_url(feed_url)
+        used_url = feed_url
+        if payload is None and self.local_port:
+            local_feed = f"http://127.0.0.1:{self.local_port}/data/opportunities.json"
+            payload = fetch_json_url(local_feed)
+            if payload is not None:
+                used_url = local_feed
 
-        if manual:
-            pct_txt = f"{self.health_pct:.1f}%" if self.health_pct is not None else "N/A"
-            send_windows_toast(
-                "Scouting Radar Synced",
-                f"Health: {pct_txt} | {self.live_roles_count} direct roles | {self.triage_count} triage.",
-            )
-        return summary
+        items = self._extract_items(payload) if payload is not None else []
+        if items:
+            self.total_roles_count = len(items)
+            self.direct_roles_count = sum(1 for i in items if i.get("source_type") == "direct_club_scrape")
 
-    def _poll_loop(self) -> None:
-        self.poll_once(manual=False)
-        interval_sec = max(120, int(self.cfg.get("poll_interval_minutes", 30)) * 60)
-        while not self._stop_event.wait(interval_sec):
-            self.poll_once(manual=False)
+        # Always poll live Coverage & Health telemetry alongside the job feed
+        self._poll_coverage_health(cov_url)
+        self._update_tray_visuals()
 
-    def show_window(self, open_health_tab: bool = False) -> None:
-        if self.window is None:
+        if not items:
+            if manual:
+                self.send_toast("Feed Sync Failed", f"Could not reach live feed:\n{feed_url}")
             return
-        try:
-            self.window.show()
-            self.window.restore()
-            if open_health_tab:
-                cov_url = resolve_coverage_url(self.cfg)
-                self.window.evaluate_js(
-                    f"if (window.GSRHealth) {{ window.GSR_COVERAGE_URL = {json.dumps(cov_url)}; window.GSRHealth.open('overview'); }}"
-                )
-        except Exception:
-            pass
 
-    def toggle_on_top(self) -> None:
-        new_val = not bool(self.cfg.get("always_on_top", False))
-        self.cfg["always_on_top"] = new_val
-        save_config(self.cfg)
-        if self.window is not None:
-            try:
-                self.window.on_top = new_val
-            except Exception:
-                pass
-        if self.tray is not None:
-            self.tray.update_menu()
+        with self._lock:
+            current_ids = {
+                str(i.get("id") or f"{i.get('org', '')}-{i.get('title', '')}")
+                for i in items
+            }
 
-    def quit_app(self) -> None:
-        self._stop_event.set()
-        try:
-            self.httpd.shutdown()
-        except Exception:
-            pass
-        if self.tray is not None:
-            try:
-                self.tray.stop()
-            except Exception:
-                pass
-        if self.window is not None:
-            try:
-                self.window.destroy()
-            except Exception:
-                pass
+            if not self.seen_ids:
+                self.seen_ids = current_ids
+                save_json(STATE_PATH, {"seen_ids": sorted(self.seen_ids)})
+                self.push_refresh_to_views(used_url, cov_url)
+                if manual:
+                    pct_txt = f" | Health {self.health_pct:.1f}%" if self.health_pct is not None else ""
+                    self.send_toast(
+                        "Feed Connected",
+                        f"Synced {len(items)} roles ({self.direct_roles_count} direct){pct_txt}.",
+                    )
+                return
 
-    def _start_tray(self) -> None:
-        if pystray is None:
+            new_items = [
+                i
+                for i in items
+                if str(i.get("id") or f"{i.get('org', '')}-{i.get('title', '')}") not in self.seen_ids
+            ]
+
+            if new_items:
+                self.seen_ids.update(current_ids)
+                save_json(STATE_PATH, {"seen_ids": sorted(self.seen_ids)})
+                self.push_refresh_to_views(used_url, cov_url)
+
+                alertable = [i for i in new_items if self._matches_alert_filter(i)]
+                if len(alertable) == 0:
+                    return
+                elif len(alertable) <= 3:
+                    for item in alertable:
+                        track = str(item.get("roleTrack") or item.get("compensation") or "").upper()
+                        org = item.get("org") or item.get("organization") or "Club / Org"
+                        title = item.get("title") or "New Scouting Role"
+                        loc = item.get("location") or item.get("continent") or "Global"
+                        url = item.get("url") or item.get("applyUrl") or ""
+                        badge = f"[{track}] " if track else ""
+                        self.send_toast(
+                            f"{badge}{title}",
+                            f"{org} · {loc}",
+                            action_label="Open Listing" if url else None,
+                            action_url=url or None,
+                        )
+                else:
+                    self.send_toast(
+                        f"{len(alertable)} New Scouting Opportunities",
+                        "Multiple new roles matched your radar filter. Open the map to review.",
+                    )
+            else:
+                self.push_refresh_to_views(used_url, cov_url)
+                if manual:
+                    pct_txt = f"Health {self.health_pct:.1f}% · " if self.health_pct is not None else ""
+                    self.send_toast(
+                        "Radar Up to Date",
+                        f"{pct_txt}{len(items)} roles ({self.direct_roles_count} direct) — no new openings yet.",
+                    )
+
+    def poll_loop(self) -> None:
+        if self.stop_event.wait(2.5):
             return
-        menu = pystray.Menu(
-            pystray.MenuItem(lambda _: self.health_label, None, enabled=False),
-            pystray.Menu.SEPARATOR,
-            pystray.MenuItem("Open Radar Map", lambda *_: self.show_window(open_health_tab=False), default=True),
-            pystray.MenuItem("Open Coverage & Health Tab", lambda *_: self.show_window(open_health_tab=True)),
-            pystray.MenuItem(
-                "Check Feed & Health Now",
-                lambda *_: threading.Thread(target=self.poll_once, kwargs={"manual": True}, daemon=True).start(),
-            ),
-            pystray.Menu.SEPARATOR,
-            pystray.MenuItem(
-                "Always on Top",
-                lambda *_: self.toggle_on_top(),
-                checked=lambda _: bool(self.cfg.get("always_on_top", False)),
-            ),
-            pystray.MenuItem("Open GitHub Actions", lambda *_: webbrowser.open(DEFAULT_ACTIONS_URL)),
-            pystray.MenuItem("Open Config Folder", lambda *_: os.startfile(str(CONFIG_DIR)) if sys.platform == "win32" else None),
-            pystray.Menu.SEPARATOR,
-            pystray.MenuItem("Quit", lambda *_: self.quit_app()),
-        )
-        self.tray = pystray.Icon(
-            "global_scouting_radar",
-            make_tray_icon("#7C3AED"),
-            "Global Scouting Radar",
-            menu,
-        )
-        threading.Thread(target=self.tray.run, daemon=True).start()
+        self.check_feed_once(manual=False)
 
-    def run(self) -> None:
-        if webview is None:
-            print("Missing dependency: install with `pip install pywebview pystray pillow requests`", file=sys.stderr)
-            sys.exit(1)
+        while not self.stop_event.is_set():
+            interval_sec = max(60, int(self.config.get("poll_interval_minutes", 30)) * 60)
+            triggered = self.check_now_event.wait(timeout=interval_sec)
+            if self.stop_event.is_set():
+                break
+            if triggered:
+                self.check_now_event.clear()
+                self.check_feed_once(manual=True)
+            else:
+                self.check_feed_once(manual=False)
 
-        map_url = f"http://127.0.0.1:{self.local_port}/frontend/global-scouting-map.html"
-        self.window = webview.create_window(
-            "Global Football Scouting & Analysis Radar",
-            url=map_url,
-            width=int(self.cfg.get("window_width", 1240)),
-            height=int(self.cfg.get("window_height", 780)),
-            on_top=bool(self.cfg.get("always_on_top", False)),
-            background_color="#0d0d0d",
-        )
-
-        # Hide to tray instead of quitting when clicking X (if tray is available)
-        def _on_closing() -> bool:
-            if self.tray is not None and not self._stop_event.is_set():
-                self.window.hide()
-                return False
-            return True
-
-        def _on_loaded() -> None:
-            cov_url = resolve_coverage_url(self.cfg)
+    def quit_app(self, *_: Any) -> None:
+        self.is_quitting = True
+        self.stop_event.set()
+        self.check_now_event.set()
+        if self.tray_icon:
             try:
-                self.window.evaluate_js(f"window.GSR_COVERAGE_URL = {json.dumps(cov_url)};")
+                self.tray_icon.stop()
+            except Exception:
+                pass
+        for win in list(webview.windows):
+            try:
+                win.destroy()
             except Exception:
                 pass
 
-        self.window.events.closing += _on_closing
-        self.window.events.loaded += _on_loaded
 
-        self._start_tray()
-        threading.Thread(target=self._poll_loop, daemon=True).start()
-        webview.start()
+class DesktopJSBridge:
+    """Exposed to JavaScript as window.pywebview.api.*"""
+
+    def __init__(self, controller: ScoutingRadarController) -> None:
+        self._ctrl = controller
+
+    def open_full_app(self) -> dict[str, bool]:
+        self._ctrl.show_full_app(open_health=False)
+        return {"ok": True}
+
+    def open_health_tab(self) -> dict[str, bool]:
+        self._ctrl.show_full_app(open_health=True)
+        return {"ok": True}
+
+    def hide_widget(self) -> dict[str, bool]:
+        if self._ctrl.widget_window:
+            self._ctrl.widget_window.hide()
+            self._ctrl.widget_visible = False
+        return {"ok": True}
+
+    def set_feed_url(self, url: str) -> dict[str, Any]:
+        cleaned = (url or "").strip() or DEFAULT_FEED_URL
+        self._ctrl.config["feed_url"] = cleaned
+        save_json(CONFIG_PATH, self._ctrl.config)
+        self._ctrl.trigger_manual_check()
+        return {"ok": True, "feed_url": cleaned}
+
+    def check_now(self) -> dict[str, bool]:
+        self._ctrl.trigger_manual_check()
+        return {"ok": True}
+
+
+def build_tray(controller: ScoutingRadarController, icon_img: Image.Image) -> pystray.Icon:
+    alert_submenu = pystray.Menu(
+        pystray.MenuItem(
+            "All Roles",
+            lambda icon, item: controller.set_alert_filter("all"),
+            checked=lambda item: controller.config.get("alert_filter", "all") == "all",
+            radio=True,
+        ),
+        pystray.MenuItem(
+            "Paid Only",
+            lambda icon, item: controller.set_alert_filter("paid"),
+            checked=lambda item: controller.config.get("alert_filter") == "paid",
+            radio=True,
+        ),
+        pystray.MenuItem(
+            "Volunteer Only",
+            lambda icon, item: controller.set_alert_filter("volunteer"),
+            checked=lambda item: controller.config.get("alert_filter") == "volunteer",
+            radio=True,
+        ),
+        pystray.MenuItem(
+            "Internships Only",
+            lambda icon, item: controller.set_alert_filter("intern"),
+            checked=lambda item: controller.config.get("alert_filter") == "intern",
+            radio=True,
+        ),
+    )
+
+    menu = pystray.Menu(
+        pystray.MenuItem(lambda _: controller.health_label, None, enabled=False),
+        pystray.Menu.SEPARATOR,
+        pystray.MenuItem("Open Full Map", controller.show_full_app, default=True),
+        pystray.MenuItem("Open Coverage & Health Tab", controller.show_health_tab),
+        pystray.MenuItem(
+            "Show Mini-Map Widget",
+            controller.toggle_widget,
+            checked=lambda item: controller.widget_visible,
+        ),
+        pystray.MenuItem(
+            "Widget Always on Top",
+            controller.toggle_widget_on_top,
+            checked=lambda item: bool(controller.config.get("widget_on_top", True)),
+        ),
+        pystray.Menu.SEPARATOR,
+        pystray.MenuItem("Check Feed & Health Now", controller.trigger_manual_check),
+        pystray.MenuItem("Alert Filter", alert_submenu),
+        pystray.MenuItem("Open GitHub Actions", lambda *_: webbrowser.open(DEFAULT_ACTIONS_URL)),
+        pystray.Menu.SEPARATOR,
+        pystray.MenuItem("Quit", controller.quit_app),
+    )
+    return pystray.Icon("GlobalScoutingRadar", icon_img, APP_NAME, menu)
+
+
+def compute_widget_position(width: int, height: int) -> tuple[int, int]:
+    try:
+        if webview.screens:
+            screen = webview.screens[0]
+            x = max(20, int(screen.width - width - 28))
+            y = max(20, int(screen.height - height - 72))
+            return x, y
+    except Exception:
+        pass
+    return 40, 40
+
+
+def main() -> None:
+    user_cfg = load_json(CONFIG_PATH, {})
+    config = {**DEFAULT_CONFIG, **(user_cfg if isinstance(user_cfg, dict) else {})}
+    # Auto-migrate legacy blank feed_url so live 51-role feed syncs out of the box
+    if not str(config.get("feed_url") or "").strip():
+        config["feed_url"] = DEFAULT_FEED_URL
+    save_json(CONFIG_PATH, config)
+
+    icon_img = make_radar_icon("#7C3AED", save_png=True)
+
+    frontend_dir, data_dir = get_project_dirs()
+    httpd: ReusableThreadingTCPServer | None = None
+    local_port: int | None = None
+
+    remote_url = str(config.get("remote_app_url", "")).strip()
+    if remote_url:
+        base_url = remote_url
+    else:
+        if not (frontend_dir / HTML_FILENAME).exists():
+            raise FileNotFoundError(f"Could not find '{HTML_FILENAME}' in {frontend_dir}.")
+        httpd, base_url, local_port = start_local_server(frontend_dir, data_dir)
+
+    controller = ScoutingRadarController(base_url, local_port, config)
+    js_bridge = DesktopJSBridge(controller)
+
+    webview.settings["ALLOW_DOWNLOADS"] = True
+    webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
+
+    widget_w, widget_h = 430, 360
+    wx, wy = compute_widget_position(widget_w, widget_h)
+    widget_url = f"{base_url}{'&' if '?' in base_url else '?'}mode=widget"
+
+    controller.widget_window = webview.create_window(
+        title=f"{APP_NAME} — Widget",
+        url=widget_url,
+        js_api=js_bridge,
+        width=widget_w,
+        height=widget_h,
+        x=wx,
+        y=wy,
+        min_size=(340, 260),
+        resizable=True,
+        frameless=True,
+        easy_drag=False,
+        shadow=True,
+        on_top=bool(config.get("widget_on_top", True)),
+        background_color="#0d0d0d",
+    )
+    controller.widget_window.events.closing += controller.on_widget_closing
+    controller.widget_window.events.loaded += lambda: controller.sync_window_on_load(controller.widget_window)
+
+    controller.full_window = webview.create_window(
+        title=APP_NAME,
+        url=base_url,
+        js_api=js_bridge,
+        width=1360,
+        height=860,
+        min_size=(960, 620),
+        hidden=True,
+        resizable=True,
+        background_color="#0d0d0d",
+    )
+    controller.full_window.events.closing += controller.on_full_closing
+    controller.full_window.events.loaded += lambda: controller.sync_window_on_load(controller.full_window)
+
+    controller.tray_icon = build_tray(controller, icon_img)
+    threading.Thread(target=controller.tray_icon.run, daemon=True).start()
+    threading.Thread(target=controller.poll_loop, daemon=True).start()
+
+    try:
+        webview.start(
+            private_mode=False,
+            storage_path=str(WEBVIEW_STORAGE_DIR),
+        )
+    finally:
+        controller.is_quitting = True
+        controller.stop_event.set()
+        if controller.tray_icon:
+            try:
+                controller.tray_icon.stop()
+            except Exception:
+                pass
+        if httpd:
+            httpd.shutdown()
 
 
 if __name__ == "__main__":
-    ScoutingRadarDesktop().run()
+    main()
