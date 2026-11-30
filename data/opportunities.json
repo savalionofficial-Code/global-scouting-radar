@@ -1,8 +1,8 @@
 {
   "schema_version": "1.2",
-  "generated_utc": "2026-11-30T00:47:23Z",
-  "batch_id": "20261130T004723Z",
-  "direct_club_roles": 33,
+  "generated_utc": "2026-11-30T12:57:13Z",
+  "batch_id": "20261130T125713Z",
+  "direct_club_roles": 32,
   "curated_pathways": 13,
   "opportunities": [
     {
@@ -458,31 +458,6 @@
       ],
       "url": "https://cerclebrugge.be/en/news/articles/stageperformanceanalyst",
       "internType": "paid"
-    },
-    {
-      "id": "dir-crystal_palace-a9c9bd5106",
-      "role_fingerprint": "a9c9bd5106bdceae6e5807a3",
-      "source_type": "direct_club_scrape",
-      "title": "Academy Scout (London)",
-      "org": "Crystal Palace",
-      "location": "London",
-      "continent": "Europe",
-      "competition": "Premier League",
-      "lat": 51.3983,
-      "lon": -0.0855,
-      "roleTrack": "paid",
-      "workMode": "Hybrid",
-      "discipline": "Scouting / Talent ID",
-      "status": "Open Now",
-      "deadline": null,
-      "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 0,
-      "summary": "Job Location: Academy Training Ground, BR3 1NZ Contract Type: Fixed-Term Contract (Part-time) Roles : This vacancy is for multiple roles supporting both our Foundation Phase and Youth Development Phase (YDP). Who we are: We are Crystal Palace Football Club, a Premier League Football Club with more than 160 years of proud history. Spread across three different sites - brand new main offices at Selhurst Park Stadium, our London office, and our Trai",
-      "requirements": [
-        "Scouting / Talent ID",
-        "Premier League"
-      ],
-      "url": "https://careers.cpfc.co.uk/jobs/8095598-academy-scout-london"
     },
     {
       "id": "dir-fc_cincinnati-e5191755b9",
