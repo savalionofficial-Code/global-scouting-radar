@@ -1,115 +1,10 @@
 {
   "schema_version": "1.2",
-  "generated_utc": "2026-11-29T12:47:32Z",
-  "batch_id": "20261129T124732Z",
-  "direct_club_roles": 37,
+  "generated_utc": "2026-11-30T00:47:23Z",
+  "batch_id": "20261130T004723Z",
+  "direct_club_roles": 33,
   "curated_pathways": 13,
   "opportunities": [
-    {
-      "id": "dir-tsg_hoffenheim-c0af354d9a",
-      "role_fingerprint": "c0af354d9aba465c97921592",
-      "source_type": "direct_club_scrape",
-      "title": "Werkstudent KI (m/w/d)",
-      "org": "TSG Hoffenheim",
-      "location": "Sinsheim",
-      "continent": "Europe",
-      "competition": "Bundesliga",
-      "lat": 49.2381,
-      "lon": 8.8875,
-      "roleTrack": "intern",
-      "workMode": "On-Site",
-      "discipline": "Data / Quantitative",
-      "status": "Open Now",
-      "deadline": null,
-      "first_seen_utc": "2026-11-28T23:49:27Z",
-      "days_open": 0,
-      "summary": "Zuzenhausen",
-      "requirements": [
-        "Data / Quantitative",
-        "Bundesliga"
-      ],
-      "url": "https://www.tsg-hoffenheim.de/tsg/karriere/stellenangebote",
-      "internType": "paid"
-    },
-    {
-      "id": "dir-tsg_hoffenheim-cfaa17aa30",
-      "role_fingerprint": "cfaa17aa3027d931357f4373",
-      "source_type": "direct_club_scrape",
-      "title": "KI-Engineer / AI Engineer (m/w/d)",
-      "org": "TSG Hoffenheim",
-      "location": "Sinsheim",
-      "continent": "Europe",
-      "competition": "Bundesliga",
-      "lat": 49.2381,
-      "lon": 8.8875,
-      "roleTrack": "paid",
-      "workMode": "On-Site",
-      "discipline": "Data / Quantitative",
-      "status": "Open Now",
-      "deadline": null,
-      "first_seen_utc": "2026-11-28T23:49:27Z",
-      "days_open": 0,
-      "summary": "Zuzenhausen",
-      "requirements": [
-        "Data / Quantitative",
-        "Bundesliga"
-      ],
-      "url": "https://www.tsg-hoffenheim.de/tsg/karriere/stellenangebote"
-    },
-    {
-      "id": "dir-tsg_hoffenheim-df0348fa35",
-      "role_fingerprint": "df0348fa35d1bb3b95f475bf",
-      "source_type": "direct_club_scrape",
-      "title": "Teil-/Vollzeit Werkstudent KI (m/w/d) Zuzenhausen",
-      "org": "TSG Hoffenheim",
-      "location": "Sinsheim",
-      "continent": "Europe",
-      "competition": "Bundesliga",
-      "lat": 49.2381,
-      "lon": 8.8875,
-      "roleTrack": "intern",
-      "workMode": "On-Site",
-      "discipline": "Data / Quantitative",
-      "status": "Open Now",
-      "deadline": null,
-      "first_seen_utc": "2026-11-28T23:49:27Z",
-      "days_open": 0,
-      "summary": "Vollzeit Praktikant Marketing & Brand Activation (m/w/d) Zuzenhausen Teilzeit Minijob Physiotherapie - Mannschaftsbetreuung (m/w/d) Hoffenheim Vollzeit Catering Manager (m/w/d) Zuzenhausen Vollzeit KI-Architekt / AI Solution Architect (m/w/d) Zuzenhausen Vollzeit KI-Engineer / AI Engineer (m/w/d) Zuzenhausen Vollzeit Praktikant U12 - U14 TSG-Akademie (m/w/d) Hoffenheim Vollzeit Physiotherapeut Reha (m/w/d) Zuzenhause",
-      "requirements": [
-        "German",
-        "Data / Quantitative",
-        "Bundesliga"
-      ],
-      "url": "https://www.tsg-hoffenheim.de/tsg/karriere/tsg/karriere/stellenangebote/detail/show/587",
-      "internType": "paid"
-    },
-    {
-      "id": "dir-tsg_hoffenheim-18466f3a91",
-      "role_fingerprint": "18466f3a917058029e3b8870",
-      "source_type": "direct_club_scrape",
-      "title": "Vollzeit KI-Engineer / AI Engineer (m/w/d) Zuzenhausen",
-      "org": "TSG Hoffenheim",
-      "location": "Sinsheim",
-      "continent": "Europe",
-      "competition": "Bundesliga",
-      "lat": 49.2381,
-      "lon": 8.8875,
-      "roleTrack": "intern",
-      "workMode": "On-Site",
-      "discipline": "Data / Quantitative",
-      "status": "Open Now",
-      "deadline": null,
-      "first_seen_utc": "2026-11-28T23:49:27Z",
-      "days_open": 0,
-      "summary": "Vollzeit Praktikant Marketing & Brand Activation (m/w/d) Zuzenhausen Teilzeit Minijob Physiotherapie - Mannschaftsbetreuung (m/w/d) Hoffenheim Vollzeit Catering Manager (m/w/d) Zuzenhausen Vollzeit KI-Architekt / AI Solution Architect (m/w/d) Zuzenhausen Vollzeit KI-Engineer / AI Engineer (m/w/d) Zuzenhausen Vollzeit Praktikant U12 - U14 TSG-Akademie (m/w/d) Hoffenheim Vollzeit Physiotherapeut Reha (m/w/d) Zuzenhause",
-      "requirements": [
-        "German",
-        "Data / Quantitative",
-        "Bundesliga"
-      ],
-      "url": "https://www.tsg-hoffenheim.de/tsg/karriere/tsg/karriere/stellenangebote/detail/show/665",
-      "internType": "paid"
-    },
     {
       "id": "dir-birmingham_city-13cbb19952",
       "role_fingerprint": "13cbb19952ef6e463733b5a8",
@@ -127,7 +22,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T22:40:54Z",
-      "days_open": 0,
+      "days_open": 1,
       "summary": "Birmingham City Football Club is on the rise. With an incredible history dating back to 1875, Birmingham City Football Club is part of an exciting period of accelerated growth and modernisation and is playing it’s part in once-in-a-generation opportunity to support the transformation of England’s second city as part of the Sports Quarter project. With significant investment across our football, commercial, and commun",
       "requirements": [
         "Scouting / Talent ID",
@@ -152,7 +47,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T22:40:54Z",
-      "days_open": 0,
+      "days_open": 1,
       "summary": "Birmingham City Football Club is on the rise. With an incredible history dating back to 1875, Birmingham City Football Club is part of an exciting period of accelerated growth and modernisation and is playing it’s part in once-in-a-generation opportunity to support the transformation of England’s second city as part of the Sports Quarter project. With significant investment across our football, commercial, and commun",
       "requirements": [
         "Scouting / Talent ID",
@@ -177,7 +72,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T22:40:54Z",
-      "days_open": 0,
+      "days_open": 1,
       "summary": "Birmingham City Football Club is on the rise. With an incredible history dating back to 1875, Birmingham City Football Club is part of an exciting period of accelerated growth and modernisation and is playing it’s part in once-in-a-generation opportunity to support the transformation of England’s second city as part of the Sports Quarter project. With significant investment across our football, commercial, and commun",
       "requirements": [
         "Scouting / Talent ID",
@@ -202,7 +97,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T22:40:54Z",
-      "days_open": 0,
+      "days_open": 1,
       "summary": "The National Academy scouting team is responsible for identifying and monitoring players either from grassroots or other Academies in national regions. They will complete reports on players and share information with other Academy staff to develop a range of player intelligence across the local area. There is a particular interest for us to recruit within the following teams: - Grassroots – Midlan",
       "requirements": [
         "Scouting / Talent ID",
@@ -227,7 +122,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T21:30:20Z",
-      "days_open": 0,
+      "days_open": 1,
       "summary": "Recruitment Data Scientist Company Name: Blackburn Rovers Location: Blackburn Vacancy Type: Permanent Position: Club Salary Details: Not Specified Advertising End Date: 04 Dec 2026 Job title: Recruitment Data Scientist Department: Data Science and Football Insights Based at: ... Save Job More Info Apply",
       "requirements": [
         "Data / Quantitative",
@@ -252,7 +147,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T21:30:20Z",
-      "days_open": 0,
+      "days_open": 1,
       "summary": "Head of Academy Performance Analysis Company Name: Blackburn Rovers Location: Blackburn Vacancy Type: Permanent Position: Academy Non-Coaching Salary Details: Not Specified Advertising End Date: 04 Dec 2026 Job title: Head of Academy Performance Analysis Department: Performance Analysis Based at: ... Save Job More Info Apply",
       "requirements": [
         "Scouting / Talent ID",
@@ -277,7 +172,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T21:30:20Z",
-      "days_open": 0,
+      "days_open": 1,
       "summary": "Senior 1st Team Performance Analyst Company Name: Blackburn Rovers Location: Blackburn Vacancy Type: Permanent Position: Club Salary Details: Not Specified Advertising End Date: 08 Dec 2026 Job title: Senior First Team Performance Analyst Department: Performance Analysis Based at: ... Save Job More Info Apply",
       "requirements": [
         "Scouting / Talent ID",
@@ -302,7 +197,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T21:30:20Z",
-      "days_open": 0,
+      "days_open": 1,
       "summary": "Head of Player Pipeline Recruitment Company Name: Bristol City Location: Bristol City Vacancy Type: Permanent Position: Academy Non-Coaching Salary Details: Not Specified Advertising End Date: 04 Dec 2026 Club vision: to play football at the highest level. Bristol City is a widely respected institution within English football, defined by its stability, rich heritage, and a track record of elite player development. Lo",
       "requirements": [
         "Scouting / Talent ID",
@@ -327,7 +222,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T21:30:20Z",
-      "days_open": 0,
+      "days_open": 1,
       "summary": "Die Eintracht Frankfurt Fußball AG steht für Profifußball mit Ambitionen, Leidenschaft und Geschichte. Im ProfiCamp, unserem organisatorischen und sportlichen Zentrum im Herzen von Europa, arbeiten Adlerträger:innen auf und neben dem Platz jeden Tag dafür, Fußball erlebbar zu machen. Hier treffen Tradition und Titelträume auf moderne Strukturen, starke Teams und den unbedingten Willen, gemeinsam mehr zu erreichen. Fanmotivation erleben: Attraktive Ticketangebote für Spiele der Eintracht Frankfurt-Teams und Events In Topform sein: Abwechslung durch Yoga, Fußball und Gym Abseits des Spielfelds Farbe bekennen: 30 % Rabatt im Fanshop Energie für alle Spielphasen tanken: Bezuschusstes Frühstück und Mittagessen im Betriebsrestaurant Einblicke und Mitarbeit an digitalen und datengetriebenen Projekten eines Fußball-Bundesligisten Eigenverantwortliche Erstellung regelmäßiger KPI-Reports für inter",
       "requirements": [
         "Data / Quantitative",
@@ -353,7 +248,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T21:30:20Z",
-      "days_open": 0,
+      "days_open": 1,
       "summary": "Die Eintracht Frankfurt Fußball AG steht für Profifußball mit Ambitionen, Leidenschaft und Geschichte. Im ProfiCamp, unserem organisatorischen und sportlichen Zentrum im Herzen von Europa, arbeiten Adlerträger:innen auf und neben dem Platz jeden Tag dafür, Fußball erlebbar zu machen. Hier treffen Tradition und Titelträume auf moderne Strukturen, starke Teams und den unbedingten Willen, gemeinsam mehr zu erreichen. Optimal anreisen: Jobticket & Parkmöglichkeiten Fanmotivation erleben: Attraktive Ticketangebote für Spiele der Eintracht Frankfurt-Teams und Events In Topform sein: Vergünstigter EGYM Wellpass, Betriebssport und Angebote zur mentalen Gesundheit Alltag bedarfsgerecht gestalten: Möglichkeit auf mobiles Arbeiten Familie und Beruf spielen zusammen: Kinderbetreuungszuschuss bis zu 140 € monatlich Abseits des Spielfelds Farbe bekennen: 30 % Rabatt im Fanshop Energie für alle Spielph",
       "requirements": [
         "Data / Quantitative",
@@ -378,7 +273,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T21:30:20Z",
-      "days_open": 0,
+      "days_open": 1,
       "summary": "Du willst unsere Scoutingstrukturen weiterentwickeln, ein Team führen und die Identifikation vielversprechender Nachwuchsspieler vorantreiben? Dann bist Du bei uns genau richtig! Bewirb Dich jetzt als Koordinator*in Scouting (m/w/d) und gestalte die Zukunft des FCA-Nachwuchses aktiv mit! Du willst unsere Scoutingstrukturen weiterentwickeln, ein Team führen und die Identifikation vielversprechender Nachwuchsspieler vorantreiben? Dann bist Du bei u",
       "requirements": [
         "Scouting / Talent ID",
@@ -430,7 +325,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T21:30:20Z",
-      "days_open": 0,
+      "days_open": 1,
       "summary": "Sector 6 Scout (Huddersfield) Location: Thorp Arch Training Ground, Wetherby (with scouting activity across a designated geographical area) Contract: Casual / Worker Hours of Work: Casual Hours Application Deadline: 07/12/2026 Apply here: Sector 6 Scout (Huddersfield) - Leeds United – Fill out form --------------------------------------------------------------------------------------------------------------------- Wh",
       "requirements": [
         "Scouting / Talent ID",
@@ -455,7 +350,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T21:30:20Z",
-      "days_open": 0,
+      "days_open": 1,
       "summary": "Sector 5 Scout (Bradford) Location: Thorp Arch Training Ground, Wetherby (with scouting activity across designated geographical areas) Contract: Casual / Worker Hours of Work: Casual Hours Application Deadline: 07/12/2026 Apply here: Sector 5 Scout - Leeds United – Fill out form --------------------------------------------------------------------------------------------------------------------- What You’ll Be Doing W",
       "requirements": [
         "Scouting / Talent ID",
@@ -480,7 +375,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T21:30:20Z",
-      "days_open": 0,
+      "days_open": 1,
       "summary": "Volunteer Academy Scout Company Name: Lincoln City Location: Lincoln Vacancy Type: Volunteer Position: Academy Non-Coaching Salary Details: Not Specified Advertising End Date: 30 Jun 2027 At Lincoln City Football Club, we believe that people make the difference and accordingly, we don't just look for the usual job requirements. As well as being experts in their technical areas, all of our team members demonstrate and",
       "requirements": [
         "Scouting / Talent ID",
@@ -505,7 +400,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T21:30:20Z",
-      "days_open": 0,
+      "days_open": 1,
       "summary": "Recruitment Analyst (Academy) Company Name: Queens Park Rangers Location: London Vacancy Type: Permanent Position: Academy Non-Coaching Salary Details: Not Specified Advertising End Date: 09 Dec 2026 Job Purpose The successful candidate will provide analytical and operational support across the Academy Recruitment programme, contributing to player identification, assessment and the wider recruitment process. General",
       "requirements": [
         "Scouting / Talent ID",
@@ -530,7 +425,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T21:30:20Z",
-      "days_open": 0,
+      "days_open": 1,
       "summary": "Scouting RAFC zoekt Scout/Screener Ontdek hier meer Referee Academy zoekt jonge scheidsrechters Ontdek meer IT & Services coördinator RAFC zoekt IT & Services coördinator Ontdek hier meer Performance coach WU16 elite zoekt performance coach Ontdek hier meer Teamafgevaardigde RAFC teamafgevaardigde Ontdek hier meer Chauffeurs Chauffeurs gezocht voor RAFC Academy Ontdek hier meer",
       "requirements": [
         "Scouting / Talent ID",
@@ -555,7 +450,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 0,
+      "days_open": 1,
       "summary": "Cercle Brugge is a football club in full expansion. To continue translating this growth into strong results, we are constantly looking for talented individuals to help us achieve our goals. Why Work at Cercle? Cercle Brugge is a well-established name in professional football. You’ll have the opportunity to experience professional football up close and collaborate with passionate colleagues who share a common drive: d",
       "requirements": [
         "Scouting / Talent ID",
@@ -606,7 +501,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 0,
+      "days_open": 1,
       "summary": "Job Title: Data Analyst Intern Department: Technical Staff Reports to: Lead Data Scientist, Soccer Analytics Job Summary: As a Data Analyst Intern, you will assist the Lead Data Scientist, Soccer Analytics in various aspects of the role, including pre and post-game match reports, opposition analysis, and additional projects as needed. Your role will be instrumental in providing valuable insights and data-driven support to enhance team performance",
       "requirements": [
         "Data / Quantitative",
@@ -632,7 +527,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 0,
+      "days_open": 1,
       "summary": "Job Title: First Team Sports Science Intern Reports to: Director of Sports Science Department: Sports Performance Position Summary: This internship provides the opportunity to gain knowledge and experience working in a professional soccer organization. The sports science internship position will assist staff supporting FCC and FCC2 players. This position will be based out of the Mercy Health Training Center in Milford, Ohio. Flexible working days",
       "requirements": [
         "Data / Quantitative",
@@ -658,7 +553,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 0,
+      "days_open": 1,
       "summary": "Binnen onze Opleiding zijn we voor het seizoen 2026/2027 op zoek naar een videoanalist die in de weekenden (voornamelijk zaterdag) beschikbaar is om wedstrijden vast te leggen, te analyseren en trainers inhoudelijk te ondersteunen",
       "requirements": [
         "Dutch",
@@ -684,7 +579,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 0,
+      "days_open": 1,
       "summary": "Een sterke jeugdopleiding begint bij het herkennen en ontwikkelen van talent. Bij KV Mechelen willen we ook binnen het dames- en meisjesvoetbal blijven groeien en bouwen aan een kwalitatieve sportieve toekomst. Daarom zijn we op zoek naar een enthousiaste Scout Dames- en Meisjesvoetbal die talent in de regio en daarbuiten weet te herkennen en op te volgen. Heb jij een scherp oog voor voetbaltalent, een analytische kijk op het spel en een passie voor de ontwikkeling van jonge speelsters? Dan zijn we op zoek naar jou! Als Scout Dames- en Meisjesvoetbal ga je actief op zoek naar talentvolle speelsters om onze jeugdopleiding en damesafdeling sportief te versterken. Je werkt nauw samen met de hoofdscout, de sportief verantwoordelijke, de coördinatoren en de trainers. Samen zorg je ervoor dat potentiële nieuwe speelsters worden geïdentificeerd en beoordeeld in lijn met de sportieve visie en sp",
       "requirements": [
         "Scouting / Talent ID",
@@ -709,7 +604,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 0,
+      "days_open": 1,
       "summary": "Direct listing detected on Leeds United's official careers portal (custom_club_page).",
       "requirements": [
         "Scouting / Talent ID",
@@ -734,7 +629,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 0,
+      "days_open": 1,
       "summary": "Salary: Please state your expectations within your application Contract: Full Time, 42 hours a week Location: The Nigel Doughty Academy, Nottingham, NG2 7SR Working Arrangements: On site Closing Date For Applications: 27th November 2026 About the role: The successful candidate will lead, coordinate, and drive the delivery of performance analysis support across all Academy age groups at Nottingham Forest FC. They will be responsible for managing t",
       "requirements": [
         "Scouting / Talent ID",
@@ -759,7 +654,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 0,
+      "days_open": 1,
       "summary": "Under the direction of the Technical Staff Data Analyst, the Associate Data Analyst will support data analysis, data engineering, and reporting across the club’s first team, T2, and academy. The Associate Data Analyst will take ownership of recurring reports for the technical staff, respond to ad hoc requests, and support the club’s data infrastructure and processes, with a clear pathway to greater responsibility as the role develops. General Dut",
       "requirements": [
         "Data / Quantitative",
@@ -784,7 +679,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 0,
+      "days_open": 1,
       "summary": "Stage Data Engineer Stage Data Engineer More info",
       "requirements": [
         "Data / Quantitative",
@@ -810,7 +705,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 0,
+      "days_open": 1,
       "summary": "J e u g - d o p - l e i - d i n g Jeugdopleiding Assistent-keeperstrainer Assistent-scheidsrechter O19 Assistent-trainer (O12/O14/O15) Assistent-trainer (O17/O19/O21) Gastgezin Jeugdscout/relatiebeheerder omgeving Lemmer Krachttrainer (O17/O19) Livereporter Performance coach (O17/O19) Teammanager O14 Verzorger O17",
       "requirements": [
         "Dutch",
@@ -836,7 +731,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 0,
+      "days_open": 1,
       "summary": "Ben jij woonachtig in Noord-Nederland? Heb je daarnaast affiniteit met voetbal en ervaring met jeugdscouting? Dan zoeken we jou! Wat ga je doen? Als Vrijwillige Jeugdscout representeer je de club sc Heerenveen. Je hebt een cruciale rol in het in kaart brengen van kinderen met voetbalpotentie voor de Vooropleiding (VO) en Onderbouw (OB). Dit doe je in een uitdagende omgeving waarin de ontwikkeling van de individuele teamspeler centraal staat. Je werkt nauw samen met de Coördinator Regionale Jeugdscouting en zal je uiteraard contact hebben met collega scouts. Binnen de gemaakte afspraken ben je in staat zelfstandig te werken. Je hebt kennis en ervaring op het gebied van talentherkenning. Je beschikt over een netwerk in de regio. Passie voor voetbal en werken met mensen is een pre. In deze functie ga je gestructureerd te werk, ben je pro-actie en neem je de leiding. Je bent verantwoordelijk",
       "requirements": [
         "Dutch",
@@ -862,7 +757,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 0,
+      "days_open": 1,
       "summary": "19th October 2026",
       "requirements": [
         "Scouting / Talent ID",
@@ -887,7 +782,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 0,
+      "days_open": 1,
       "summary": "Direct listing detected on Wrexham's official careers portal (talos_ats).",
       "requirements": [
         "Scouting / Talent ID",
@@ -912,7 +807,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 0,
+      "days_open": 1,
       "summary": "Direct listing detected on Wrexham's official careers portal (talos_ats).",
       "requirements": [
         "Scouting / Talent ID",
@@ -937,7 +832,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 0,
+      "days_open": 1,
       "summary": "Direct listing detected on Wrexham's official careers portal (talos_ats).",
       "requirements": [
         "Scouting / Talent ID",

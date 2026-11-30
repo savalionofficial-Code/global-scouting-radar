@@ -66,7 +66,7 @@
       "career_url": "https://careers.arsenal.com/",
       "feed_endpoint": "https://careers.arsenal.com/jobs.rss",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified Teamtailor portal; covers Men's, Women's (WSL), and Hale End Academy."
@@ -84,10 +84,11 @@
       "career_url": "https://avfc.wd502.myworkdayjobs.com/avfc_careers",
       "feed_endpoint": "https://avfc.wd502.myworkdayjobs.com/wday/cxs/avfc/avfc_careers/jobs",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
-      "last_http_status": 200,
-      "consecutive_failures": 0,
-      "notes": "Verified Workday wd502 tenant covering Villa Park and Bodymoor Heath."
+      "last_checked_utc": "2026-11-30T00:47:23Z",
+      "last_http_status": 429,
+      "consecutive_failures": 1,
+      "notes": "Verified Workday wd502 tenant covering Villa Park and Bodymoor Heath.",
+      "last_error": "HTTP 429"
     },
     {
       "club_id": "afc_bournemouth",
@@ -102,7 +103,7 @@
       "career_url": "https://careers.afcb.co.uk/",
       "feed_endpoint": "https://careers.afcb.co.uk/postings.json",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified Pinpoint portal (/postings/{uuid} structure)."
@@ -120,7 +121,7 @@
       "career_url": "https://www.brentfordfc.com/en/careers",
       "feed_endpoint": "https://www.brentfordfc.com/en/careers",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Official club careers hub verified; inspect 'Search all jobs' target URL for underlying ATS."
@@ -138,7 +139,7 @@
       "career_url": "https://www.cloudonlinerecruitment.co.uk/bhafc/Home.aspx",
       "feed_endpoint": "https://www.cloudonlinerecruitment.co.uk/bhafc/Home.aspx",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified Cloud Online Recruitment portal."
@@ -156,7 +157,7 @@
       "career_url": "https://my.corehr.com/pls/coreportal_cfcp/erq_search_package.search_form?p_company=1001&p_internal_external=E",
       "feed_endpoint": "https://my.corehr.com/pls/coreportal_cfcp/erq_search_package.search_form?p_company=1001&p_internal_external=E",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified CoreHR / Access portal."
@@ -174,7 +175,7 @@
       "career_url": "https://coventrycityfootballclub.teamtailor.com/jobs",
       "feed_endpoint": "https://coventrycityfootballclub.teamtailor.com/jobs.rss",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified Teamtailor board with Recruitment and First Team department filters."
@@ -192,7 +193,7 @@
       "career_url": "https://careers.cpfc.co.uk/",
       "feed_endpoint": "https://careers.cpfc.co.uk/jobs.rss",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified Teamtailor board with dedicated Scouting department filter."
@@ -210,7 +211,7 @@
       "career_url": "https://careers.evertonfc.com/vacancies",
       "feed_endpoint": "https://careers.evertonfc.com/vacancies",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified Talos ATS custom domain."
@@ -228,7 +229,7 @@
       "career_url": "https://fulhamfc.careers.hibob.com/",
       "feed_endpoint": "https://fulhamfc.careers.hibob.com/",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified HiBob careers portal."
@@ -247,7 +248,7 @@
       "feed_endpoint": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx",
       "company_filter": "Hull City",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Confirmed posting active vacancies on EFL iRecruit in Nov 2026 following promotion."
@@ -265,7 +266,7 @@
       "career_url": "https://www.itfc.co.uk/club/careers",
       "feed_endpoint": "https://www.itfc.co.uk/club/careers",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Official club careers hub covering Club, Academy, and Foundation vacancies."
@@ -283,7 +284,7 @@
       "career_url": "https://www.leedsunited.com/en/club/careers",
       "feed_endpoint": "https://www.leedsunited.com/en/club/careers",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified official club careers page (recruitment inbox: careers@leedsunited.com)."
@@ -301,7 +302,7 @@
       "career_url": "https://careers.liverpoolfc.com/members/index.php",
       "feed_endpoint": "https://careers.liverpoolfc.com/members/index.php",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified Tribepad Talent Acquisition hub."
@@ -319,7 +320,7 @@
       "career_url": "https://www.cityfootballgroup.com/careers",
       "feed_endpoint": "https://www.cityfootballgroup.com/careers",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "City Football Group global careers hub (covers Man City plus multi-club network)."
@@ -337,7 +338,7 @@
       "career_url": "https://careers.manutd.com/",
       "feed_endpoint": "https://careers.manutd.com/",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Dedicated club careers portal with Football and Data sections."
@@ -355,7 +356,7 @@
       "career_url": "https://careers.newcastleunited.com/",
       "feed_endpoint": "https://careers.newcastleunited.com/",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Dedicated club careers portal covering Men's, NUW Women's, Academy, and Data & Insights."
@@ -373,7 +374,7 @@
       "career_url": "https://careers.nottinghamforest.co.uk/",
       "feed_endpoint": "https://careers.nottinghamforest.co.uk/jobs.rss",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified Teamtailor board; regularly posts Academy and Performance Analysis roles."
@@ -391,7 +392,7 @@
       "career_url": "https://sunderlandafc.talosats-careers.com/vacancies",
       "feed_endpoint": "https://sunderlandafc.talosats-careers.com/vacancies",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified Talos ATS hosted subdomain."
@@ -409,7 +410,7 @@
       "career_url": "https://www.tottenhamhotspur.com/the-club/careers",
       "feed_endpoint": "https://www.tottenhamhotspur.com/the-club/careers",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Official club careers hub verified."
@@ -427,7 +428,7 @@
       "career_url": "https://www.bcfc.com/pages/en/vacancies",
       "feed_endpoint": "https://www.bcfc.com/pages/en/vacancies",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified direct club vacancies page with explicit Scouting section."
@@ -446,7 +447,7 @@
       "feed_endpoint": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx",
       "company_filter": "Blackburn Rovers",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified active EFL iRecruit user (Data Science & Performance Analysis roles live Nov/Dec 2026)."
@@ -464,7 +465,7 @@
       "career_url": "https://www.bwfc.co.uk/vacancies",
       "feed_endpoint": "https://www.bwfc.co.uk/vacancies",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified direct club vacancies page linking to PDF job descriptions."
@@ -483,7 +484,7 @@
       "feed_endpoint": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx",
       "company_filter": "Bristol City",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Dual-mapped: Bristol Sport hub plus confirmed football recruitment roles on EFL iRecruit."
@@ -501,7 +502,7 @@
       "career_url": "https://careers.burnleyfootballclub.com/",
       "feed_endpoint": "https://careers.burnleyfootballclub.com/",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified dedicated club careers portal with direct Apply links and live performance analyst roles."
@@ -519,7 +520,7 @@
       "career_url": "https://www.cardiffcityfc.co.uk/club/club-vacancies",
       "feed_endpoint": "https://www.cardiffcityfc.co.uk/club/club-vacancies",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified direct club vacancies page publishing PDF specs and DOCX application forms."
@@ -537,7 +538,7 @@
       "career_url": "https://www.cafc.co.uk/vacancies",
       "feed_endpoint": "https://www.cafc.co.uk/vacancies",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified official club vacancies hub segmented into Permanent, Casual, and Internships."
@@ -555,7 +556,7 @@
       "career_url": "https://www.dcfc.co.uk/page/jobsandcareers",
       "feed_endpoint": "https://www.dcfc.co.uk/page/jobsandcareers",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified official jobs and careers page."
@@ -574,7 +575,7 @@
       "feed_endpoint": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx",
       "company_filter": "Lincoln City",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified active EFL iRecruit user."
@@ -593,7 +594,7 @@
       "feed_endpoint": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx",
       "company_filter": "Middlesbrough",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified active EFL iRecruit user."
@@ -612,7 +613,7 @@
       "feed_endpoint": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx",
       "company_filter": "Millwall",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified EFL iRecruit applications for academy/football roles."
@@ -630,7 +631,7 @@
       "career_url": "https://careers.canaries.co.uk/",
       "feed_endpoint": "https://careers.canaries.co.uk/",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified dedicated club careers portal; regularly posts Analysis BSc placement and scouting roles."
@@ -649,7 +650,7 @@
       "feed_endpoint": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx",
       "company_filter": "Portsmouth",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified active EFL iRecruit user for football staff."
@@ -668,7 +669,7 @@
       "feed_endpoint": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx",
       "company_filter": "Preston North End",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified active EFL iRecruit user."
@@ -687,7 +688,7 @@
       "feed_endpoint": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx",
       "company_filter": "Queens Park Rangers",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified active EFL iRecruit user for club roles."
@@ -706,7 +707,7 @@
       "feed_endpoint": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx",
       "company_filter": "Sheffield United",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified active EFL iRecruit user."
@@ -724,9 +725,9 @@
       "career_url": "https://saintsfc.wd3.myworkdayjobs.com/SFC001",
       "feed_endpoint": "https://saintsfc.wd3.myworkdayjobs.com/wday/cxs/saintsfc/SFC001/jobs",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 429,
-      "consecutive_failures": 5,
+      "consecutive_failures": 6,
       "notes": "Verified Workday wd3 tenant (hub: southamptonfc.com/en/careers).",
       "last_error": "HTTP 429"
     },
@@ -761,7 +762,7 @@
       "career_url": "https://www.swanseacity.com/vacancies",
       "feed_endpoint": "https://www.swanseacity.com/vacancies",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified direct club vacancies page with explicit Work Placements / Internships / Volunteer section."
@@ -799,7 +800,7 @@
       "feed_endpoint": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx",
       "company_filter": "West Bromwich Albion",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Dual-mapped: official wba.co.uk/club/vacancies plus confirmed active postings on EFL iRecruit."
@@ -817,7 +818,7 @@
       "career_url": "https://www.whufc.com/en/the-club/careers",
       "feed_endpoint": "https://www.whufc.com/en/the-club/careers",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified official club careers listing page with active Apply Now links."
@@ -835,7 +836,7 @@
       "career_url": "https://www.wolves.co.uk/club/vacancies/",
       "feed_endpoint": "https://www.wolves.co.uk/club/vacancies/",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified direct club vacancies page with live Regional Academy Scout postings."
@@ -853,7 +854,7 @@
       "career_url": "https://careers.wrexhamafc.co.uk/vacancies",
       "feed_endpoint": "https://careers.wrexhamafc.co.uk/vacancies",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified Talos ATS custom domain; actively recruiting UK and European remote scouts."
@@ -871,7 +872,7 @@
       "career_url": "https://jobs.fcaugsburg.de/de",
       "feed_endpoint": "https://jobs.fcaugsburg.de/de",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified dedicated jobs subdomain matching HRworks /de layout."
@@ -889,7 +890,7 @@
       "career_url": "https://www.fc-union-berlin.de/de/jobs/vollzeit-Q8DA",
       "feed_endpoint": "https://www.fc-union-berlin.de/de/jobs/vollzeit-Q8DA",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified official full-time listings page."
@@ -907,7 +908,7 @@
       "career_url": "https://karriere.werder.de/",
       "feed_endpoint": "https://karriere.werder.de/",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified dedicated career portal; live Match Analysis academy internship in Nov 2026."
@@ -925,7 +926,7 @@
       "career_url": "https://karriere.bvb.de/",
       "feed_endpoint": "https://leben-bvb.career.softgarden.de/",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified Softgarden ATS behind karriere.bvb.de."
@@ -944,7 +945,7 @@
       "feed_endpoint": "https://jobarena.sv07elversberg.de/",
       "company_filter": "Sportvereinigung 07 Elversberg e.V.",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Club Jobarena mixes partner jobs with club roles; filter by Sportvereinigung 07 Elversberg e.V."
@@ -962,7 +963,7 @@
       "career_url": "https://klub.eintracht.de/jobs/ag/",
       "feed_endpoint": "https://klub.eintracht.de/jobs/ag/",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified Fußball AG jobs board; live Data Analyst & BI working-student roles in Nov 2026."
@@ -980,7 +981,7 @@
       "career_url": "https://jobs.scfreiburg.com/de",
       "feed_endpoint": "https://jobs.scfreiburg.com/de",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified club jobs portal (distinct from sponsor jobboerse)."
@@ -998,7 +999,7 @@
       "career_url": "https://www.hsv.de/karriere",
       "feed_endpoint": "https://www.hsv.de/karriere",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified club careers hub (AG + e.V.)."
@@ -1016,11 +1017,10 @@
       "career_url": "https://www.tsg-hoffenheim.de/tsg/karriere/stellenangebote",
       "feed_endpoint": "https://www.tsg-hoffenheim.de/tsg/karriere/stellenangebote",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
-      "last_http_status": 403,
-      "consecutive_failures": 1,
-      "notes": "Verified club vacancies page covering Zuzenhausen/Hoffenheim; live AI Engineer & Academy internships.",
-      "last_error": "HTTP 403"
+      "last_checked_utc": "2026-11-30T00:47:23Z",
+      "last_http_status": 200,
+      "consecutive_failures": 0,
+      "notes": "Verified club vacancies page covering Zuzenhausen/Hoffenheim; live AI Engineer & Academy internships."
     },
     {
       "club_id": "fc_koln",
@@ -1035,7 +1035,7 @@
       "career_url": "https://fc.de/jobs",
       "feed_endpoint": "https://fc.de/jobs",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified official jobs board segmented by Permanent, Internships/Working Students, and Minijobs."
@@ -1054,7 +1054,7 @@
       "feed_endpoint": "https://jobs.redbull.com/de",
       "company_filter": "RB Leipzig",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified Red Bull global careers portal; filter by Leipzig / RB Leipzig."
@@ -1072,7 +1072,7 @@
       "career_url": "https://www.bayer04.de/de-de/page/stellenangebote",
       "feed_endpoint": "https://www.bayer04.de/de-de/page/stellenangebote",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified official vacancies page."
@@ -1090,7 +1090,7 @@
       "career_url": "https://www.mainz05.de/jobs",
       "feed_endpoint": "https://www.mainz05.de/jobs",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified official Mainz 05 careers hub."
@@ -1108,7 +1108,7 @@
       "career_url": "https://job.borussia.de/de",
       "feed_endpoint": "https://job.borussia.de/de",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified HRworks GmbH ATS (hub: borussia.de/jobs)."
@@ -1126,9 +1126,9 @@
       "career_url": "https://careers.fcbayern.com/go/Alle-Jobangebote-anzeigen/8774701/",
       "feed_endpoint": "https://careers.fcbayern.com/go/Alle-Jobangebote-anzeigen/8774701/",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": null,
-      "consecutive_failures": 5,
+      "consecutive_failures": 6,
       "notes": "Verified SAP SuccessFactors RMK static HTML job table (replaces fcbayern.com/de/karriere redirect).",
       "last_error": "HTTPSConnectionPool(host='careers.fcbayern.com', port=443): Read timed out. (read timeout=20)"
     },
@@ -1145,7 +1145,7 @@
       "career_url": "https://www.scp07.de/SCP07/Die-KGaA/Jobs/",
       "feed_endpoint": "https://www.scp07.de/SCP07/Die-KGaA/Jobs/",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified official KGaA jobs page; lists staff roles and 6-month Academy Pflichtpraktika."
@@ -1163,7 +1163,7 @@
       "career_url": "https://schalke04.de/verein/karriere/jobangebote/",
       "feed_endpoint": "https://schalke04.de/verein/karriere/jobangebote/",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified official vacancies hub."
@@ -1181,7 +1181,7 @@
       "career_url": "https://www.vfb.de/de/1893/aktuell/jobs/jobs/",
       "feed_endpoint": "https://www.vfb.de/de/1893/aktuell/jobs/jobs/",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified official vacancies page."
@@ -1199,7 +1199,7 @@
       "career_url": "https://adodenhaag.nl/nl/club/vacature",
       "feed_endpoint": "https://adodenhaag.nl/nl/club/vacature",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified direct club vacancies page covering first team and Jeugdopleiding."
@@ -1217,7 +1217,7 @@
       "career_url": "https://werkenbij.ajax.nl/vacatures",
       "feed_endpoint": "https://werkenbij.ajax.nl/vacatures",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified dedicated Ajax careers portal segmented into Permanent, On-call, and Internships (Stages)."
@@ -1235,7 +1235,7 @@
       "career_url": "https://www.werkenbijaz.nl/vacatures",
       "feed_endpoint": "https://www.werkenbijaz.nl/vacatures",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified dedicated AZ careers portal covering Permanent, Volunteer, and Stage tracks."
@@ -1253,7 +1253,7 @@
       "career_url": "https://www.cambuur.nl/de-club/organisatie/werken-bij/",
       "feed_endpoint": "https://www.cambuur.nl/de-club/organisatie/werken-bij/",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified official careers page; live Jeugdscout and youth performance roles."
@@ -1271,7 +1271,7 @@
       "career_url": "https://excelsiorrotterdam.nl/club/vacatures/",
       "feed_endpoint": "https://excelsiorrotterdam.nl/club/vacatures/",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified club vacancies archive."
@@ -1289,7 +1289,7 @@
       "career_url": "https://www.feyenoord.com/nl/vacatures",
       "feed_endpoint": "https://www.feyenoord.com/nl/vacatures",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified official vacancies listing with salary bands and academy/club staff openings."
@@ -1307,7 +1307,7 @@
       "career_url": "https://fortunasittard.nl/info/vacatures",
       "feed_endpoint": "https://fortunasittard.nl/info/vacatures",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified official vacancies page segmented into Medewerker, Stagiair, and Vrijwilliger."
@@ -1343,7 +1343,7 @@
       "career_url": "https://www.fcgroningen.nl/club-info/organisatie/vacatures/",
       "feed_endpoint": "https://www.fcgroningen.nl/club-info/organisatie/vacatures/",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified direct club vacancies page; live volunteer First-Team & Academy Video Analyst roles."
@@ -1361,7 +1361,7 @@
       "career_url": "https://www.sc-heerenveen.nl/club/vacatures",
       "feed_endpoint": "https://www.sc-heerenveen.nl/club/vacatures",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified official vacancies page covering club staff, Academy, Women, and volunteers."
@@ -1379,7 +1379,7 @@
       "career_url": "https://www.nec-nijmegen.nl/club/werken-bij-1.htm",
       "feed_endpoint": "https://www.nec-nijmegen.nl/club/werken-bij-1.htm",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified official 'Werken bij' hub linking to active staff and internship vacancies."
@@ -1397,7 +1397,7 @@
       "career_url": "https://peczwolle.nl/vrijwilligers",
       "feed_endpoint": "https://peczwolle.nl/vrijwilligers",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified volunteer and academy recruitment page."
@@ -1415,7 +1415,7 @@
       "career_url": "https://werkenbij.psv.nl/",
       "feed_endpoint": "https://werkenbij.psv.nl/",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified dedicated PSV careers portal covering Club, Academy, Women, and Internships."
@@ -1433,7 +1433,7 @@
       "career_url": "https://www.sparta-rotterdam.nl/clubliefde/vacature-overzicht/",
       "feed_endpoint": "https://www.sparta-rotterdam.nl/clubliefde/vacature-overzicht/",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified official vacancies overview covering staff, internships, volunteers, and Jeugdopleiding."
@@ -1451,7 +1451,7 @@
       "career_url": "https://sctelstar.nl/solliciteren",
       "feed_endpoint": "https://sctelstar.nl/solliciteren",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified direct club application/vacancies page."
@@ -1469,7 +1469,7 @@
       "career_url": "https://werkenbij.fctwente.nl/portal-over-het-bedrijf/vacatures",
       "feed_endpoint": "https://werkenbij.fctwente.nl/portal-over-het-bedrijf/vacatures",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified dedicated careers portal."
@@ -1487,7 +1487,7 @@
       "career_url": "https://www.fcutrecht.nl/vacatures/",
       "feed_endpoint": "https://www.fcutrecht.nl/vacatures/",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified direct club vacancies page."
@@ -1505,7 +1505,7 @@
       "career_url": "https://www.willem-ii.nl/vacatures",
       "feed_endpoint": "https://www.willem-ii.nl/vacatures",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified official vacancies hub segmented into Jeugdopleiding, Stages, and Vrijwilligers."
@@ -1523,7 +1523,7 @@
       "career_url": "https://www.rsca.be/en/club/jobs",
       "feed_endpoint": "https://www.rsca.be/en/club/jobs",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified official jobs and internships page (EN/NL/FR); live Stage Data Engineer."
@@ -1541,7 +1541,7 @@
       "career_url": "https://www.royalantwerpfc.be/club/vacatures",
       "feed_endpoint": "https://www.royalantwerpfc.be/club/vacatures",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified direct club vacancies page with live Scouting category (Scout/Screener)."
@@ -1559,7 +1559,7 @@
       "career_url": "https://www.skbeveren.be/club/vacatures",
       "feed_endpoint": "https://www.skbeveren.be/club/vacatures",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified direct club vacancies page tagging Voltijds and Vrijwilliger roles."
@@ -1577,7 +1577,7 @@
       "career_url": "https://cerclebrugge.be/en/contact/vacancies/9eaad319-8101-4172-af8f-a179fa698917",
       "feed_endpoint": "https://cerclebrugge.be/en/contact/vacancies/9eaad319-8101-4172-af8f-a179fa698917",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified bilingual vacancies page listing Intern Performance Analyst and Youth Talent Scouts."
@@ -1595,7 +1595,7 @@
       "career_url": "https://www.sporting-charleroi.be/tag/jobs/",
       "feed_endpoint": "https://www.sporting-charleroi.be/tag/jobs/feed/",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified WordPress #Jobs tag archive."
@@ -1613,7 +1613,7 @@
       "career_url": "https://jobs.clubbrugge.be/nl",
       "feed_endpoint": "https://jobs.clubbrugge.be/nl",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified dedicated jobs subdomain with location and type filters (Permanent, Interns 2026-27, Freelance, Volunteers)."
@@ -1631,7 +1631,7 @@
       "career_url": "https://www.krcgenk.be/nl/werken-bij-krc",
       "feed_endpoint": "https://www.krcgenk.be/nl/werken-bij-krc",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified official 'Werken bij KRC' hub linking to Vacante jobs and Stage bij KRC Genk."
@@ -1649,7 +1649,7 @@
       "career_url": "https://www.kaagent.be/nl/onze-club/jobs",
       "feed_endpoint": "https://www.kaagent.be/nl/onze-club/jobs",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified official jobs page covering KAA Gent and Buffalo Talent Center."
@@ -1667,7 +1667,7 @@
       "career_url": "https://www.kvk.be/club/vacatures/",
       "feed_endpoint": "https://www.kvk.be/club/vacatures/",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified direct club vacancies page."
@@ -1685,7 +1685,7 @@
       "career_url": "https://www.raal.be/category/recrutement/",
       "feed_endpoint": "https://www.raal.be/category/recrutement/feed/",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified WordPress recruitment category archive."
@@ -1703,7 +1703,7 @@
       "career_url": "https://www.lommelsk.be/nl/jobs.php",
       "feed_endpoint": "https://www.lommelsk.be/nl/jobs.php",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified direct club jobs page; senior football/data roles also cross-post on CFG portal."
@@ -1721,7 +1721,7 @@
       "career_url": "https://kvmechelen.be/vacatures/",
       "feed_endpoint": "https://kvmechelen.be/vacatures/vac_academie/",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified club vacancies hub plus dedicated academy subpage with Scouting and Internship roles."
@@ -1739,7 +1739,7 @@
       "career_url": "https://ohleuven.com/inside-ohleuven/werken-bij-ohleuven/vacatures/",
       "feed_endpoint": "https://ohleuven.com/inside-ohleuven/werken-bij-ohleuven/vacatures/",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified official vacancies page covering Academy, Internships, and Volunteers."
@@ -1775,7 +1775,7 @@
       "career_url": "https://standard.be/fr/jobs",
       "feed_endpoint": "https://standard.be/fr/jobs",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified official jobs page (FR/NL)."
@@ -1793,7 +1793,7 @@
       "career_url": "https://rusg.brussels/en/jobs",
       "feed_endpoint": "https://rusg.brussels/en/jobs",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified official jobs page covering Union first team and Academy."
@@ -1811,7 +1811,7 @@
       "career_url": "https://kvcwesterlo.be/kvc-westerlo-enallemaalsamen/vacature/",
       "feed_endpoint": "https://kvcwesterlo.be/kvc-westerlo-enallemaalsamen/vacature/",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified official club vacancies page."
@@ -1829,7 +1829,7 @@
       "career_url": "https://www.essevee.be/nl/vacatures",
       "feed_endpoint": "https://www.essevee.be/nl/vacatures",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified official club vacancies index."
@@ -1848,7 +1848,7 @@
       "feed_endpoint": "https://www.teamworkonline.com/soccer-jobs/atlanta-united-careers/atlanta-united-fc",
       "company_filter": "Atlanta United FC",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified dedicated TeamWork Online board."
@@ -1867,7 +1867,7 @@
       "feed_endpoint": "https://www.teamworkonline.com/soccer-jobs/austin-fc/austin-fc-jobs",
       "company_filter": "Austin FC",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified dedicated TeamWork Online board."
@@ -1885,7 +1885,7 @@
       "career_url": "https://en.cfmontreal.com/club/careers",
       "feed_endpoint": "https://www.cfmontreal.com/club/carrieres",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified direct bilingual pages; French page lists Sporting Analytics & Director of Scouting roles."
@@ -1904,7 +1904,7 @@
       "feed_endpoint": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
       "company_filter": "Charlotte FC",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Routed via official MLS /soccer-jobs/ directory (avoids Cloudflare 403 on /multiple-properties/)."
@@ -1923,7 +1923,7 @@
       "feed_endpoint": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
       "company_filter": "Chicago Fire",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Confirmed active postings on official MLS TeamWork Online directory."
@@ -1942,7 +1942,7 @@
       "feed_endpoint": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
       "company_filter": "Colorado Rapids",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Routed via official MLS /soccer-jobs/ directory (avoids Cloudflare 403 on /multiple-properties/)."
@@ -1961,7 +1961,7 @@
       "feed_endpoint": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
       "company_filter": "Columbus Crew",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Confirmed active postings on official MLS TeamWork Online directory."
@@ -1980,7 +1980,7 @@
       "feed_endpoint": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
       "company_filter": "D.C. United",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Confirmed active Spring 2027 internships and club roles on MLS TeamWork Online."
@@ -1999,7 +1999,7 @@
       "feed_endpoint": "https://www.teamworkonline.com/soccer-jobs/fc-cincinnati/fc-cincinnati",
       "company_filter": "FC Cincinnati",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified dedicated TeamWork Online board."
@@ -2018,7 +2018,7 @@
       "feed_endpoint": "https://www.teamworkonline.com/soccer-jobs/fc-dallas-jobs/fc-dallas",
       "company_filter": "FC Dallas",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified dedicated TeamWork Online board (live 2027 Academy Video Analyst Intern)."
@@ -2037,7 +2037,7 @@
       "feed_endpoint": "https://www.teamworkonline.com/soccer-jobs/houston-dynamo-jobs/houston-dynamo-",
       "company_filter": "Houston Dynamo FC",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified dedicated TeamWork Online board (trailing hyphen intentional)."
@@ -2055,7 +2055,7 @@
       "career_url": "https://recruiting.paylocity.com/recruiting/jobs/All/4ec3259e-b119-41ed-9958-51fba03e38ab/Inter-Miami-CF-LLC",
       "feed_endpoint": "https://recruiting.paylocity.com/recruiting/jobs/All/4ec3259e-b119-41ed-9958-51fba03e38ab/Inter-Miami-CF-LLC",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified Paylocity public job board (BI Analytics & Sprint Season Interns live)."
@@ -2074,7 +2074,7 @@
       "feed_endpoint": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
       "company_filter": "LA Galaxy",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Routed via official MLS /soccer-jobs/ directory (avoids Cloudflare 403 on /multiple-properties/)."
@@ -2093,7 +2093,7 @@
       "feed_endpoint": "https://www.teamworkonline.com/soccer-jobs/los-angeles-football-club/los-angeles-football-club",
       "company_filter": "Los Angeles Football Club",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified dedicated TeamWork Online board with Player Operations category."
@@ -2112,7 +2112,7 @@
       "feed_endpoint": "https://www.teamworkonline.com/soccer-jobs/mnufc-jobs/minnesota-united",
       "company_filter": "Minnesota United",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified dedicated TeamWork Online board."
@@ -2131,7 +2131,7 @@
       "feed_endpoint": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
       "company_filter": "Nashville Soccer Club",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Confirmed active postings on official MLS TeamWork Online directory."
@@ -2150,7 +2150,7 @@
       "feed_endpoint": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
       "company_filter": "New England Revolution",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Confirmed active postings on official MLS TeamWork Online directory."
@@ -2169,7 +2169,7 @@
       "feed_endpoint": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
       "company_filter": "NYCFC",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Confirmed on MLS TeamWork Online directory; also cross-listed on CFG global portal."
@@ -2188,7 +2188,7 @@
       "feed_endpoint": "https://www.teamworkonline.com/soccer-jobs/new-york-redbulls/new-york-red-bulls",
       "company_filter": "Red Bull New York",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified dedicated TeamWork Online board covering First Team, Red Bulls II, and Academy."
@@ -2207,7 +2207,7 @@
       "feed_endpoint": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
       "company_filter": "Orlando City SC & Orlando Pride",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Confirmed on MLS TeamWork Online (also covers Orlando Pride NWSL)."
@@ -2226,7 +2226,7 @@
       "feed_endpoint": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
       "company_filter": "Philadelphia Union",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Confirmed on official MLS TeamWork Online directory."
@@ -2245,7 +2245,7 @@
       "feed_endpoint": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
       "company_filter": "Portland Timbers",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Confirmed active on MLS TeamWork Online with Associate Data Analyst (Soccer)."
@@ -2264,7 +2264,7 @@
       "feed_endpoint": "https://www.teamworkonline.com/soccer-jobs/real-salt-lake/real-salt-lake",
       "company_filter": "Real Salt Lake",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified dedicated /soccer-jobs/real-salt-lake/real-salt-lake board (avoids /multiple-properties/ 403)."
@@ -2283,7 +2283,7 @@
       "feed_endpoint": "https://www.teamworkonline.com/soccer-jobs/san-diego-fc-careers/san-diego-fc",
       "company_filter": "San Diego FC",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified dedicated TeamWork Online board (Right to Dream partnership)."
@@ -2302,7 +2302,7 @@
       "feed_endpoint": "https://www.teamworkonline.com/soccer-jobs/mls/san-jose-earthquakes",
       "company_filter": "San Jose Earthquakes",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified dedicated TeamWork Online board."
@@ -2321,7 +2321,7 @@
       "feed_endpoint": "https://www.teamworkonline.com/soccer-jobs/seattle-sounders/sounders-reign-fc",
       "company_filter": "Seattle Sounders",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified joint TeamWork Online board covering Seattle Sounders FC (MLS) and Seattle Reign FC (NWSL)."
@@ -2340,7 +2340,7 @@
       "feed_endpoint": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
       "company_filter": "Sporting Kansas City",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Confirmed active First Team & Academy roles on MLS TeamWork Online."
@@ -2359,7 +2359,7 @@
       "feed_endpoint": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
       "company_filter": "St. Louis City SC",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Confirmed active postings on official MLS TeamWork Online directory."
@@ -2378,11 +2378,10 @@
       "feed_endpoint": "https://mlse.wd3.myworkdayjobs.com/wday/cxs/mlse/MLSE/jobs",
       "company_filter": "Toronto FC",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
-      "last_http_status": 429,
-      "consecutive_failures": 5,
-      "notes": "Verified MLSE Workday wd3 tenant; filter strictly by 'Toronto FC' / 'TFC'.",
-      "last_error": "HTTP 429"
+      "last_checked_utc": "2026-11-30T00:47:23Z",
+      "last_http_status": 200,
+      "consecutive_failures": 0,
+      "notes": "Verified MLSE Workday wd3 tenant; filter strictly by 'Toronto FC' / 'TFC'."
     },
     {
       "club_id": "vancouver_whitecaps",
@@ -2397,7 +2396,7 @@
       "career_url": "https://www.whitecapsfc.com/club/careers",
       "feed_endpoint": "https://www.whitecapsfc.com/club/careers",
       "monitor_status": "active",
-      "last_checked_utc": "2026-11-29T12:47:32Z",
+      "last_checked_utc": "2026-11-30T00:47:23Z",
       "last_http_status": 200,
       "consecutive_failures": 0,
       "notes": "Verified official club careers page covering First Team, WFC2, and MLS Academy."
