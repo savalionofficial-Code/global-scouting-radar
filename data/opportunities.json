@@ -1,8 +1,8 @@
 {
   "schema_version": "1.2",
-  "generated_utc": "2026-12-01T01:10:29Z",
-  "batch_id": "20261201T011029Z",
-  "direct_club_roles": 34,
+  "generated_utc": "2026-12-01T13:52:05Z",
+  "batch_id": "20261201T135205Z",
+  "direct_club_roles": 33,
   "curated_pathways": 13,
   "opportunities": [
     {
@@ -509,32 +509,6 @@
         "Belgian Pro League"
       ],
       "url": "https://cerclebrugge.be/en/news/articles/stageperformanceanalyst",
-      "internType": "paid"
-    },
-    {
-      "id": "dir-fc_cincinnati-e5191755b9",
-      "role_fingerprint": "e5191755b90c415b7286d346",
-      "source_type": "direct_club_scrape",
-      "title": "Data Analyst Intern",
-      "org": "FC Cincinnati",
-      "location": "Cincinnati",
-      "continent": "North America",
-      "competition": "Major League Soccer",
-      "lat": 39.1114,
-      "lon": -84.5222,
-      "roleTrack": "intern",
-      "workMode": "On-Site",
-      "discipline": "Data / Quantitative",
-      "status": "Open Now",
-      "deadline": null,
-      "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 1,
-      "summary": "Job Title: Data Analyst Intern Department: Technical Staff Reports to: Lead Data Scientist, Soccer Analytics Job Summary: As a Data Analyst Intern, you will assist the Lead Data Scientist, Soccer Analytics in various aspects of the role, including pre and post-game match reports, opposition analysis, and additional projects as needed. Your role will be instrumental in providing valuable insights and data-driven support to enhance team performance",
-      "requirements": [
-        "Data / Quantitative",
-        "Major League Soccer"
-      ],
-      "url": "https://www.teamworkonline.com/soccer-jobs/fc-cincinnati/fc-cincinnati/data-analyst-intern-2197529",
       "internType": "paid"
     },
     {

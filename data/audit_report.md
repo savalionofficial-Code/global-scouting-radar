@@ -1,19 +1,19 @@
 # Direct Club Feed Confidence Audit (Single-Pass v2.1)
-**Generated:** `2026-12-01T01:10:29Z` | **Clubs Audited:** `128` | **Verified Working:** `119/128 (93.0%)` (`119/124 = 96.0%` of mapped clubs) | **Roles Found:** `32` | **Playwright Recovered:** `12`
+**Generated:** `2026-12-01T13:52:05Z` | **Clubs Audited:** `128` | **Verified Working:** `118/128 (92.2%)` (`118/124 = 95.2%` of mapped clubs) | **Roles Found:** `32` | **Playwright Recovered:** `11`
 
 ## 1. Confidence Tier Breakdown
 | Confidence Tier | Clubs | Share | Meaning |
 | :--- | :---: | :---: | :--- |
 | `PASS_ROLES_FOUND` | 22 | 17.2% | HTTP/Browser 2xx + live scouting/analysis roles extracted |
-| `PASS_BOARD_VERIFIED` | 97 | 75.8% | Verified healthy board with 0 scouting roles today (includes 6 verified shared-board 0-posting clubs) |
-| `WARN_SILENT_EMPTY_OR_JS` | 1 | 0.8% | HTTP 2xx, but 0 valid listings parsed (JS SPA or empty custom board) |
+| `PASS_BOARD_VERIFIED` | 96 | 75.0% | Verified healthy board with 0 scouting roles today (includes 7 verified shared-board 0-posting clubs) |
+| `WARN_SILENT_EMPTY_OR_JS` | 2 | 1.6% | HTTP 2xx, but 0 valid listings parsed (JS SPA or empty custom board) |
 | `FAIL_BLOCKED_OR_HTTP` | 4 | 3.1% | HTTP 202/4xx/5xx, WAF/Cloudflare challenge, or timeout |
 | `SKIP_UNVERIFIED_GAP` | 4 | 3.1% | Marked `needs_verification` in `clubs_registry.json` |
 
 ## 2. League Reliability Scorecard
 | League | Clubs | Pass (Roles) | Pass (Verified 0) | Warn (Silent/JS) | Fail (HTTP/WAF) | Gap | Verified Working % |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Belgian Pro League | 18 | 4 | 13 | 0 | 0 | 1 | **94.4%** |
+| Belgian Pro League | 18 | 4 | 12 | 1 | 0 | 1 | **88.9%** |
 | EFL Championship | 24 | 7 | 14 | 0 | 1 | 2 | **87.5%** |
 | Premier League | 20 | 3 | 16 | 1 | 0 | 0 | **95.0%** |
 | Bundesliga | 18 | 2 | 14 | 0 | 2 | 0 | **88.9%** |
@@ -27,7 +27,7 @@
 | `teamwork_online` | 26 | 26 | 0 | 0 | 0 | 4 |
 | `custom_portal_unverified_ats` | 13 | 13 | 2 | 0 | 0 | 1 |
 | `efl_irecruit` | 11 | 11 | 0 | 0 | 0 | 6 |
-| `club_news_feed` | 4 | 2 | 1 | 0 | 0 | 0 |
+| `club_news_feed` | 4 | 1 | 0 | 1 | 0 | 0 |
 | `teamtailor` | 4 | 4 | 0 | 0 | 0 | 1 |
 | `workday` | 3 | 1 | 0 | 0 | 2 | 0 |
 | `talos_ats` | 3 | 3 | 0 | 0 | 0 | 3 |
@@ -69,9 +69,10 @@
 * **FC Cincinnati** (`usa_mls`, `teamwork_online`): First Team Sports Science Intern; Data Analyst Intern- Soccer Analytics
 * **Portland Timbers** (`usa_mls`, `teamwork_online`): Associate Data Analyst (Soccer)
 
-## 5. Actionable Triage Queue (5 clubs needing tuning)
+## 5. Actionable Triage Queue (6 clubs needing tuning)
 | League | Club | Provider | Tier | HTTP | Flags | Recommended Action |
 | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
+| Belgian Pro League | RAAL La Louvière | `club_news_feed` | `WARN_SILENT_EMPTY_OR_JS` | 200 | PLAYWRIGHT_FAILED | 0 non-boilerplate listings parsed (raw=0). |
 | EFL Championship | Southampton | `workday` | `FAIL_BLOCKED_OR_HTTP` | 429 | - | Blocked (HTTP 429): enable --playwright-fallback or inspect ATS JSON XHR. |
 | Premier League | Chelsea | `corehr` | `WARN_SILENT_EMPTY_OR_JS` | 200 | PLAYWRIGHT_ATTEMPTED | 0 non-boilerplate listings parsed (raw=0). |
 | Bundesliga | FC Bayern Munich | `sap_successfactors` | `FAIL_BLOCKED_OR_HTTP` | ERR | PLAYWRIGHT_ATTEMPTED | Error (HTTPSConnectionPool(host='careers.fcbayern.com', port=443): Read timed out. (read timeout=): inspect endpoint or timeout. |
