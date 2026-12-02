@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
-  "generated_utc": "2026-12-02T01:36:56Z",
-  "batch_id": "20261202T013656Z",
+  "generated_utc": "2026-12-02T13:49:15Z",
+  "batch_id": "20261202T134915Z",
   "direct_club_roles": 33,
   "curated_pathways": 13,
   "opportunities": [
@@ -512,6 +512,31 @@
       "internType": "paid"
     },
     {
+      "id": "dir-crystal_palace-a9c9bd5106",
+      "role_fingerprint": "a9c9bd5106bdceae6e5807a3",
+      "source_type": "direct_club_scrape",
+      "title": "Academy Scout (London)",
+      "org": "Crystal Palace",
+      "location": "London",
+      "continent": "Europe",
+      "competition": "Premier League",
+      "lat": 51.3983,
+      "lon": -0.0855,
+      "roleTrack": "paid",
+      "workMode": "Hybrid",
+      "discipline": "Scouting / Talent ID",
+      "status": "Open Now",
+      "deadline": null,
+      "first_seen_utc": "2026-11-28T19:45:19Z",
+      "days_open": 3,
+      "summary": "Job Location: Academy Training Ground, BR3 1NZ Contract Type: Fixed-Term Contract (Part-time) Roles : This vacancy is for multiple roles supporting both our Foundation Phase and Youth Development Phase (YDP). Who we are: We are Crystal Palace Football Club, a Premier League Football Club with more than 160 years of proud history. Spread across three different sites - brand new main offices at Selhurst Park Stadium, our London office, and our Trai",
+      "requirements": [
+        "Scouting / Talent ID",
+        "Premier League"
+      ],
+      "url": "https://careers.cpfc.co.uk/jobs/8095598-academy-scout-london"
+    },
+    {
       "id": "dir-fc_cincinnati-6b661ea8c9",
       "role_fingerprint": "6b661ea8c9bba29e500d8122",
       "source_type": "direct_club_scrape",
@@ -637,31 +662,6 @@
         "Premier League"
       ],
       "url": "https://careers.nottinghamforest.co.uk/jobs/8745841-academy-head-of-performance-analysis"
-    },
-    {
-      "id": "dir-portland_timbers-0e0b2d0bba",
-      "role_fingerprint": "0e0b2d0bba9b51c7d17d07ae",
-      "source_type": "direct_club_scrape",
-      "title": "Associate Data Analyst (Soccer)",
-      "org": "Portland Timbers",
-      "location": "Portland",
-      "continent": "North America",
-      "competition": "Major League Soccer",
-      "lat": 45.5216,
-      "lon": -122.6917,
-      "roleTrack": "paid",
-      "workMode": "On-Site",
-      "discipline": "Data / Quantitative",
-      "status": "Open Now",
-      "deadline": null,
-      "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 2,
-      "summary": "Under the direction of the Technical Staff Data Analyst, the Associate Data Analyst will support data analysis, data engineering, and reporting across the club’s first team, T2, and academy. The Associate Data Analyst will take ownership of recurring reports for the technical staff, respond to ad hoc requests, and support the club’s data infrastructure and processes, with a clear pathway to greater responsibility as the role develops. General Dut",
-      "requirements": [
-        "Data / Quantitative",
-        "Major League Soccer"
-      ],
-      "url": "https://www.teamworkonline.com/soccer-jobs/mls/portland-timbers/associate-data-analyst-soccer-2200089"
     },
     {
       "id": "dir-rsc_anderlecht-bed0452be6",

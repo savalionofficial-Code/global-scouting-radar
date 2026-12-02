@@ -1,11 +1,11 @@
 # Direct Club Feed Confidence Audit (Single-Pass v2.1)
-**Generated:** `2026-12-02T01:36:56Z` | **Clubs Audited:** `128` | **Verified Working:** `119/128 (93.0%)` (`119/124 = 96.0%` of mapped clubs) | **Roles Found:** `31` | **Playwright Recovered:** `13`
+**Generated:** `2026-12-02T13:49:15Z` | **Clubs Audited:** `128` | **Verified Working:** `119/128 (93.0%)` (`119/124 = 96.0%` of mapped clubs) | **Roles Found:** `32` | **Playwright Recovered:** `12`
 
 ## 1. Confidence Tier Breakdown
 | Confidence Tier | Clubs | Share | Meaning |
 | :--- | :---: | :---: | :--- |
-| `PASS_ROLES_FOUND` | 21 | 16.4% | HTTP/Browser 2xx + live scouting/analysis roles extracted |
-| `PASS_BOARD_VERIFIED` | 98 | 76.6% | Verified healthy board with 0 scouting roles today (includes 5 verified shared-board 0-posting clubs) |
+| `PASS_ROLES_FOUND` | 22 | 17.2% | HTTP/Browser 2xx + live scouting/analysis roles extracted |
+| `PASS_BOARD_VERIFIED` | 97 | 75.8% | Verified healthy board with 0 scouting roles today (includes 5 verified shared-board 0-posting clubs) |
 | `WARN_SILENT_EMPTY_OR_JS` | 1 | 0.8% | HTTP 2xx, but 0 valid listings parsed (JS SPA or empty custom board) |
 | `FAIL_BLOCKED_OR_HTTP` | 4 | 3.1% | HTTP 202/4xx/5xx, WAF/Cloudflare challenge, or timeout |
 | `SKIP_UNVERIFIED_GAP` | 4 | 3.1% | Marked `needs_verification` in `clubs_registry.json` |
@@ -15,7 +15,7 @@
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | Belgian Pro League | 18 | 4 | 13 | 0 | 0 | 1 | **94.4%** |
 | EFL Championship | 24 | 7 | 14 | 0 | 1 | 2 | **87.5%** |
-| Premier League | 20 | 3 | 16 | 1 | 0 | 0 | **95.0%** |
+| Premier League | 20 | 4 | 15 | 1 | 0 | 0 | **95.0%** |
 | Bundesliga | 18 | 2 | 14 | 0 | 2 | 0 | **88.9%** |
 | Eredivisie | 18 | 3 | 14 | 0 | 0 | 1 | **94.4%** |
 | Major League Soccer | 30 | 2 | 27 | 0 | 1 | 0 | **96.7%** |
@@ -25,10 +25,10 @@
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | `custom_club_page` | 51 | 50 | 7 | 0 | 1 | 16 |
 | `teamwork_online` | 26 | 26 | 0 | 0 | 0 | 3 |
-| `custom_portal_unverified_ats` | 13 | 13 | 3 | 0 | 0 | 1 |
+| `custom_portal_unverified_ats` | 13 | 13 | 2 | 0 | 0 | 1 |
 | `efl_irecruit` | 11 | 11 | 0 | 0 | 0 | 6 |
 | `club_news_feed` | 4 | 2 | 1 | 0 | 0 | 0 |
-| `teamtailor` | 4 | 4 | 0 | 0 | 0 | 1 |
+| `teamtailor` | 4 | 4 | 0 | 0 | 0 | 2 |
 | `workday` | 3 | 1 | 0 | 0 | 2 | 0 |
 | `talos_ats` | 3 | 3 | 0 | 0 | 0 | 3 |
 | `unknown` | 1 | 0 | 0 | 0 | 0 | 0 |
@@ -45,7 +45,7 @@
 | `external_board_only` | 1 | 0 | 0 | 0 | 0 | 0 |
 | `paylocity` | 1 | 1 | 0 | 0 | 0 | 0 |
 
-## 4. Extracted Scouting & Analysis Roles (31 total across 21 clubs)
+## 4. Extracted Scouting & Analysis Roles (32 total across 22 clubs)
 * **Cercle Brugge K.S.V.** (`bel_pro`, `custom_club_page`): Cercle is looking for an intern Performance Analyst
 * **KV Mechelen** (`bel_pro`, `custom_club_page`): Scout dames- en meisjesvoetbal
 * **Royal Antwerp F.C.** (`bel_pro`, `custom_club_page`): Scout/Screener
@@ -57,6 +57,7 @@
 * **Queens Park Rangers** (`eng_champ`, `efl_irecruit`): Recruitment Analyst (Academy)
 * **Wolverhampton Wanderers** (`eng_champ`, `custom_club_page`): West Midlands Regional Academy Scout
 * **Wrexham** (`eng_champ`, `talos_ats`): Head of UK Scouting; Men's Southern European Scout Consultant; Men's Northern European Scout Consultant
+* **Crystal Palace** (`eng_pl`, `teamtailor`): Academy Scout (London)
 * **Fulham** (`eng_pl`, `hibob`) `[PW]`: Casual Academy Scout (Midlands)
 * **Leeds United** (`eng_pl`, `custom_club_page`): Sector 5 Scout - Leeds United; Sector 6 Scout (Huddersfield) - Leeds United; Sector 5 Scout (Bradford)
 * **Nottingham Forest** (`eng_pl`, `teamtailor`): Academy Head of Performance Analysis
