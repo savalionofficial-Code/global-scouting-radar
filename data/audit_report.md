@@ -1,11 +1,11 @@
 # Direct Club Feed Confidence Audit (Single-Pass v2.1)
-**Generated:** `2026-12-02T13:49:15Z` | **Clubs Audited:** `128` | **Verified Working:** `119/128 (93.0%)` (`119/124 = 96.0%` of mapped clubs) | **Roles Found:** `32` | **Playwright Recovered:** `12`
+**Generated:** `2026-12-03T01:55:40Z` | **Clubs Audited:** `128` | **Verified Working:** `119/128 (93.0%)` (`119/124 = 96.0%` of mapped clubs) | **Roles Found:** `32` | **Playwright Recovered:** `12`
 
 ## 1. Confidence Tier Breakdown
 | Confidence Tier | Clubs | Share | Meaning |
 | :--- | :---: | :---: | :--- |
 | `PASS_ROLES_FOUND` | 22 | 17.2% | HTTP/Browser 2xx + live scouting/analysis roles extracted |
-| `PASS_BOARD_VERIFIED` | 97 | 75.8% | Verified healthy board with 0 scouting roles today (includes 5 verified shared-board 0-posting clubs) |
+| `PASS_BOARD_VERIFIED` | 97 | 75.8% | Verified healthy board with 0 scouting roles today (includes 3 verified shared-board 0-posting clubs) |
 | `WARN_SILENT_EMPTY_OR_JS` | 1 | 0.8% | HTTP 2xx, but 0 valid listings parsed (JS SPA or empty custom board) |
 | `FAIL_BLOCKED_OR_HTTP` | 4 | 3.1% | HTTP 202/4xx/5xx, WAF/Cloudflare challenge, or timeout |
 | `SKIP_UNVERIFIED_GAP` | 4 | 3.1% | Marked `needs_verification` in `clubs_registry.json` |
