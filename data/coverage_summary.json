@@ -1,18 +1,18 @@
 {
   "schema_version": "2.0",
-  "generated_utc": "2026-12-03T01:55:40Z",
+  "generated_utc": "2026-12-03T13:52:53Z",
   "audit_source": "audit_report.csv",
   "headline": {
     "total_clubs": 128,
     "mapped_clubs": 124,
     "unverified_gaps": 4,
-    "verified_working": 119,
-    "verified_working_pct_all": 93.0,
-    "verified_working_pct_mapped": 96.0,
+    "verified_working": 120,
+    "verified_working_pct_all": 93.8,
+    "verified_working_pct_mapped": 96.8,
     "pass_roles_found": 22,
-    "pass_board_verified": 97,
+    "pass_board_verified": 98,
     "warn_silent_empty": 1,
-    "fail_blocked_http": 4,
+    "fail_blocked_http": 3,
     "playwright_recovered": 12,
     "shared_board_zero_today": 3,
     "total_roles_found": 32,
@@ -117,16 +117,16 @@
       "continent": "North America",
       "clubs": 30,
       "mapped": 30,
-      "verified_working": 29,
+      "verified_working": 30,
       "pass_roles": 2,
-      "pass_verified_zero": 27,
+      "pass_verified_zero": 28,
       "warn": 0,
-      "fail": 1,
+      "fail": 0,
       "gap": 0,
       "playwright_recovered": 0,
       "roles_found": 3,
-      "verified_pct": 96.7,
-      "mapped_verified_pct": 96.7
+      "verified_pct": 100.0,
+      "mapped_verified_pct": 100.0
     }
   ],
   "adapters": [
@@ -199,11 +199,11 @@
     {
       "ats_provider": "workday",
       "clubs": 3,
-      "verified_working": 1,
-      "verified_pct": 33.3,
+      "verified_working": 2,
+      "verified_pct": 66.7,
       "playwright_recovered": 0,
       "warn": 0,
-      "fail": 2,
+      "fail": 1,
       "gap": 0,
       "roles_found": 0
     },
@@ -421,19 +421,6 @@
       "error_message": "HTTPSConnectionPool(host='careers.fcbayern.com', port=443): Read timed out. (read timeout=20)",
       "recommended_action": "Error (HTTPSConnectionPool(host='careers.fcbayern.com', port=443): Read timed out. (read timeout=): inspect endpoint or timeout.",
       "url": "https://careers.fcbayern.com/go/Alle-Jobangebote-anzeigen/8774701/"
-    },
-    {
-      "club_id": "toronto_fc",
-      "name": "Toronto FC",
-      "league_id": "usa_mls",
-      "league_name": "Major League Soccer",
-      "ats_provider": "workday",
-      "confidence_tier": "FAIL_BLOCKED_OR_HTTP",
-      "http_status": 429,
-      "flags": [],
-      "error_message": "HTTP 429",
-      "recommended_action": "Blocked (HTTP 429): enable --playwright-fallback or inspect ATS JSON XHR.",
-      "url": "https://mlse.wd3.myworkdayjobs.com/MLSE"
     }
   ],
   "clubs": [
@@ -451,23 +438,23 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 227,
-      "raw_count": 6,
-      "scoped_count": 6,
-      "non_boilerplate_count": 6,
+      "duration_ms": 516,
+      "raw_count": 7,
+      "scoped_count": 7,
+      "non_boilerplate_count": 7,
       "relevant_count": 0,
       "sample_relevant": [],
       "sample_other": [
         "Grounds Person - Hale End Academy",
         "Media Services Support Engineer (FTC)",
-        "Warehouse Logistics Manager"
+        "ECommerce CRO Senior Manager"
       ],
       "flags": [],
       "error_message": "",
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://careers.arsenal.com/",
       "endpoint_url": "https://careers.arsenal.com/jobs.rss",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "aston_villa",
@@ -483,23 +470,23 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 752,
-      "raw_count": 10,
-      "scoped_count": 10,
-      "non_boilerplate_count": 10,
+      "duration_ms": 904,
+      "raw_count": 9,
+      "scoped_count": 9,
+      "non_boilerplate_count": 9,
       "relevant_count": 0,
       "sample_relevant": [],
       "sample_other": [
-        "Grounds Person",
-        "Retail Floor Manager",
-        "Match by Match Sales Executive"
+        "Retail Sales Assistants",
+        "Workday Analyst",
+        "First Team Nutritionist"
       ],
       "flags": [],
       "error_message": "",
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://avfc.wd502.myworkdayjobs.com/avfc_careers",
       "endpoint_url": "https://avfc.wd502.myworkdayjobs.com/wday/cxs/avfc/avfc_careers/jobs",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "afc_bournemouth",
@@ -515,7 +502,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 511,
+      "duration_ms": 645,
       "raw_count": 5,
       "scoped_count": 5,
       "non_boilerplate_count": 5,
@@ -531,7 +518,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://careers.afcb.co.uk/",
       "endpoint_url": "https://careers.afcb.co.uk/postings.json",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "brentford",
@@ -547,7 +534,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 207,
+      "duration_ms": 306,
       "raw_count": 6,
       "scoped_count": 6,
       "non_boilerplate_count": 5,
@@ -563,7 +550,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.brentfordfc.com/en/careers",
       "endpoint_url": "https://www.brentfordfc.com/en/careers",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "brighton_hove_albion",
@@ -579,7 +566,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 703,
+      "duration_ms": 688,
       "raw_count": 15,
       "scoped_count": 15,
       "non_boilerplate_count": 11,
@@ -595,7 +582,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.cloudonlinerecruitment.co.uk/bhafc/Home.aspx",
       "endpoint_url": "https://www.cloudonlinerecruitment.co.uk/bhafc/Home.aspx",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "chelsea",
@@ -611,7 +598,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 1174,
+      "duration_ms": 2751,
       "raw_count": 0,
       "scoped_count": 0,
       "non_boilerplate_count": 0,
@@ -625,7 +612,7 @@
       "recommended_action": "0 non-boilerplate listings parsed (raw=0).",
       "url": "https://my.corehr.com/pls/coreportal_cfcp/erq_search_package.search_form?p_company=1001&p_internal_external=E",
       "endpoint_url": "https://my.corehr.com/pls/coreportal_cfcp/erq_search_package.search_form?p_company=1001&p_internal_external=E",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "coventry_city",
@@ -641,7 +628,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 442,
+      "duration_ms": 472,
       "raw_count": 3,
       "scoped_count": 3,
       "non_boilerplate_count": 3,
@@ -657,7 +644,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://coventrycityfootballclub.teamtailor.com/jobs",
       "endpoint_url": "https://coventrycityfootballclub.teamtailor.com/jobs.rss",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "crystal_palace",
@@ -673,7 +660,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 1197,
+      "duration_ms": 146,
       "raw_count": 17,
       "scoped_count": 17,
       "non_boilerplate_count": 16,
@@ -691,7 +678,7 @@
       "recommended_action": "Spot-check extracted titles for precision.",
       "url": "https://careers.cpfc.co.uk/",
       "endpoint_url": "https://careers.cpfc.co.uk/jobs.rss",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "everton",
@@ -707,7 +694,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 756,
+      "duration_ms": 1309,
       "raw_count": 2,
       "scoped_count": 2,
       "non_boilerplate_count": 2,
@@ -722,7 +709,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://careers.evertonfc.com/vacancies",
       "endpoint_url": "https://careers.evertonfc.com/vacancies",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "fulham",
@@ -738,7 +725,7 @@
       "playwright_recovered": true,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 11089,
+      "duration_ms": 11443,
       "raw_count": 22,
       "scoped_count": 22,
       "non_boilerplate_count": 22,
@@ -758,7 +745,7 @@
       "recommended_action": "Spot-check extracted titles for precision.",
       "url": "https://fulhamfc.careers.hibob.com/",
       "endpoint_url": "https://fulhamfc.careers.hibob.com/jobs",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "hull_city",
@@ -774,8 +761,8 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 10133,
-      "raw_count": 112,
+      "duration_ms": 18298,
+      "raw_count": 113,
       "scoped_count": 1,
       "non_boilerplate_count": 1,
       "relevant_count": 0,
@@ -788,7 +775,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx",
       "endpoint_url": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "ipswich_town",
@@ -804,7 +791,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 288,
+      "duration_ms": 701,
       "raw_count": 4,
       "scoped_count": 4,
       "non_boilerplate_count": 4,
@@ -820,7 +807,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.itfc.co.uk/club/careers",
       "endpoint_url": "https://www.itfc.co.uk/club/careers",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "leeds_united",
@@ -836,7 +823,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 309,
+      "duration_ms": 322,
       "raw_count": 41,
       "scoped_count": 41,
       "non_boilerplate_count": 32,
@@ -856,7 +843,7 @@
       "recommended_action": "Spot-check extracted titles for precision.",
       "url": "https://www.leedsunited.com/en/club/careers",
       "endpoint_url": "https://www.leedsunited.com/en/club/careers",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "liverpool",
@@ -872,7 +859,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 791,
+      "duration_ms": 1966,
       "raw_count": 9,
       "scoped_count": 9,
       "non_boilerplate_count": 6,
@@ -888,7 +875,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://careers.liverpoolfc.com/members/index.php",
       "endpoint_url": "https://careers.liverpoolfc.com/members/index.php",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "manchester_city",
@@ -904,7 +891,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 275,
+      "duration_ms": 287,
       "raw_count": 7,
       "scoped_count": 7,
       "non_boilerplate_count": 5,
@@ -920,7 +907,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.cityfootballgroup.com/careers",
       "endpoint_url": "https://www.cityfootballgroup.com/careers",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "manchester_united",
@@ -936,7 +923,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 1161,
+      "duration_ms": 968,
       "raw_count": 25,
       "scoped_count": 25,
       "non_boilerplate_count": 20,
@@ -952,7 +939,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://careers.manutd.com/",
       "endpoint_url": "https://careers.manutd.com/",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "newcastle_united",
@@ -968,7 +955,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 742,
+      "duration_ms": 843,
       "raw_count": 16,
       "scoped_count": 16,
       "non_boilerplate_count": 10,
@@ -984,7 +971,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://careers.newcastleunited.com/",
       "endpoint_url": "https://careers.newcastleunited.com/",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "nottingham_forest",
@@ -1000,7 +987,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 117,
+      "duration_ms": 222,
       "raw_count": 11,
       "scoped_count": 11,
       "non_boilerplate_count": 11,
@@ -1018,7 +1005,7 @@
       "recommended_action": "Spot-check extracted titles for precision.",
       "url": "https://careers.nottinghamforest.co.uk/",
       "endpoint_url": "https://careers.nottinghamforest.co.uk/jobs.rss",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "sunderland",
@@ -1034,23 +1021,23 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 536,
-      "raw_count": 6,
-      "scoped_count": 6,
-      "non_boilerplate_count": 6,
+      "duration_ms": 955,
+      "raw_count": 8,
+      "scoped_count": 8,
+      "non_boilerplate_count": 8,
       "relevant_count": 0,
       "sample_relevant": [],
       "sample_other": [
-        "Human Resources Business Partner Sunderland, Tyne and Wear, United Kingdom SR5 1SU Full-time · Permanent Posted yesterday Closing date: 15/12/2026",
-        "Women's First Team Safeguarding Officer Sunderland, Tyne and Wear, United Kingdom SR6 7UW Full-time · Permanent Posted 13 days ago Closing date: 03/12/2026",
-        "See more"
+        "Academy Athletic Development Coach Sunderland, Tyne and Wear, United Kingdom SR6 7UW Full-time · Permanent Posted today Closing date: 11/12/2026",
+        "Human Resources Business Partner Sunderland, Tyne and Wear, United Kingdom SR5 1SU Full-time · Permanent Posted 2 days ago Closing date: 15/12/2026",
+        "Women's First Team Safeguarding Officer Sunderland, Tyne and Wear, United Kingdom SR6 7UW Full-time · Permanent Posted 14 days ago Closing date: 03/12/2026"
       ],
       "flags": [],
       "error_message": "",
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://sunderlandafc.talosats-careers.com/vacancies",
       "endpoint_url": "https://sunderlandafc.talosats-careers.com/vacancies",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "tottenham_hotspur",
@@ -1066,7 +1053,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 835,
+      "duration_ms": 922,
       "raw_count": 9,
       "scoped_count": 9,
       "non_boilerplate_count": 8,
@@ -1082,7 +1069,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.tottenhamhotspur.com/the-club/careers",
       "endpoint_url": "https://www.tottenhamhotspur.com/the-club/careers",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "birmingham_city",
@@ -1098,10 +1085,10 @@
       "playwright_recovered": true,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 7593,
-      "raw_count": 83,
-      "scoped_count": 83,
-      "non_boilerplate_count": 67,
+      "duration_ms": 9101,
+      "raw_count": 84,
+      "scoped_count": 84,
+      "non_boilerplate_count": 68,
       "relevant_count": 3,
       "sample_relevant": [
         "Local Academy Scout",
@@ -1110,7 +1097,7 @@
       ],
       "sample_other": [
         "Next Match",
-        "Saturday 5 December CHA (A) > 02 D 13 H 02 M 43 S",
+        "Saturday 5 December CHA (A) > 02 D 01 H 05 M 15 S",
         "Club Store"
       ],
       "flags": [
@@ -1120,7 +1107,7 @@
       "recommended_action": "Spot-check extracted titles for precision.",
       "url": "https://www.bcfc.com/pages/en/vacancies",
       "endpoint_url": "https://www.bcfc.com/pages/en/vacancies",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "blackburn_rovers",
@@ -1136,8 +1123,8 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 9040,
-      "raw_count": 112,
+      "duration_ms": 16741,
+      "raw_count": 113,
       "scoped_count": 5,
       "non_boilerplate_count": 5,
       "relevant_count": 3,
@@ -1155,7 +1142,7 @@
       "recommended_action": "Spot-check extracted titles for precision.",
       "url": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx",
       "endpoint_url": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "bolton_wanderers",
@@ -1171,7 +1158,7 @@
       "playwright_recovered": true,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 6478,
+      "duration_ms": 6877,
       "raw_count": 4,
       "scoped_count": 4,
       "non_boilerplate_count": 4,
@@ -1189,7 +1176,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.bwfc.co.uk/vacancies",
       "endpoint_url": "https://www.bwfc.co.uk/vacancies",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "bristol_city",
@@ -1205,8 +1192,8 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 8818,
-      "raw_count": 112,
+      "duration_ms": 16370,
+      "raw_count": 113,
       "scoped_count": 1,
       "non_boilerplate_count": 1,
       "relevant_count": 1,
@@ -1219,7 +1206,7 @@
       "recommended_action": "Spot-check extracted titles for precision.",
       "url": "https://www.bristol-sport.co.uk/careers/",
       "endpoint_url": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "burnley",
@@ -1235,7 +1222,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 634,
+      "duration_ms": 759,
       "raw_count": 64,
       "scoped_count": 64,
       "non_boilerplate_count": 40,
@@ -1251,7 +1238,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://careers.burnleyfootballclub.com/",
       "endpoint_url": "https://careers.burnleyfootballclub.com/",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "cardiff_city",
@@ -1267,7 +1254,7 @@
       "playwright_recovered": true,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 7303,
+      "duration_ms": 7694,
       "raw_count": 35,
       "scoped_count": 35,
       "non_boilerplate_count": 33,
@@ -1285,7 +1272,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.cardiffcityfc.co.uk/club/club-vacancies",
       "endpoint_url": "https://www.cardiffcityfc.co.uk/club/club-vacancies",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "charlton_athletic",
@@ -1301,7 +1288,7 @@
       "playwright_recovered": true,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 6261,
+      "duration_ms": 6401,
       "raw_count": 8,
       "scoped_count": 8,
       "non_boilerplate_count": 6,
@@ -1319,7 +1306,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.cafc.co.uk/vacancies",
       "endpoint_url": "https://www.cafc.co.uk/vacancies",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "derby_county",
@@ -1335,7 +1322,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 276,
+      "duration_ms": 337,
       "raw_count": 12,
       "scoped_count": 12,
       "non_boilerplate_count": 9,
@@ -1351,7 +1338,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.dcfc.co.uk/page/jobsandcareers",
       "endpoint_url": "https://www.dcfc.co.uk/page/jobsandcareers",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "lincoln_city",
@@ -1367,8 +1354,8 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 8406,
-      "raw_count": 112,
+      "duration_ms": 15915,
+      "raw_count": 113,
       "scoped_count": 2,
       "non_boilerplate_count": 2,
       "relevant_count": 1,
@@ -1383,7 +1370,7 @@
       "recommended_action": "Spot-check extracted titles for precision.",
       "url": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx",
       "endpoint_url": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "middlesbrough",
@@ -1399,8 +1386,8 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 8275,
-      "raw_count": 112,
+      "duration_ms": 15863,
+      "raw_count": 113,
       "scoped_count": 5,
       "non_boilerplate_count": 5,
       "relevant_count": 0,
@@ -1415,7 +1402,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx",
       "endpoint_url": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "millwall",
@@ -1431,8 +1418,8 @@
       "playwright_recovered": false,
       "shared_board_zero": true,
       "http_status": 200,
-      "duration_ms": 8165,
-      "raw_count": 112,
+      "duration_ms": 15594,
+      "raw_count": 113,
       "scoped_count": 0,
       "non_boilerplate_count": 0,
       "relevant_count": 0,
@@ -1442,10 +1429,10 @@
         "SHARED_BOARD_ZERO_TODAY"
       ],
       "error_message": "",
-      "recommended_action": "Shared board healthy (112 listings across 9 clubs); 0 roles posted for Millwall today.",
+      "recommended_action": "Shared board healthy (113 listings across 9 clubs); 0 roles posted for Millwall today.",
       "url": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx",
       "endpoint_url": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "norwich_city",
@@ -1461,7 +1448,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 523,
+      "duration_ms": 634,
       "raw_count": 16,
       "scoped_count": 16,
       "non_boilerplate_count": 11,
@@ -1477,7 +1464,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://careers.canaries.co.uk/",
       "endpoint_url": "https://careers.canaries.co.uk/",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "portsmouth",
@@ -1493,8 +1480,8 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 7500,
-      "raw_count": 112,
+      "duration_ms": 14766,
+      "raw_count": 113,
       "scoped_count": 1,
       "non_boilerplate_count": 1,
       "relevant_count": 0,
@@ -1507,7 +1494,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx",
       "endpoint_url": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "preston_north_end",
@@ -1523,8 +1510,8 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 4957,
-      "raw_count": 112,
+      "duration_ms": 12912,
+      "raw_count": 113,
       "scoped_count": 1,
       "non_boilerplate_count": 1,
       "relevant_count": 0,
@@ -1537,7 +1524,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx",
       "endpoint_url": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "queens_park_rangers",
@@ -1553,8 +1540,8 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 11,
-      "raw_count": 112,
+      "duration_ms": 10,
+      "raw_count": 113,
       "scoped_count": 2,
       "non_boilerplate_count": 2,
       "relevant_count": 1,
@@ -1569,7 +1556,7 @@
       "recommended_action": "Spot-check extracted titles for precision.",
       "url": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx",
       "endpoint_url": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "sheffield_united",
@@ -1586,7 +1573,7 @@
       "shared_board_zero": true,
       "http_status": 200,
       "duration_ms": 11,
-      "raw_count": 112,
+      "raw_count": 113,
       "scoped_count": 0,
       "non_boilerplate_count": 0,
       "relevant_count": 0,
@@ -1596,10 +1583,10 @@
         "SHARED_BOARD_ZERO_TODAY"
       ],
       "error_message": "",
-      "recommended_action": "Shared board healthy (112 listings across 9 clubs); 0 roles posted for Sheffield United today.",
+      "recommended_action": "Shared board healthy (113 listings across 9 clubs); 0 roles posted for Sheffield United today.",
       "url": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx",
       "endpoint_url": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "southampton",
@@ -1615,7 +1602,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 429,
-      "duration_ms": 8512,
+      "duration_ms": 8988,
       "raw_count": 0,
       "scoped_count": 0,
       "non_boilerplate_count": 0,
@@ -1627,7 +1614,7 @@
       "recommended_action": "Blocked (HTTP 429): enable --playwright-fallback or inspect ATS JSON XHR.",
       "url": "https://saintsfc.wd3.myworkdayjobs.com/SFC001",
       "endpoint_url": "https://saintsfc.wd3.myworkdayjobs.com/wday/cxs/saintsfc/SFC001/jobs",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "stoke_city",
@@ -1657,7 +1644,7 @@
       "recommended_action": "Verify official club career URL or confirm tier3_no_public_portal.",
       "url": "https://www.stokecityfc.com/news/",
       "endpoint_url": "https://www.stokecityfc.com/news/",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "swansea_city",
@@ -1673,7 +1660,7 @@
       "playwright_recovered": true,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 6224,
+      "duration_ms": 6699,
       "raw_count": 9,
       "scoped_count": 9,
       "non_boilerplate_count": 8,
@@ -1691,7 +1678,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.swanseacity.com/vacancies",
       "endpoint_url": "https://www.swanseacity.com/vacancies",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "watford",
@@ -1721,7 +1708,7 @@
       "recommended_action": "Verify official club career URL or confirm tier3_no_public_portal.",
       "url": "",
       "endpoint_url": "",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "west_bromwich_albion",
@@ -1737,8 +1724,8 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 8,
-      "raw_count": 112,
+      "duration_ms": 9,
+      "raw_count": 113,
       "scoped_count": 4,
       "non_boilerplate_count": 4,
       "relevant_count": 0,
@@ -1753,7 +1740,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.wba.co.uk/club/vacancies",
       "endpoint_url": "https://irecruit.efl.com/vacancies/vacancy-search-results.aspx",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "west_ham_united",
@@ -1769,7 +1756,7 @@
       "playwright_recovered": true,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 7097,
+      "duration_ms": 7533,
       "raw_count": 11,
       "scoped_count": 11,
       "non_boilerplate_count": 7,
@@ -1787,7 +1774,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.whufc.com/en/the-club/careers",
       "endpoint_url": "https://www.whufc.com/en/the-club/careers",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "wolverhampton_wanderers",
@@ -1803,7 +1790,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 563,
+      "duration_ms": 2774,
       "raw_count": 14,
       "scoped_count": 14,
       "non_boilerplate_count": 12,
@@ -1821,7 +1808,7 @@
       "recommended_action": "Spot-check extracted titles for precision.",
       "url": "https://www.wolves.co.uk/club/vacancies/",
       "endpoint_url": "https://www.wolves.co.uk/club/vacancies/",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "wrexham",
@@ -1837,7 +1824,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 701,
+      "duration_ms": 845,
       "raw_count": 7,
       "scoped_count": 7,
       "non_boilerplate_count": 7,
@@ -1857,7 +1844,7 @@
       "recommended_action": "Spot-check extracted titles for precision.",
       "url": "https://careers.wrexhamafc.co.uk/vacancies",
       "endpoint_url": "https://careers.wrexhamafc.co.uk/vacancies",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "fc_augsburg",
@@ -1873,7 +1860,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 2351,
+      "duration_ms": 2016,
       "raw_count": 18,
       "scoped_count": 18,
       "non_boilerplate_count": 16,
@@ -1891,7 +1878,7 @@
       "recommended_action": "Spot-check extracted titles for precision.",
       "url": "https://jobs.fcaugsburg.de/de",
       "endpoint_url": "https://jobs.fcaugsburg.de/de",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "union_berlin",
@@ -1907,7 +1894,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 615,
+      "duration_ms": 941,
       "raw_count": 11,
       "scoped_count": 11,
       "non_boilerplate_count": 8,
@@ -1923,7 +1910,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.fc-union-berlin.de/de/jobs/vollzeit-Q8DA",
       "endpoint_url": "https://www.fc-union-berlin.de/de/jobs/vollzeit-Q8DA",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "werder_bremen",
@@ -1939,7 +1926,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 876,
+      "duration_ms": 883,
       "raw_count": 21,
       "scoped_count": 21,
       "non_boilerplate_count": 18,
@@ -1955,7 +1942,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://karriere.werder.de/",
       "endpoint_url": "https://karriere.werder.de/",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "borussia_dortmund",
@@ -1971,7 +1958,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 535,
+      "duration_ms": 729,
       "raw_count": 15,
       "scoped_count": 15,
       "non_boilerplate_count": 14,
@@ -1987,7 +1974,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://karriere.bvb.de/",
       "endpoint_url": "https://leben-bvb.career.softgarden.de/",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "sv_elversberg",
@@ -2003,7 +1990,7 @@
       "playwright_recovered": true,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 4865,
+      "duration_ms": 5353,
       "raw_count": 23,
       "scoped_count": 21,
       "non_boilerplate_count": 11,
@@ -2021,7 +2008,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://jobarena.sv07elversberg.de/",
       "endpoint_url": "https://jobarena.sv07elversberg.de/",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "eintracht_frankfurt",
@@ -2037,7 +2024,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 466,
+      "duration_ms": 663,
       "raw_count": 12,
       "scoped_count": 12,
       "non_boilerplate_count": 11,
@@ -2056,7 +2043,7 @@
       "recommended_action": "Spot-check extracted titles for precision.",
       "url": "https://klub.eintracht.de/jobs/ag/",
       "endpoint_url": "https://klub.eintracht.de/jobs/ag/",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "sc_freiburg",
@@ -2072,7 +2059,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 1474,
+      "duration_ms": 834,
       "raw_count": 21,
       "scoped_count": 21,
       "non_boilerplate_count": 19,
@@ -2088,7 +2075,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://jobs.scfreiburg.com/de",
       "endpoint_url": "https://jobs.scfreiburg.com/de",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "hamburger_sv",
@@ -2104,7 +2091,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 204,
+      "duration_ms": 517,
       "raw_count": 11,
       "scoped_count": 11,
       "non_boilerplate_count": 9,
@@ -2120,7 +2107,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.hsv.de/karriere",
       "endpoint_url": "https://www.hsv.de/karriere",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "tsg_hoffenheim",
@@ -2136,7 +2123,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 403,
-      "duration_ms": 226,
+      "duration_ms": 396,
       "raw_count": 0,
       "scoped_count": 0,
       "non_boilerplate_count": 0,
@@ -2151,7 +2138,7 @@
       "recommended_action": "Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR.",
       "url": "https://www.tsg-hoffenheim.de/tsg/karriere/stellenangebote",
       "endpoint_url": "https://www.tsg-hoffenheim.de/tsg/karriere/stellenangebote",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "fc_koln",
@@ -2167,7 +2154,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 928,
+      "duration_ms": 1102,
       "raw_count": 19,
       "scoped_count": 19,
       "non_boilerplate_count": 4,
@@ -2183,7 +2170,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://fc.de/jobs",
       "endpoint_url": "https://fc.de/jobs",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "rb_leipzig",
@@ -2199,7 +2186,7 @@
       "playwright_recovered": true,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 4820,
+      "duration_ms": 5845,
       "raw_count": 13,
       "scoped_count": 5,
       "non_boilerplate_count": 2,
@@ -2216,7 +2203,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://jobs.redbull.com/de",
       "endpoint_url": "https://jobs.redbull.com/de?searchText=Leipzig",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "bayer_leverkusen",
@@ -2232,7 +2219,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 622,
+      "duration_ms": 770,
       "raw_count": 31,
       "scoped_count": 31,
       "non_boilerplate_count": 28,
@@ -2248,7 +2235,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.bayer04.de/de-de/page/stellenangebote",
       "endpoint_url": "https://www.bayer04.de/de-de/page/stellenangebote",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "mainz_05",
@@ -2264,7 +2251,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 264,
+      "duration_ms": 334,
       "raw_count": 10,
       "scoped_count": 10,
       "non_boilerplate_count": 4,
@@ -2280,7 +2267,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.mainz05.de/jobs",
       "endpoint_url": "https://www.mainz05.de/jobs",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "borussia_monchengladbach",
@@ -2296,7 +2283,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 1811,
+      "duration_ms": 860,
       "raw_count": 10,
       "scoped_count": 10,
       "non_boilerplate_count": 8,
@@ -2312,7 +2299,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://job.borussia.de/de",
       "endpoint_url": "https://job.borussia.de/de",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "bayern_munich",
@@ -2328,7 +2315,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": null,
-      "duration_ms": 63066,
+      "duration_ms": 63474,
       "raw_count": 0,
       "scoped_count": 0,
       "non_boilerplate_count": 0,
@@ -2342,7 +2329,7 @@
       "recommended_action": "Error (HTTPSConnectionPool(host='careers.fcbayern.com', port=443): Read timed out. (read timeout=): inspect endpoint or timeout.",
       "url": "https://careers.fcbayern.com/go/Alle-Jobangebote-anzeigen/8774701/",
       "endpoint_url": "https://careers.fcbayern.com/go/Alle-Jobangebote-anzeigen/8774701/",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "sc_paderborn",
@@ -2358,7 +2345,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 749,
+      "duration_ms": 907,
       "raw_count": 17,
       "scoped_count": 17,
       "non_boilerplate_count": 7,
@@ -2374,7 +2361,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.scp07.de/SCP07/Die-KGaA/Jobs/",
       "endpoint_url": "https://www.scp07.de/SCP07/Die-KGaA/Jobs/",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "schalke_04",
@@ -2390,7 +2377,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 422,
+      "duration_ms": 607,
       "raw_count": 17,
       "scoped_count": 17,
       "non_boilerplate_count": 5,
@@ -2406,7 +2393,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://schalke04.de/verein/karriere/jobangebote/",
       "endpoint_url": "https://schalke04.de/verein/karriere/jobangebote/",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "vfb_stuttgart",
@@ -2422,7 +2409,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 1228,
+      "duration_ms": 1256,
       "raw_count": 18,
       "scoped_count": 18,
       "non_boilerplate_count": 14,
@@ -2438,7 +2425,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.vfb.de/de/1893/aktuell/jobs/jobs/",
       "endpoint_url": "https://www.vfb.de/de/1893/aktuell/jobs/jobs/",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "ado_den_haag",
@@ -2454,7 +2441,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 955,
+      "duration_ms": 1114,
       "raw_count": 17,
       "scoped_count": 17,
       "non_boilerplate_count": 9,
@@ -2470,7 +2457,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://adodenhaag.nl/nl/club/vacature",
       "endpoint_url": "https://adodenhaag.nl/nl/club/vacature",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "afc_ajax",
@@ -2486,7 +2473,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 791,
+      "duration_ms": 933,
       "raw_count": 7,
       "scoped_count": 7,
       "non_boilerplate_count": 5,
@@ -2502,7 +2489,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://werkenbij.ajax.nl/vacatures",
       "endpoint_url": "https://werkenbij.ajax.nl/vacatures",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "az_alkmaar",
@@ -2518,7 +2505,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 931,
+      "duration_ms": 1156,
       "raw_count": 7,
       "scoped_count": 7,
       "non_boilerplate_count": 6,
@@ -2534,7 +2521,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.werkenbijaz.nl/vacatures",
       "endpoint_url": "https://www.werkenbijaz.nl/vacatures",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "sc_cambuur",
@@ -2550,7 +2537,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 644,
+      "duration_ms": 777,
       "raw_count": 104,
       "scoped_count": 104,
       "non_boilerplate_count": 45,
@@ -2568,7 +2555,7 @@
       "recommended_action": "Spot-check extracted titles for precision.",
       "url": "https://www.cambuur.nl/de-club/organisatie/werken-bij/",
       "endpoint_url": "https://www.cambuur.nl/de-club/organisatie/werken-bij/",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "excelsior_rotterdam",
@@ -2584,7 +2571,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 565,
+      "duration_ms": 591,
       "raw_count": 79,
       "scoped_count": 79,
       "non_boilerplate_count": 44,
@@ -2600,7 +2587,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://excelsiorrotterdam.nl/club/vacatures/",
       "endpoint_url": "https://excelsiorrotterdam.nl/club/vacatures/",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "feyenoord",
@@ -2616,7 +2603,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 386,
+      "duration_ms": 396,
       "raw_count": 12,
       "scoped_count": 12,
       "non_boilerplate_count": 6,
@@ -2632,7 +2619,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.feyenoord.com/nl/vacatures",
       "endpoint_url": "https://www.feyenoord.com/nl/vacatures",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "fortuna_sittard",
@@ -2648,7 +2635,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 769,
+      "duration_ms": 838,
       "raw_count": 4,
       "scoped_count": 4,
       "non_boilerplate_count": 2,
@@ -2663,7 +2650,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://fortunasittard.nl/info/vacatures",
       "endpoint_url": "https://fortunasittard.nl/info/vacatures",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "go_ahead_eagles",
@@ -2693,7 +2680,7 @@
       "recommended_action": "Verify official club career URL or confirm tier3_no_public_portal.",
       "url": "",
       "endpoint_url": "",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "fc_groningen",
@@ -2709,7 +2696,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 647,
+      "duration_ms": 1027,
       "raw_count": 97,
       "scoped_count": 97,
       "non_boilerplate_count": 51,
@@ -2727,7 +2714,7 @@
       "recommended_action": "Spot-check extracted titles for precision.",
       "url": "https://www.fcgroningen.nl/club-info/organisatie/vacatures/",
       "endpoint_url": "https://www.fcgroningen.nl/club-info/organisatie/vacatures/",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "sc_heerenveen",
@@ -2743,7 +2730,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 453,
+      "duration_ms": 684,
       "raw_count": 26,
       "scoped_count": 26,
       "non_boilerplate_count": 22,
@@ -2761,7 +2748,7 @@
       "recommended_action": "Spot-check extracted titles for precision.",
       "url": "https://www.sc-heerenveen.nl/club/vacatures",
       "endpoint_url": "https://www.sc-heerenveen.nl/club/vacatures",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "nec_nijmegen",
@@ -2777,7 +2764,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 1736,
+      "duration_ms": 676,
       "raw_count": 29,
       "scoped_count": 29,
       "non_boilerplate_count": 17,
@@ -2793,7 +2780,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.nec-nijmegen.nl/club/werken-bij-1.htm",
       "endpoint_url": "https://www.nec-nijmegen.nl/club/werken-bij-1.htm",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "pec_zwolle",
@@ -2809,7 +2796,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 1976,
+      "duration_ms": 952,
       "raw_count": 5,
       "scoped_count": 5,
       "non_boilerplate_count": 4,
@@ -2825,7 +2812,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://peczwolle.nl/vrijwilligers",
       "endpoint_url": "https://peczwolle.nl/vrijwilligers",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "psv_eindhoven",
@@ -2841,7 +2828,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 645,
+      "duration_ms": 828,
       "raw_count": 26,
       "scoped_count": 26,
       "non_boilerplate_count": 24,
@@ -2857,7 +2844,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://werkenbij.psv.nl/",
       "endpoint_url": "https://werkenbij.psv.nl/",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "sparta_rotterdam",
@@ -2873,7 +2860,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 1076,
+      "duration_ms": 1127,
       "raw_count": 18,
       "scoped_count": 18,
       "non_boilerplate_count": 13,
@@ -2889,7 +2876,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.sparta-rotterdam.nl/clubliefde/vacature-overzicht/",
       "endpoint_url": "https://www.sparta-rotterdam.nl/clubliefde/vacature-overzicht/",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "sc_telstar",
@@ -2905,7 +2892,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 1438,
+      "duration_ms": 1566,
       "raw_count": 4,
       "scoped_count": 4,
       "non_boilerplate_count": 3,
@@ -2921,7 +2908,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://sctelstar.nl/solliciteren",
       "endpoint_url": "https://sctelstar.nl/solliciteren",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "fc_twente",
@@ -2937,7 +2924,7 @@
       "playwright_recovered": true,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 5901,
+      "duration_ms": 6621,
       "raw_count": 3,
       "scoped_count": 3,
       "non_boilerplate_count": 2,
@@ -2954,7 +2941,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://werkenbij.fctwente.nl/portal-over-het-bedrijf/vacatures",
       "endpoint_url": "https://werkenbij.fctwente.nl/portal-over-het-bedrijf/vacatures",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "fc_utrecht",
@@ -2970,7 +2957,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 762,
+      "duration_ms": 1032,
       "raw_count": 22,
       "scoped_count": 22,
       "non_boilerplate_count": 19,
@@ -2986,7 +2973,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.fcutrecht.nl/vacatures/",
       "endpoint_url": "https://www.fcutrecht.nl/vacatures/",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "willem_ii",
@@ -3002,7 +2989,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 472,
+      "duration_ms": 640,
       "raw_count": 15,
       "scoped_count": 15,
       "non_boilerplate_count": 11,
@@ -3018,7 +3005,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.willem-ii.nl/vacatures",
       "endpoint_url": "https://www.willem-ii.nl/vacatures",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "rsc_anderlecht",
@@ -3034,7 +3021,7 @@
       "playwright_recovered": true,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 7521,
+      "duration_ms": 7599,
       "raw_count": 15,
       "scoped_count": 15,
       "non_boilerplate_count": 11,
@@ -3054,7 +3041,7 @@
       "recommended_action": "Spot-check extracted titles for precision.",
       "url": "https://www.rsca.be/en/club/jobs",
       "endpoint_url": "https://www.rsca.be/en/club/jobs",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "royal_antwerp",
@@ -3070,7 +3057,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 553,
+      "duration_ms": 567,
       "raw_count": 9,
       "scoped_count": 9,
       "non_boilerplate_count": 7,
@@ -3088,7 +3075,7 @@
       "recommended_action": "Spot-check extracted titles for precision.",
       "url": "https://www.royalantwerpfc.be/club/vacatures",
       "endpoint_url": "https://www.royalantwerpfc.be/club/vacatures",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "sk_beveren",
@@ -3104,7 +3091,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 403,
+      "duration_ms": 511,
       "raw_count": 8,
       "scoped_count": 8,
       "non_boilerplate_count": 6,
@@ -3120,7 +3107,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.skbeveren.be/club/vacatures",
       "endpoint_url": "https://www.skbeveren.be/club/vacatures",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "cercle_brugge",
@@ -3136,7 +3123,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 415,
+      "duration_ms": 523,
       "raw_count": 11,
       "scoped_count": 11,
       "non_boilerplate_count": 4,
@@ -3154,7 +3141,7 @@
       "recommended_action": "Spot-check extracted titles for precision.",
       "url": "https://cerclebrugge.be/en/contact/vacancies/9eaad319-8101-4172-af8f-a179fa698917",
       "endpoint_url": "https://cerclebrugge.be/en/contact/vacancies/9eaad319-8101-4172-af8f-a179fa698917",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "royal_charleroi",
@@ -3170,23 +3157,23 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 1852,
+      "duration_ms": 2160,
       "raw_count": 10,
       "scoped_count": 10,
       "non_boilerplate_count": 10,
       "relevant_count": 0,
       "sample_relevant": [],
       "sample_other": [
+        "Action VIAS ce week-end au Mambourg pour la réception de Saint-Trond",
         "Anderlecht – Sporting Charleroi : Modalités de déplacement",
-        "Sporting de Charleroi – Beveren : le débrief",
-        "Sporting de Charleroi – Beveren : réactions d’après-match"
+        "Sporting de Charleroi – Beveren : le débrief"
       ],
       "flags": [],
       "error_message": "",
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.sporting-charleroi.be/tag/jobs/",
       "endpoint_url": "https://www.sporting-charleroi.be/tag/jobs/feed/",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "club_brugge",
@@ -3202,7 +3189,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 822,
+      "duration_ms": 898,
       "raw_count": 14,
       "scoped_count": 14,
       "non_boilerplate_count": 12,
@@ -3218,7 +3205,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://jobs.clubbrugge.be/nl",
       "endpoint_url": "https://jobs.clubbrugge.be/nl",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "krc_genk",
@@ -3234,7 +3221,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 601,
+      "duration_ms": 731,
       "raw_count": 7,
       "scoped_count": 7,
       "non_boilerplate_count": 4,
@@ -3250,7 +3237,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.krcgenk.be/nl/werken-bij-krc",
       "endpoint_url": "https://www.krcgenk.be/nl/werken-bij-krc",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "kaa_gent",
@@ -3266,7 +3253,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 1034,
+      "duration_ms": 751,
       "raw_count": 40,
       "scoped_count": 40,
       "non_boilerplate_count": 17,
@@ -3282,7 +3269,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.kaagent.be/nl/onze-club/jobs",
       "endpoint_url": "https://www.kaagent.be/nl/onze-club/jobs",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "kv_kortrijk",
@@ -3298,7 +3285,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 1308,
+      "duration_ms": 1384,
       "raw_count": 43,
       "scoped_count": 43,
       "non_boilerplate_count": 29,
@@ -3314,7 +3301,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.kvk.be/club/vacatures/",
       "endpoint_url": "https://www.kvk.be/club/vacatures/",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "raal_la_louviere",
@@ -3330,7 +3317,7 @@
       "playwright_recovered": true,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 6414,
+      "duration_ms": 17421,
       "raw_count": 42,
       "scoped_count": 42,
       "non_boilerplate_count": 19,
@@ -3348,7 +3335,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.raal.be/category/recrutement/",
       "endpoint_url": "https://www.raal.be/category/recrutement/",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "lommel_sk",
@@ -3364,7 +3351,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 384,
+      "duration_ms": 509,
       "raw_count": 36,
       "scoped_count": 36,
       "non_boilerplate_count": 19,
@@ -3380,7 +3367,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.lommelsk.be/nl/jobs.php",
       "endpoint_url": "https://www.lommelsk.be/nl/jobs.php",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "kv_mechelen",
@@ -3396,7 +3383,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 1033,
+      "duration_ms": 1199,
       "raw_count": 35,
       "scoped_count": 35,
       "non_boilerplate_count": 14,
@@ -3414,7 +3401,7 @@
       "recommended_action": "Spot-check extracted titles for precision.",
       "url": "https://kvmechelen.be/vacatures/",
       "endpoint_url": "https://kvmechelen.be/vacatures/vac_academie/",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "oh_leuven",
@@ -3430,7 +3417,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 1300,
+      "duration_ms": 1398,
       "raw_count": 7,
       "scoped_count": 7,
       "non_boilerplate_count": 4,
@@ -3446,7 +3433,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://ohleuven.com/inside-ohleuven/werken-bij-ohleuven/vacatures/",
       "endpoint_url": "https://ohleuven.com/inside-ohleuven/werken-bij-ohleuven/vacatures/",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "sint_truidense_vv",
@@ -3476,7 +3463,7 @@
       "recommended_action": "Verify official club career URL or confirm tier3_no_public_portal.",
       "url": "",
       "endpoint_url": "",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "standard_liege",
@@ -3492,7 +3479,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 526,
+      "duration_ms": 701,
       "raw_count": 7,
       "scoped_count": 7,
       "non_boilerplate_count": 5,
@@ -3508,7 +3495,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://standard.be/fr/jobs",
       "endpoint_url": "https://standard.be/fr/jobs",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "union_saint_gilloise",
@@ -3524,7 +3511,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 605,
+      "duration_ms": 555,
       "raw_count": 17,
       "scoped_count": 17,
       "non_boilerplate_count": 13,
@@ -3540,7 +3527,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://rusg.brussels/en/jobs",
       "endpoint_url": "https://rusg.brussels/en/jobs",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "kvc_westerlo",
@@ -3556,7 +3543,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 1075,
+      "duration_ms": 1310,
       "raw_count": 11,
       "scoped_count": 11,
       "non_boilerplate_count": 5,
@@ -3572,7 +3559,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://kvcwesterlo.be/kvc-westerlo-enallemaalsamen/vacature/",
       "endpoint_url": "https://kvcwesterlo.be/kvc-westerlo-enallemaalsamen/vacature/",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "zulte_waregem",
@@ -3588,7 +3575,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 1135,
+      "duration_ms": 1258,
       "raw_count": 9,
       "scoped_count": 9,
       "non_boilerplate_count": 7,
@@ -3604,7 +3591,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.essevee.be/nl/vacatures",
       "endpoint_url": "https://www.essevee.be/nl/vacatures",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "atlanta_united",
@@ -3620,7 +3607,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 169,
+      "duration_ms": 196,
       "raw_count": 2,
       "scoped_count": 2,
       "non_boilerplate_count": 2,
@@ -3635,7 +3622,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.teamworkonline.com/soccer-jobs/atlanta-united-careers/atlanta-united-fc",
       "endpoint_url": "https://www.teamworkonline.com/soccer-jobs/atlanta-united-careers/atlanta-united-fc",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "austin_fc",
@@ -3651,7 +3638,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 1200,
+      "duration_ms": 1103,
       "raw_count": 1,
       "scoped_count": 1,
       "non_boilerplate_count": 1,
@@ -3665,7 +3652,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.teamworkonline.com/soccer-jobs/austin-fc/austin-fc-jobs",
       "endpoint_url": "https://www.teamworkonline.com/soccer-jobs/austin-fc/austin-fc-jobs",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "cf_montreal",
@@ -3681,7 +3668,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 536,
+      "duration_ms": 518,
       "raw_count": 15,
       "scoped_count": 15,
       "non_boilerplate_count": 7,
@@ -3697,7 +3684,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://en.cfmontreal.com/club/careers",
       "endpoint_url": "https://www.cfmontreal.com/club/carrieres",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "charlotte_fc",
@@ -3713,7 +3700,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 39,
+      "duration_ms": 24,
       "raw_count": 48,
       "scoped_count": 1,
       "non_boilerplate_count": 1,
@@ -3727,7 +3714,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
       "endpoint_url": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "chicago_fire",
@@ -3743,7 +3730,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 43,
+      "duration_ms": 24,
       "raw_count": 48,
       "scoped_count": 4,
       "non_boilerplate_count": 4,
@@ -3761,7 +3748,7 @@
       "recommended_action": "Spot-check extracted titles for precision.",
       "url": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
       "endpoint_url": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "colorado_rapids",
@@ -3777,7 +3764,7 @@
       "playwright_recovered": false,
       "shared_board_zero": true,
       "http_status": 200,
-      "duration_ms": 74,
+      "duration_ms": 24,
       "raw_count": 48,
       "scoped_count": 0,
       "non_boilerplate_count": 0,
@@ -3791,7 +3778,7 @@
       "recommended_action": "Shared board healthy (48 listings across 13 clubs); 0 roles posted for Colorado Rapids today.",
       "url": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
       "endpoint_url": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "columbus_crew",
@@ -3807,7 +3794,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 88,
+      "duration_ms": 25,
       "raw_count": 48,
       "scoped_count": 5,
       "non_boilerplate_count": 5,
@@ -3823,7 +3810,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
       "endpoint_url": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "dc_united",
@@ -3839,7 +3826,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 74,
+      "duration_ms": 24,
       "raw_count": 48,
       "scoped_count": 4,
       "non_boilerplate_count": 4,
@@ -3855,7 +3842,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
       "endpoint_url": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "fc_cincinnati",
@@ -3871,7 +3858,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 2005,
+      "duration_ms": 2015,
       "raw_count": 23,
       "scoped_count": 23,
       "non_boilerplate_count": 23,
@@ -3890,7 +3877,7 @@
       "recommended_action": "Spot-check extracted titles for precision.",
       "url": "https://www.teamworkonline.com/soccer-jobs/fc-cincinnati/fc-cincinnati",
       "endpoint_url": "https://www.teamworkonline.com/soccer-jobs/fc-cincinnati/fc-cincinnati",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "fc_dallas",
@@ -3906,7 +3893,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 3133,
+      "duration_ms": 3016,
       "raw_count": 4,
       "scoped_count": 4,
       "non_boilerplate_count": 4,
@@ -3922,7 +3909,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.teamworkonline.com/soccer-jobs/fc-dallas-jobs/fc-dallas",
       "endpoint_url": "https://www.teamworkonline.com/soccer-jobs/fc-dallas-jobs/fc-dallas",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "houston_dynamo",
@@ -3938,7 +3925,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 4104,
+      "duration_ms": 3631,
       "raw_count": 8,
       "scoped_count": 8,
       "non_boilerplate_count": 8,
@@ -3954,7 +3941,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.teamworkonline.com/soccer-jobs/houston-dynamo-jobs/houston-dynamo-",
       "endpoint_url": "https://www.teamworkonline.com/soccer-jobs/houston-dynamo-jobs/houston-dynamo-",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "inter_miami",
@@ -3970,7 +3957,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 262,
+      "duration_ms": 327,
       "raw_count": 24,
       "scoped_count": 24,
       "non_boilerplate_count": 24,
@@ -3986,7 +3973,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://recruiting.paylocity.com/recruiting/jobs/All/4ec3259e-b119-41ed-9958-51fba03e38ab/Inter-Miami-CF-LLC",
       "endpoint_url": "https://recruiting.paylocity.com/recruiting/jobs/All/4ec3259e-b119-41ed-9958-51fba03e38ab/Inter-Miami-CF-LLC",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "la_galaxy",
@@ -4002,7 +3989,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 39,
+      "duration_ms": 27,
       "raw_count": 48,
       "scoped_count": 2,
       "non_boilerplate_count": 2,
@@ -4017,7 +4004,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
       "endpoint_url": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "lafc",
@@ -4033,7 +4020,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 4819,
+      "duration_ms": 4651,
       "raw_count": 15,
       "scoped_count": 15,
       "non_boilerplate_count": 14,
@@ -4049,7 +4036,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.teamworkonline.com/soccer-jobs/los-angeles-football-club/los-angeles-football-club",
       "endpoint_url": "https://www.teamworkonline.com/soccer-jobs/los-angeles-football-club/los-angeles-football-club",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "minnesota_united",
@@ -4065,7 +4052,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 5888,
+      "duration_ms": 5735,
       "raw_count": 2,
       "scoped_count": 2,
       "non_boilerplate_count": 2,
@@ -4080,7 +4067,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.teamworkonline.com/soccer-jobs/mnufc-jobs/minnesota-united",
       "endpoint_url": "https://www.teamworkonline.com/soccer-jobs/mnufc-jobs/minnesota-united",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "nashville_sc",
@@ -4096,7 +4083,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 37,
+      "duration_ms": 25,
       "raw_count": 48,
       "scoped_count": 4,
       "non_boilerplate_count": 4,
@@ -4112,7 +4099,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
       "endpoint_url": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "new_england_revolution",
@@ -4128,7 +4115,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 81,
+      "duration_ms": 45,
       "raw_count": 48,
       "scoped_count": 2,
       "non_boilerplate_count": 2,
@@ -4143,7 +4130,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
       "endpoint_url": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "new_york_city_fc",
@@ -4159,7 +4146,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 50,
+      "duration_ms": 24,
       "raw_count": 48,
       "scoped_count": 2,
       "non_boilerplate_count": 2,
@@ -4174,7 +4161,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
       "endpoint_url": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "new_york_red_bulls",
@@ -4190,7 +4177,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 6805,
+      "duration_ms": 6496,
       "raw_count": 2,
       "scoped_count": 2,
       "non_boilerplate_count": 2,
@@ -4205,7 +4192,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.teamworkonline.com/soccer-jobs/new-york-redbulls/new-york-red-bulls",
       "endpoint_url": "https://www.teamworkonline.com/soccer-jobs/new-york-redbulls/new-york-red-bulls",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "orlando_city_sc",
@@ -4221,7 +4208,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 37,
+      "duration_ms": 24,
       "raw_count": 48,
       "scoped_count": 5,
       "non_boilerplate_count": 5,
@@ -4230,14 +4217,14 @@
       "sample_other": [
         "Training Facilities - Security Guard, OHP",
         "Team Operations - Academic and Behavioral Support Coach, Academy",
-        "Team Operations - Orlando City, Performance Nutrition Associate, 2027 Sprint Season"
+        "Legal - Legal Counsel"
       ],
       "flags": [],
       "error_message": "",
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
       "endpoint_url": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "philadelphia_union",
@@ -4253,7 +4240,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 38,
+      "duration_ms": 24,
       "raw_count": 48,
       "scoped_count": 3,
       "non_boilerplate_count": 3,
@@ -4269,7 +4256,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
       "endpoint_url": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "portland_timbers",
@@ -4285,7 +4272,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 38,
+      "duration_ms": 25,
       "raw_count": 48,
       "scoped_count": 4,
       "non_boilerplate_count": 4,
@@ -4301,7 +4288,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
       "endpoint_url": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "real_salt_lake",
@@ -4317,7 +4304,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 7932,
+      "duration_ms": 6732,
       "raw_count": 7,
       "scoped_count": 7,
       "non_boilerplate_count": 5,
@@ -4333,7 +4320,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.teamworkonline.com/soccer-jobs/real-salt-lake/real-salt-lake",
       "endpoint_url": "https://www.teamworkonline.com/soccer-jobs/real-salt-lake/real-salt-lake",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "san_diego_fc",
@@ -4349,7 +4336,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 8140,
+      "duration_ms": 6720,
       "raw_count": 4,
       "scoped_count": 4,
       "non_boilerplate_count": 3,
@@ -4365,7 +4352,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.teamworkonline.com/soccer-jobs/san-diego-fc-careers/san-diego-fc",
       "endpoint_url": "https://www.teamworkonline.com/soccer-jobs/san-diego-fc-careers/san-diego-fc",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "san_jose_earthquakes",
@@ -4381,7 +4368,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 8051,
+      "duration_ms": 6811,
       "raw_count": 5,
       "scoped_count": 5,
       "non_boilerplate_count": 5,
@@ -4397,7 +4384,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.teamworkonline.com/soccer-jobs/mls/san-jose-earthquakes",
       "endpoint_url": "https://www.teamworkonline.com/soccer-jobs/mls/san-jose-earthquakes",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "seattle_sounders",
@@ -4413,7 +4400,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 8031,
+      "duration_ms": 7074,
       "raw_count": 8,
       "scoped_count": 8,
       "non_boilerplate_count": 8,
@@ -4429,7 +4416,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.teamworkonline.com/soccer-jobs/seattle-sounders/sounders-reign-fc",
       "endpoint_url": "https://www.teamworkonline.com/soccer-jobs/seattle-sounders/sounders-reign-fc",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "sporting_kansas_city",
@@ -4445,7 +4432,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 37,
+      "duration_ms": 24,
       "raw_count": 48,
       "scoped_count": 1,
       "non_boilerplate_count": 1,
@@ -4459,7 +4446,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
       "endpoint_url": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "st_louis_city_sc",
@@ -4475,7 +4462,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 39,
+      "duration_ms": 25,
       "raw_count": 48,
       "scoped_count": 1,
       "non_boilerplate_count": 1,
@@ -4489,7 +4476,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
       "endpoint_url": "https://www.teamworkonline.com/soccer-jobs/mls/mls-league-office-soccer-united-marketing",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "toronto_fc",
@@ -4500,24 +4487,26 @@
       "country": "United States / Canada",
       "continent": "North America",
       "ats_provider": "workday",
-      "confidence_tier": "FAIL_BLOCKED_OR_HTTP",
+      "confidence_tier": "PASS_BOARD_VERIFIED",
       "used_playwright": false,
       "playwright_recovered": false,
       "shared_board_zero": false,
-      "http_status": 429,
-      "duration_ms": 8418,
-      "raw_count": 0,
-      "scoped_count": 0,
-      "non_boilerplate_count": 0,
+      "http_status": 200,
+      "duration_ms": 10326,
+      "raw_count": 40,
+      "scoped_count": 1,
+      "non_boilerplate_count": 1,
       "relevant_count": 0,
       "sample_relevant": [],
-      "sample_other": [],
+      "sample_other": [
+        "Athletic Therapist, Toronto FC"
+      ],
       "flags": [],
-      "error_message": "HTTP 429",
-      "recommended_action": "Blocked (HTTP 429): enable --playwright-fallback or inspect ATS JSON XHR.",
+      "error_message": "",
+      "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://mlse.wd3.myworkdayjobs.com/MLSE",
       "endpoint_url": "https://mlse.wd3.myworkdayjobs.com/wday/cxs/mlse/MLSE/jobs",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     },
     {
       "club_id": "vancouver_whitecaps",
@@ -4533,7 +4522,7 @@
       "playwright_recovered": false,
       "shared_board_zero": false,
       "http_status": 200,
-      "duration_ms": 241,
+      "duration_ms": 399,
       "raw_count": 19,
       "scoped_count": 19,
       "non_boilerplate_count": 12,
@@ -4549,7 +4538,7 @@
       "recommended_action": "Healthy board; 0 scouting roles open today.",
       "url": "https://www.whitecapsfc.com/club/careers",
       "endpoint_url": "https://www.whitecapsfc.com/club/careers",
-      "last_checked_utc": "2026-12-03T01:55:40Z"
+      "last_checked_utc": "2026-12-03T13:52:53Z"
     }
   ]
 }
