@@ -1,5 +1,5 @@
 # Direct Club Feed Confidence Audit (Single-Pass v2.1)
-**Generated:** `2026-12-04T01:57:44Z` | **Clubs Audited:** `128` | **Verified Working:** `118/128 (92.2%)` (`118/124 = 95.2%` of mapped clubs) | **Roles Found:** `32` | **Playwright Recovered:** `7`
+**Generated:** `2026-12-04T13:04:41Z` | **Clubs Audited:** `128` | **Verified Working:** `118/128 (92.2%)` (`118/124 = 95.2%` of mapped clubs) | **Roles Found:** `32` | **Playwright Recovered:** `12`
 
 ## 1. Confidence Tier Breakdown
 | Confidence Tier | Clubs | Share | Meaning |
@@ -23,7 +23,7 @@
 ## 3. Adapter Performance (By ATS Provider)
 | ATS Provider | Clubs | Verified Working | Playwright Recovered | Warn | Fail | Roles Found |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `custom_club_page` | 51 | 50 | 2 | 0 | 1 | 16 |
+| `custom_club_page` | 51 | 50 | 7 | 0 | 1 | 16 |
 | `teamwork_online` | 26 | 26 | 0 | 0 | 0 | 3 |
 | `custom_portal_unverified_ats` | 13 | 13 | 2 | 0 | 0 | 1 |
 | `efl_irecruit` | 11 | 11 | 0 | 0 | 0 | 6 |
@@ -49,7 +49,7 @@
 * **Cercle Brugge K.S.V.** (`bel_pro`, `custom_club_page`): Cercle is looking for an intern Performance Analyst
 * **KV Mechelen** (`bel_pro`, `custom_club_page`): Scout dames- en meisjesvoetbal
 * **Royal Antwerp F.C.** (`bel_pro`, `custom_club_page`): Scout/Screener
-* **R.S.C. Anderlecht** (`bel_pro`, `custom_club_page`): Stage Data Engineer
+* **R.S.C. Anderlecht** (`bel_pro`, `custom_club_page`) `[PW]`: Stage Data Engineer
 * **Birmingham City** (`eng_champ`, `custom_club_page`) `[PW]`: Local Academy Scout; Lead Local Academy Scout (Pre-Academy); Assistant Local Academy Scout
 * **Blackburn Rovers** (`eng_champ`, `efl_irecruit`): Senior 1st Team Performance Analyst; Head of Academy Performance Analysis; Recruitment Data Scientist
 * **Bristol City** (`eng_champ`, `efl_irecruit`): Head of Player Pipeline Recruitment
