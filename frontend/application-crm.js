@@ -211,7 +211,7 @@
     const header = [
       "Status", "Club / Organization", "Role Title", "League", "Location",
       "Listing State", "Applied Date", "CV Fit %", "Est. Monthly Net",
-      "MCO Network", "Notes", "Last Updated UTC", "Official URL"
+      "MCO Network", "Urgency Tier", "Repost Count", "Club Cadence (90d)", "Notes", "Last Updated UTC", "Official URL"
     ];
     const rows = [header.map(csvCell).join(",")];
 
@@ -221,6 +221,7 @@
       const src = live || rec.snapshot || {};
       const match = getMatchFor(rec.id);
       const mco = window.GSRDecision && src.org ? window.GSRDecision.findMCO(src.org) : null;
+      const urg = live && window.GSRUrgency ? window.GSRUrgency.getUrgencyInfo(live) : null;
       let netTxt = "";
       if (live && window.GSRDecision && typeof window.GSRDecision.evaluateJobEconomics === "function") {
         const econ = window.GSRDecision.evaluateJobEconomics(live);
@@ -232,7 +233,9 @@
         src.org || "", src.title || "", src.competition || "", src.location || "",
         live ? "Live" : "Closed / Archived", rec.appliedDate || "",
         match ? Math.round(match.fit_score) : "", netTxt,
-        mco ? mco.name : "Independent", rec.notes || "", rec.updatedAt || "", src.url || ""
+        mco ? mco.name : "Independent",
+        urg ? urg.tier : "", urg ? urg.repostCount : "", urg ? urg.cadence90d : "",
+        rec.notes || "", rec.updatedAt || "", src.url || ""
       ].map(csvCell).join(","));
     }
 

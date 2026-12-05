@@ -546,6 +546,11 @@
       "| Est. Monthly Net Take-Home | " + items.map((x) => x.econ.band.isVolunteer ? "GBP 0" : `${fmtFull(x.econ.netMonthlyLocal, x.econ.currency)}/mo (~${fmtFull(x.econ.netMonthlyGbp, "GBP")}/mo)`).join(" | ") + " |",
       "| Real Spending Power (vs Local) | " + items.map((x) => x.econ.vsLocalMultiple ? `${x.econ.vsLocalMultiple.toFixed(2)}x local median` : "N/A").join(" | ") + " |",
       "| MCO Network | " + items.map((x) => (x.mco ? `${x.mco.name} (Flagship: ${x.mco.flagship})` : "Independent")).join(" | ") + " |",
+      "| Hiring Urgency & Cadence | " + items.map((x) => {
+        if (!x.urg) return "N/A";
+        const t = x.urg.isReposted ? `Reposted (${x.urg.repostCount}x) - Urgent` : `${x.urg.tier} (${x.urg.daysOpen ?? "?"}d)`;
+        return x.urg.cadence90d ? `${t} | ${x.urg.cadence90d} roles/90d` : t;
+      }).join(" | ") + " |",
       "| Detected Tools / Stack | " + items.map((x) => (x.tags.length ? x.tags.join(", ") : "Not specified")).join(" | ") + " |",
       "| Apply Link | " + items.map((x) => x.o.url || "N/A").join(" | ") + " |"
     ];
@@ -579,7 +584,8 @@
 
     const items = cmpState.ids.map((id) => getOppById(id)).filter(Boolean).map((o) => ({
       o, match: getMatchFor(o.id), mco: findMCO(o.org),
-      econ: evaluateJobEconomics(o, cmpState.customOffers[o.id]), tags: detectStackTags(o)
+      econ: evaluateJobEconomics(o, cmpState.customOffers[o.id]), tags: detectStackTags(o),
+      urg: window.GSRUrgency ? window.GSRUrgency.getUrgencyInfo(o) : null
     }));
 
     if (!items.length) {
@@ -683,6 +689,22 @@
         </td>`;
     }).join("");
 
+    const rowUrgency = items.map(({ urg }) => {
+      if (!urg) return `<td><span style="color:#64748b">N/A</span></td>`;
+      const tierMap = {
+        reposted:  [`Reposted${urg.repostCount > 1 ? ` \u00d7${urg.repostCount}` : ""} \u00b7 Urgent`, "#fda4af", "rgba(244,63,94,0.18)"],
+        new_today: ["New Today (<24h)", "#34d399", "rgba(16,185,129,0.18)"],
+        fresh:     [`Fresh (${urg.daysOpen}d open)`, "#67e8f9", "rgba(34,211,238,0.15)"],
+        evergreen: [`Evergreen (${urg.daysOpen}d)`, "#fcd34d", "rgba(245,158,11,0.14)"],
+        active:    [`Open ${urg.daysOpen ?? "?"}d`, "#cbd5e1", "rgba(148,163,184,0.12)"]
+      };
+      const [lbl, col, bg] = tierMap[urg.tier] || tierMap.active;
+      const cadHtml = urg.cadence90d >= 2
+        ? `<div style="font-size:10.5px;color:#ddd6fe;margin-top:4px">Club Cadence: <b>${urg.cadence90d} roles / 90d</b>${urg.totalSeen > urg.cadence90d ? ` (${urg.totalSeen} all-time)` : ""}</div>`
+        : `<div style="font-size:10px;color:#94a3b8;margin-top:4px">Club Cadence: ${urg.cadence90d || 1} role / 90d</div>`;
+      return `<td><span style="display:inline-block;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:800;color:${col};background:${bg}">${lbl}</span>${cadHtml}</td>`;
+    }).join("");
+
     const rowStack = items.map(({ o, tags }) => `
       <td>
         <div style="margin-bottom:4px"><span class="gsr-cmp-tag" style="color:#38bdf8;border-color:rgba(56,189,248,0.35)">${o.workMode || "On-Site"}</span><span class="gsr-cmp-tag">${o.discipline || "Scouting"}</span></div>
@@ -699,6 +721,7 @@
           <tr><td class="gsr-cmp-row-lbl">Real Spending Power &amp; Arbitrage</td>${rowArbitrage}</tr>
           <tr><td class="gsr-cmp-row-lbl">Regional Baseline (UK=100)</td>${rowRegion}</tr>
           <tr><td class="gsr-cmp-row-lbl">MCO Network &amp; Mobility</td>${rowMCO}</tr>
+          <tr><td class="gsr-cmp-row-lbl">Hiring Urgency &amp; Cadence</td>${rowUrgency}</tr>
           <tr><td class="gsr-cmp-row-lbl">Work Mode &amp; Stack Signals</td>${rowStack}</tr>
         </tbody>
       </table>`;
