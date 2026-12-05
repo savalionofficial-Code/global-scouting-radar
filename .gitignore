@@ -8,3 +8,5 @@ __pycache__/
 data/cv_match_audit.md
 
 *.npz
+
+logs/
