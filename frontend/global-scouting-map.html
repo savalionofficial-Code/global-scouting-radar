@@ -907,6 +907,8 @@ function initMap() {
 
   setBasemap("dark");
   markerLayer = L.layerGroup().addTo(map);
+  window.GSR_MAP = map;
+  if (window.GSRPPP && window.GSRPPP.onMapReady) window.GSRPPP.onMapReady(map);
 
   map.on("popupopen", () => {
     if (window.innerWidth <= 900) document.getElementById("legendBox").classList.add("collapsed");
@@ -950,6 +952,7 @@ function buildPopupHTML(o) {
       <span class="badge">${o.status}</span>
     </div>
     ${matchHTML}
+    ${window.GSRPPP ? window.GSRPPP.renderPopupBadge(o) : ""}
     ${caveatHTML}
     <div class="popup-sum">${o.summary || ""}</div>
     ${o.url ? `<a class="popup-link" href="${o.url}" target="_blank" rel="noopener noreferrer">Open Official Listing ↗</a>` : ""}
@@ -1007,7 +1010,7 @@ function renderMarkers(filtered, fitBounds = false) {
       }
 
       const mk = L.marker([pt.lat, pt.lon], { icon, zIndexOffset: zOff, opacity })
-        .bindPopup(buildPopupHTML(o), { autoPanPaddingTopLeft: [16, 68], autoPanPaddingBottomRight: [16, 80] })
+        .bindPopup(() => buildPopupHTML(o), { autoPanPaddingTopLeft: [16, 68], autoPanPaddingBottomRight: [16, 80] })
         .addTo(markerLayer);
 
       mk.on("click", () => { state.selectedId = o.id; renderCards(filtered); });
@@ -1424,5 +1427,6 @@ renderAll(false);
 loadLeafletCDN(0);
 </script>
   <script src="coverage-health.js" defer></script>
+  <script src="purchasing-power-overlay.js" defer></script>
 </body>
 </html>
