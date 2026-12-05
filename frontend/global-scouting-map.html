@@ -289,6 +289,57 @@
   .widget-feed { display: none; }
   .pywebview-drag-region { -webkit-app-region: drag; cursor: move; }
   .pywebview-drag-region button { -webkit-app-region: no-drag; }
+
+  /* Subtle radar-pulse halo for pins with a "New today" (<24h) job */
+  .pin-new-today {
+    position: relative;
+    overflow: visible;
+  }
+  .pin-new-today::before,
+  .pin-new-today::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: -1;
+    will-change: transform, opacity;
+  }
+  .pin-new-today::before {
+    border: 1.5px solid rgba(52, 211, 153, 0.85);
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.45);
+    animation: gsrNewPinPulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+  .pin-new-today::after {
+    border: 1px solid rgba(52, 211, 153, 0.45);
+    background: rgba(16, 185, 129, 0.14);
+    animation: gsrNewPinPulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) 1.2s infinite;
+  }
+  .pin-match.pin-new-today::before,
+  .pin-match.pin-new-today::after {
+    inset: -4px;
+    animation-name: gsrNewMatchPulse;
+  }
+  @keyframes gsrNewPinPulse {
+    0%   { transform: scale(1);    opacity: 0.85; }
+    75%  { transform: scale(2.25); opacity: 0; }
+    100% { transform: scale(2.25); opacity: 0; }
+  }
+  @keyframes gsrNewMatchPulse {
+    0%   { transform: scale(1);    opacity: 0.85; }
+    75%  { transform: scale(1.75); opacity: 0; }
+    100% { transform: scale(1.75); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pin-new-today::before {
+      animation: none;
+      transform: scale(1.35);
+      opacity: 0.65;
+    }
+    .pin-new-today::after {
+      display: none;
+    }
+  }
 </style>
 </head>
 <body>
@@ -576,6 +627,12 @@ function firstSeenMs(o) {
     return Date.now() - Math.max(0, o.days_open) * 86400000;
   }
   return null;
+}
+
+function isNewToday(o) {
+  const ts = firstSeenMs(o);
+  if (ts === null) return false;
+  return Math.max(0, (Date.now() - ts) / 3600000) < 24;
 }
 
 function freshnessBadge(o, compact = false) {
@@ -914,6 +971,8 @@ function renderMarkers(filtered, fitBounds = false) {
 
     const m = state.matchesById.get(o.id);
     const tr = normalizeTrack(o);
+    const isNew = isNewToday(o);
+    const newCls = isNew ? " pin-new-today" : "";
 
     coords.forEach(pt => {
       if (typeof pt.lat !== "number" || typeof pt.lon !== "number") return;
@@ -921,7 +980,7 @@ function renderMarkers(filtered, fitBounds = false) {
       bounds.push([pt.lat, pt.lon]);
 
       let icon;
-      let zOff = 0;
+      let zOff = isNew ? 180 : 0;
       let opacity = 1.0;
 
       if (m) {
@@ -930,7 +989,7 @@ function renderMarkers(filtered, fitBounds = false) {
           className: "",
           iconSize: [34, 34],
           iconAnchor: [17, 17],
-          html: `<div class="pin-match">${Math.round(m.fit_score)}%${m.rank <= 3 ? `<span class="pin-rank">#${m.rank}</span>` : ""}</div>`
+          html: `<div class="pin-match${newCls}">${Math.round(m.fit_score)}%${m.rank <= 3 ? `<span class="pin-rank">#${m.rank}</span>` : ""}</div>`
         });
       } else {
         if (hasMatches) opacity = 0.34;
@@ -943,7 +1002,7 @@ function renderMarkers(filtered, fitBounds = false) {
           className: "",
           iconSize: [18, 18],
           iconAnchor: [9, 9],
-          html: `<div class="pin-dot ${cls}">${txt}</div>`
+          html: `<div class="pin-dot ${cls}${newCls}">${txt}</div>`
         });
       }
 
