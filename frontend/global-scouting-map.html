@@ -908,6 +908,7 @@ function initMap() {
   setBasemap("dark");
   markerLayer = L.layerGroup().addTo(map);
   window.GSR_MAP = map;
+  window.GSR_STATE = state;
   if (window.GSRPPP && window.GSRPPP.onMapReady) window.GSRPPP.onMapReady(map);
 
   map.on("popupopen", () => {
@@ -953,9 +954,13 @@ function buildPopupHTML(o) {
     </div>
     ${matchHTML}
     ${window.GSRPPP ? window.GSRPPP.renderPopupBadge(o) : ""}
+    ${window.GSRDecision ? window.GSRDecision.renderPopupExtras(o) : ""}
     ${caveatHTML}
     <div class="popup-sum">${o.summary || ""}</div>
-    ${o.url ? `<a class="popup-link" href="${o.url}" target="_blank" rel="noopener noreferrer">Open Official Listing ↗</a>` : ""}
+    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;">
+      ${o.url ? `<a class="popup-link" href="${o.url}" target="_blank" rel="noopener noreferrer">Open Official Listing ↗</a>` : ""}
+      ${window.GSRDecision ? window.GSRDecision.renderPopupCompareButton(o) : ""}
+    </div>
   `;
 }
 
@@ -1428,5 +1433,6 @@ loadLeafletCDN(0);
 </script>
   <script src="coverage-health.js" defer></script>
   <script src="purchasing-power-overlay.js" defer></script>
+  <script src="decision-suite.js" defer></script>
 </body>
 </html>
