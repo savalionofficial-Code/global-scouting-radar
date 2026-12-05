@@ -1,10 +1,35 @@
 {
   "schema_version": "1.2",
-  "generated_utc": "2026-12-05T14:08:24Z",
-  "batch_id": "20261205T140824Z",
-  "direct_club_roles": 40,
+  "generated_utc": "2026-12-05T14:22:57Z",
+  "batch_id": "20261205T142257Z",
+  "direct_club_roles": 41,
   "curated_pathways": 13,
   "opportunities": [
+    {
+      "id": "dir-holstein_kiel-94cd50936d",
+      "role_fingerprint": "94cd50936d9f8f5d330bfc0f",
+      "source_type": "direct_club_scrape",
+      "title": "Nachwuchsscout U14–U16",
+      "org": "Holstein Kiel",
+      "location": "Kiel",
+      "continent": "Europe",
+      "competition": "2. Bundesliga",
+      "lat": 54.3492,
+      "lon": 10.1236,
+      "roleTrack": "paid",
+      "workMode": "On-Site",
+      "discipline": "Scouting / Talent ID",
+      "status": "Open Now",
+      "deadline": null,
+      "first_seen_utc": "2026-12-05T14:22:57Z",
+      "days_open": 0,
+      "summary": "m/w/d Kiel Minijob",
+      "requirements": [
+        "Scouting / Talent ID",
+        "2. Bundesliga"
+      ],
+      "url": "https://www.holstein-kiel.de/verein/karriere/"
+    },
     {
       "id": "dir-kansas_city_current-9ad2eaf61c",
       "role_fingerprint": "9ad2eaf61cd1894f4abbca72",

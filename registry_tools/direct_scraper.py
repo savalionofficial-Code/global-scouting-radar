@@ -220,7 +220,9 @@ JOB_DESC_BULLET_START_RE = re.compile(
     r"demonstrate|hold|have|must|ability|experience|knowledge|strong|excellent|"
     r"good|understanding|willingness|commitment|promote|adhere|follow|report|"
     r"submit|record|review|conduct|build|analyse|analyze|monitor|track|liaise|"
-    r"communicate|undertake|participate|represent|uphold|complete|use|utilise|utilize)\b",
+    r"communicate|undertake|participate|represent|uphold|complete|use|utilise|utilize|"
+    r"mitarbeit|einblicke|unterst[u?]tzung|beobachtung|erstellung|teilnahme|"
+    r"wir\s+bieten|deine\s+aufgaben|ihre\s+aufgaben)\b",
     re.IGNORECASE,
 )
 

@@ -1,35 +1,35 @@
 # Direct Club Feed Confidence Audit (Single-Pass v2.1)
-**Generated:** `2026-12-05T14:08:24Z` | **Clubs Audited:** `391` | **Verified Working:** `247/391 (63.2%)` (`247/251 = 98.4%` of mapped clubs) | **Roles Found:** `39` | **Playwright Recovered:** `13`
+**Generated:** `2026-12-05T14:22:57Z` | **Clubs Audited:** `391` | **Verified Working:** `262/391 (67.0%)` (`262/266 = 98.5%` of mapped clubs) | **Roles Found:** `40` | **Playwright Recovered:** `14`
 
 ## 1. Confidence Tier Breakdown
 | Confidence Tier | Clubs | Share | Meaning |
 | :--- | :---: | :---: | :--- |
-| `PASS_ROLES_FOUND` | 30 | 7.7% | HTTP/Browser 2xx + live scouting/analysis roles extracted |
-| `PASS_BOARD_VERIFIED` | 217 | 55.5% | Verified healthy board with 0 scouting roles today (includes 33 verified shared-board 0-posting clubs) |
+| `PASS_ROLES_FOUND` | 31 | 7.9% | HTTP/Browser 2xx + live scouting/analysis roles extracted |
+| `PASS_BOARD_VERIFIED` | 231 | 59.1% | Verified healthy board with 0 scouting roles today (includes 33 verified shared-board 0-posting clubs) |
 | `WARN_SILENT_EMPTY_OR_JS` | 1 | 0.3% | HTTP 2xx, but 0 valid listings parsed (JS SPA or empty custom board) |
 | `FAIL_BLOCKED_OR_HTTP` | 3 | 0.8% | HTTP 202/4xx/5xx, WAF/Cloudflare challenge, or timeout |
-| `SKIP_UNVERIFIED_GAP` | 140 | 35.8% | Marked `needs_verification` in `clubs_registry.json` |
+| `SKIP_UNVERIFIED_GAP` | 125 | 32.0% | Marked `needs_verification` in `clubs_registry.json` |
 
 ## 2. League Reliability Scorecard
 | League | Clubs | Pass (Roles) | Pass (Verified 0) | Warn (Silent/JS) | Fail (HTTP/WAF) | Gap | Verified Working % |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| A-League Men | 12 | 0 | 4 | 0 | 0 | 8 | **33.3%** |
+| A-League Men | 12 | 0 | 6 | 0 | 0 | 6 | **50.0%** |
 | Belgian Pro League | 18 | 4 | 12 | 0 | 1 | 1 | **88.9%** |
-| Brasileirão Série A | 20 | 0 | 5 | 0 | 0 | 15 | **25.0%** |
-| Danish Superliga | 12 | 1 | 3 | 0 | 0 | 8 | **33.3%** |
+| Brasileirão Série A | 20 | 0 | 8 | 0 | 0 | 12 | **40.0%** |
+| Danish Superliga | 12 | 1 | 4 | 0 | 0 | 7 | **41.7%** |
 | EFL Championship | 24 | 6 | 16 | 0 | 0 | 2 | **91.7%** |
 | EFL League One | 24 | 1 | 23 | 0 | 0 | 0 | **100.0%** |
 | Premier League | 20 | 3 | 15 | 1 | 1 | 0 | **90.0%** |
-| La Liga | 20 | 0 | 5 | 0 | 0 | 15 | **25.0%** |
+| La Liga | 20 | 0 | 6 | 0 | 0 | 14 | **30.0%** |
 | Ligue 1 | 18 | 1 | 2 | 0 | 0 | 15 | **16.7%** |
 | Bundesliga | 18 | 2 | 16 | 0 | 0 | 0 | **100.0%** |
-| 2. Bundesliga | 18 | 0 | 10 | 0 | 0 | 8 | **55.6%** |
-| Serie A | 20 | 0 | 4 | 0 | 0 | 16 | **20.0%** |
+| 2. Bundesliga | 18 | 1 | 15 | 0 | 0 | 2 | **88.9%** |
+| Serie A | 20 | 0 | 5 | 0 | 0 | 15 | **25.0%** |
 | J1 League | 20 | 0 | 4 | 0 | 0 | 16 | **20.0%** |
 | Eredivisie | 18 | 3 | 14 | 0 | 0 | 1 | **94.4%** |
 | Liga Portugal | 18 | 0 | 2 | 0 | 0 | 16 | **11.1%** |
 | Scottish Premiership | 12 | 0 | 11 | 0 | 1 | 0 | **91.7%** |
-| Swiss Super League | 12 | 0 | 7 | 0 | 0 | 5 | **58.3%** |
+| Swiss Super League | 12 | 0 | 8 | 0 | 0 | 4 | **66.7%** |
 | Allsvenskan | 16 | 1 | 1 | 0 | 0 | 14 | **12.5%** |
 | Major League Soccer | 30 | 3 | 27 | 0 | 0 | 0 | **100.0%** |
 | NWSL | 16 | 5 | 11 | 0 | 0 | 0 | **100.0%** |
@@ -38,20 +38,21 @@
 ## 3. Adapter Performance (By ATS Provider)
 | ATS Provider | Clubs | Verified Working | Playwright Recovered | Warn | Fail | Roles Found |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `unverified` | 136 | 0 | 0 | 0 | 0 | 0 |
-| `custom_club_page` | 99 | 98 | 6 | 0 | 1 | 18 |
+| `unverified` | 121 | 0 | 0 | 0 | 0 | 0 |
+| `custom_club_page` | 110 | 109 | 6 | 0 | 1 | 19 |
 | `teamwork_online` | 67 | 67 | 0 | 0 | 0 | 10 |
 | `efl_irecruit` | 33 | 33 | 0 | 0 | 0 | 4 |
 | `custom_portal_unverified_ats` | 13 | 13 | 2 | 0 | 0 | 1 |
 | `club_news_feed` | 8 | 5 | 1 | 0 | 1 | 0 |
 | `teamtailor` | 6 | 6 | 0 | 0 | 0 | 2 |
+| `solides` | 4 | 4 | 0 | 0 | 0 | 0 |
 | `workday` | 4 | 4 | 0 | 0 | 0 | 1 |
 | `talos_ats` | 3 | 3 | 0 | 0 | 0 | 3 |
 | `gupy` | 2 | 2 | 0 | 0 | 0 | 0 |
 | `redbull_jobs` | 2 | 2 | 2 | 0 | 0 | 0 |
 | `people_first` | 2 | 2 | 2 | 0 | 0 | 0 |
-| `solides` | 1 | 1 | 0 | 0 | 0 | 0 |
 | `emply` | 1 | 1 | 0 | 0 | 0 | 0 |
+| `hr_on` | 1 | 1 | 1 | 0 | 0 | 0 |
 | `unknown` | 1 | 0 | 0 | 0 | 0 | 0 |
 | `pinpoint` | 1 | 1 | 0 | 0 | 0 | 0 |
 | `cloud_online_recruitment` | 1 | 1 | 0 | 0 | 0 | 0 |
@@ -67,7 +68,7 @@
 | `successfactors` | 1 | 1 | 0 | 0 | 0 | 0 |
 | `paylocity` | 1 | 1 | 0 | 0 | 0 | 0 |
 
-## 4. Extracted Scouting & Analysis Roles (39 total across 30 clubs)
+## 4. Extracted Scouting & Analysis Roles (40 total across 31 clubs)
 * **Cercle Brugge K.S.V.** (`bel_pro`, `custom_club_page`): Cercle is looking for an intern Performance Analyst
 * **KV Mechelen** (`bel_pro`, `custom_club_page`): Scout dames- en meisjesvoetbal
 * **Royal Antwerp F.C.** (`bel_pro`, `custom_club_page`): Scout/Screener
@@ -86,6 +87,7 @@
 * **Paris Saint-Germain** (`fra_l1`, `workday`): STAGIAIRE SPORTS SCIENTIST F/H - JANVIER 2027
 * **Eintracht Frankfurt** (`ger_bl1`, `custom_club_page`): Data Analyst (m/w/d); Werkstudent Business Intelligence & Data Science (m/w/d)
 * **FC Augsburg** (`ger_bl1`, `custom_portal_unverified_ats`): Koordinator*in Scouting (m/w/d) für das Nachwuchsleistungszentrum
+* **Holstein Kiel** (`ger_bl2`, `custom_club_page`): Nachwuchsscout U14–U16
 * **FC Groningen** (`ned_ere`, `custom_club_page`): Videoanalist Opleiding
 * **SC Cambuur** (`ned_ere`, `custom_club_page`): Jeugdscout/relatiebeheerder omgeving Lemmer
 * **SC Heerenveen** (`ned_ere`, `custom_club_page`): Jeugdscout
