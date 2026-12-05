@@ -372,6 +372,7 @@
           </select>
           <select id="sortSelect">
             <option value="deadline">Sort: Urgent Deadline</option>
+            <option value="recent">Sort: Most Recently Posted</option>
             <option value="match">Sort: Best CV Match</option>
             <option value="org">Sort: Club A–Z</option>
             <option value="track">Sort: Role Track</option>
@@ -565,6 +566,37 @@ function daysUntil(deadline) {
   return Math.ceil((d - new Date()) / 86400000);
 }
 
+function firstSeenMs(o) {
+  const raw = o.first_seen_utc || o.firstSeenUtc || o.posted_utc || o.postedAt;
+  if (raw) {
+    const ts = Date.parse(raw);
+    if (!isNaN(ts)) return ts;
+  }
+  if (typeof o.days_open === "number" && !isNaN(o.days_open)) {
+    return Date.now() - Math.max(0, o.days_open) * 86400000;
+  }
+  return null;
+}
+
+function freshnessBadge(o, compact = false) {
+  const ts = firstSeenMs(o);
+  if (ts === null) return "";
+  const ageHrs = Math.max(0, (Date.now() - ts) / 3600000);
+  const ageDays = Math.floor(ageHrs / 24);
+  let label;
+  if (ageHrs < 24) {
+    label = compact ? "NEW" : "New today";
+  } else if (ageDays === 1) {
+    label = compact ? "1d ago" : "Posted 1d ago";
+  } else {
+    label = compact ? `${ageDays}d ago` : `Posted ${ageDays}d ago`;
+  }
+  if (ageHrs < 48) {
+    return `<span class="badge" style="background:rgba(16,185,129,0.16);color:#34d399;border-color:rgba(16,185,129,0.4)">${label}</span>`;
+  }
+  return `<span class="badge" style="color:#c4b5fd;border-color:rgba(124,58,237,0.4)">${label}</span>`;
+}
+
 function normalizeTrack(o) {
   const t = String(o.roleTrack || o.role_track || "paid").toLowerCase();
   if (t.includes("intern")) return "intern";
@@ -598,6 +630,17 @@ function getFilteredOpportunities() {
   });
 
   list.sort((a, b) => {
+    if (state.sortBy === "recent") {
+      const ta = firstSeenMs(a);
+      const tb = firstSeenMs(b);
+      if (ta !== null && tb === null) return -1;
+      if (ta === null && tb !== null) return 1;
+      if (ta !== null && tb !== null && tb !== ta) return tb - ta;
+      const oa = typeof a.days_open === "number" ? a.days_open : 9999;
+      const ob = typeof b.days_open === "number" ? b.days_open : 9999;
+      if (oa !== ob) return oa - ob;
+      return a.org.localeCompare(b.org);
+    }
     if (state.sortBy === "match") {
       const ma = state.matchesById.get(a.id)?.fit_score ?? -1;
       const mb = state.matchesById.get(b.id)?.fit_score ?? -1;
@@ -696,6 +739,7 @@ function renderCards(filtered) {
       const matchBadge = m ? `<span class="badge badge-match">#${m.rank} · ${Math.round(m.fit_score)}% Fit</span>` : "";
       const dl = daysUntil(o.deadline);
       const dlBadge = dl !== null && dl >= 0 ? `<span class="badge badge-warn">${dl}d left</span>` : "";
+      const postedBadge = freshnessBadge(o, false);
       return `
         <div class="card ${state.selectedId === o.id ? "active" : ""}" data-id="${o.id}">
           <div class="card-top">
@@ -707,6 +751,7 @@ function renderCards(filtered) {
             ${trackBadge}
             <span class="badge">${o.workMode}</span>
             <span class="badge">${o.competition}</span>
+            ${postedBadge}
             ${dlBadge}
           </div>
         </div>`;
@@ -726,7 +771,7 @@ function renderCards(filtered) {
   wfeed.innerHTML = filtered.slice(0, 5).map(o =>
     `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 7px;background:var(--card);border-radius:6px;cursor:pointer;border:1px solid var(--border)" onclick="focusOpportunity('${o.id}')">
       <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><strong>${o.org}</strong> · ${o.title}</div>
-      <span class="badge">${o.workMode}</span>
+      ${(state.sortBy === "recent" || (firstSeenMs(o) !== null && (Date.now() - firstSeenMs(o)) < 172800000)) ? (freshnessBadge(o, true) || `<span class="badge">${o.workMode}</span>`) : `<span class="badge">${o.workMode}</span>`}
     </div>`
   ).join("");
 }
