@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
-  "generated_utc": "2026-12-05T14:42:55Z",
-  "batch_id": "20261205T144255Z",
+  "generated_utc": "2026-12-05T15:01:16Z",
+  "batch_id": "20261205T150116Z",
   "direct_club_roles": 41,
   "curated_pathways": 13,
   "opportunities": [
@@ -885,7 +885,7 @@
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
       "days_open": 6,
-      "summary": "You are pursuing a bachelor’s or master’s degree in Computer Science, Data Science, Data Engineering or a related field. You have knowledge of Python, Pandas, PySpark, SQL, Git and REST APIs. You have experience with a notebook-based data platform. Knowledge of Node.js, TypeScript, React or Power BI/Tableau is a plus. You have strong analytical skills and work accurately. You work independently, communicate proactively and manage your time effectively. You are fluent in English and speak Dutch or French fluently.",
+      "summary": "Stage Data Engineer Stage Data Engineer More info",
       "requirements": [
         "Data / Quantitative",
         "Belgian Pro League"
