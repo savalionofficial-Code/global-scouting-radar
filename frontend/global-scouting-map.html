@@ -298,7 +298,7 @@
       <span class="brand-dot"></span>
       <div>
         <span class="brand-title">Global Scouting Radar</span>
-        <span class="brand-sub" id="headerStats">36 Roles · 5 Continents · Zero-Key Esri</span>
+        <span class="brand-sub" id="headerStats">36 Roles · 6 Continents · Zero-Key Esri</span>
       </div>
     </div>
     <div class="top-actions">
@@ -659,7 +659,7 @@ function getFilteredOpportunities() {
 // UI Rendering (runs BEFORE Leaflet loads so screen is never blank)
 // ---------------------------------------------------------------------------
 function renderContinents() {
-  const conts = ["All", "Europe", "North America", "South America", "Asia", "Africa"];
+  const conts = ["All", "Europe", "North America", "South America", "Asia", "Africa", "Oceania"];
   const wrap = document.getElementById("continentPills");
   wrap.innerHTML = conts.map(c => {
     const cnt = c === "All"
@@ -724,7 +724,7 @@ function updateTrackCounts() {
 function renderCards(filtered) {
   document.getElementById("resultCount").textContent = `Showing ${filtered.length} of ${state.opportunities.length} roles`;
   document.getElementById("mobileToggleBtn").textContent = state.mobileListOpen ? "Map" : `List (${filtered.length})`;
-  document.getElementById("headerStats").textContent = `${state.opportunities.length} Roles · 5 Continents · Zero-Key Esri`;
+  document.getElementById("headerStats").textContent = `${state.opportunities.length} Roles · 6 Continents · Zero-Key Esri`;
 
   const wrap = document.getElementById("cardsList");
   if (!filtered.length) {

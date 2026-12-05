@@ -1,10 +1,35 @@
 {
   "schema_version": "1.2",
-  "generated_utc": "2026-12-05T13:49:58Z",
-  "batch_id": "20261205T134958Z",
-  "direct_club_roles": 39,
+  "generated_utc": "2026-12-05T14:08:24Z",
+  "batch_id": "20261205T140824Z",
+  "direct_club_roles": 40,
   "curated_pathways": 13,
   "opportunities": [
+    {
+      "id": "dir-kansas_city_current-9ad2eaf61c",
+      "role_fingerprint": "9ad2eaf61cd1894f4abbca72",
+      "source_type": "direct_club_scrape",
+      "title": "Lead Performance Scientist",
+      "org": "Kansas City Current",
+      "location": "Kansas City, MO",
+      "continent": "North America",
+      "competition": "NWSL",
+      "lat": 39.1194,
+      "lon": -94.5736,
+      "roleTrack": "paid",
+      "workMode": "On-Site",
+      "discipline": "Data / Quantitative",
+      "status": "Open Now",
+      "deadline": null,
+      "first_seen_utc": "2026-12-05T14:08:24Z",
+      "days_open": 0,
+      "summary": "Join the Team. At KC Current, everything we do is in service of our fans, partners, community, and players. Our employees are stewards of that responsibility, working together to elevate the game and deepen our connection to Kansas City and beyond. With a best-in-class training facility and one of the first stadiums built specifically for a women’s sports team, KC Current is writing the next chapter with world-class talent and ambition. Our emplo",
+      "requirements": [
+        "Data / Quantitative",
+        "NWSL"
+      ],
+      "url": "https://www.teamworkonline.com/soccer-jobs/kc-current-jobs/kc-woso/lead-performance-scientist-2201883"
+    },
     {
       "id": "dir-aik_fotboll-7c3663e37c",
       "role_fingerprint": "7c3663e37cb67f28a0dd414b",

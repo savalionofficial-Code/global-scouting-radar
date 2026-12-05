@@ -107,7 +107,7 @@ HOST_SUFFIX_MIN_INTERVAL_SEC: tuple[tuple[str, float], ...] = (
     ("irecruit.efl.com", 0.45),
 )
 
-SPRING_AUTUMN_LEAGUES = {"usa_mls", "usa_nwsl", "usa_uslc", "bra_s1", "jpn_j1", "swe_all"}
+SPRING_AUTUMN_LEAGUES = {"usa_mls", "usa_nwsl", "usa_uslc", "bra_s1", "swe_all"}
 SHARED_TEAMWORK_PATTERNS = (
     "mls-league-office-soccer-united-marketing",
     "nwslsoccer/nwsl-league-office",
@@ -267,7 +267,9 @@ STRONG_POSITIVE_RE = re.compile(
     r"chefsscout\w*|talangscout\w*|ungdomsscout\w*|spelarscout\w*|fodboldscout\w*|talentscout\w*|"
     r"matchanalytiker\w*|videoanalytiker\w*|kampanalytiker\w*|fotbollsanalytiker\w*|fodboldanalytiker\w*|"
     r"prestationsanalytiker\w*|taktisk\s+analytiker\w*|matchanalys\w*|videoanalys\w*|"
-    r"spelarrekrytering|spillerrekruttering|head\s+of\s+performance\s+services"
+    r"spelarrekrytering|spillerrekruttering|head\s+of\s+performance\s+services|"
+    r"an[aá]lise\s+de\s+mercado|analista\s+de\s+mercado|intelig[eê]ncia\s+de\s+mercado|scout\s+de\s+base|"
+    r"physical\s+performance\s+scient\w*|performance\s+scient\w*"
     r")\b",
     re.IGNORECASE,
 )
@@ -283,7 +285,8 @@ DATA_ROLE_RE = re.compile(
     r"scienziato\s+dei\s+dati|ingegnere\s+dei\s+dati|analista\s+dati|"
     r"cientista\s+de\s+dados|engenheiro\s+de\s+dados|analista\s+de\s+dados|"
     r"stagiaire\s+data|ing[eé]nieur\s+data|"
-    r"dataanalytiker\w*|datavetare|maskininl[äa]rning"
+    r"dataanalytiker\w*|datavetare|maskininl[äa]rning|"
+    r"cientista\s+do\s+esporte|analista\s+de\s+intelig[eê]ncia"
     r")\b",
     re.IGNORECASE,
 )
@@ -309,6 +312,7 @@ NEGATIVE_EXCLUDE_RE = re.compile(
     r"greenkeeper|platzwart|rasenpflege|ordnungsdienst|stadionordner|fahrdienst|buchhalter|sachbearbeiter|kassendienst|fu[sß]ballschule|"
     r"publikv[äa]rd\w*|kioskpersonal|evenemangspersonal|matchdagspersonal|fysioterapeut|vaktm[äa]stare|ordningsvakt|"
     r"reng[øo]ring|bogholder\w*|kommunikation|l[øo]n\w*|k[øo]kken|billet\w*|"
+    r"jovem\s+aprendiz|departamento\s+pessoal|atendimento|vendedor\w*|recep[cç][aã]o|portaria|motorista|"
     r"cookie|privacy\s+policy|terms\s+of\s+use|contact\s+us|sign\s+in|log\s+in"
     r")\b",
     re.IGNORECASE,
@@ -374,7 +378,24 @@ REQUIREMENTS_HINTS: dict[str, str] = {
     "Portuguese": r"\bportuguese\b|\bportugu[eê]s\b|\bolheiro|\bprospec[cç][aã]o|\ban[aá]lise\s+de\s+jogo|\best[aá]gio",
     "Swedish": r"\bswedish\b|\bsvenska\b|\bmatchanalytiker|\bvideoanalytiker|\btalangscout|\bfotboll",
     "Danish": r"\bdanish\b|\bdansk\b|\bkampanalytiker|\bfodboldscout|\bfodbold|\bstudentermedhj[æa]lper",
+    "Japanese": r"\bjapanese\b|スカウト|アナリスト|強化部|分析|データサイエンティスト",
 }
+
+
+CJK_CHAR_RE = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]")
+CJK_POSITIVE_RE = re.compile(
+    r"(スカウト|強化部|戦術分析|映像分析|試合分析|分析担当|アナリスト|"
+    r"テクニカルスタッフ|パフォーマンスアナリスト|ビデオアナリスト|マッチアナリスト|"
+    r"スポーツサイエンス|タレントID|データサイエンティスト|データアナリスト|データエンジニア)"
+)
+CJK_DATA_RE = re.compile(r"(データサイエンティスト|データアナリスト|データエンジニア|データ分析|機械学習|AIエンジニア)")
+CJK_VIDEO_RE = re.compile(r"(映像分析|戦術分析|試合分析|ビデオアナリスト|マッチアナリスト|パフォーマンスアナリスト|アナリスト)")
+CJK_NEGATIVE_RE = re.compile(
+    r"(セールス|営業|受付|チケット|グッズ|経理|総務|広報|ホームタウン|"
+    r"スクールコーチ|スクール部|運営スタッフ|イベント|飲食|清掃|警備|理学療法士|トレーナー|管理栄養士)"
+)
+CJK_INTERN_RE = re.compile(r"(インターン|学生アルバイト|学生募集)")
+CJK_VOLUNTEER_RE = re.compile(r"(ボランティア)")
 
 DEADLINE_RE = re.compile(r"\b(20\d{2}-\d{2}-\d{2})\b")
 
@@ -461,8 +482,10 @@ def title_dedup_key(title: str, club_name: str = "") -> str:
     t = re.sub(r"^(?:teil-\s*/\s*vollzeit|teilzeit|vollzeit)\s+", "", t)
     # Strip trailing location/campus suffixes when role title precedes it (e.g. "... zuzenhausen")
     t = re.sub(r"\s+(?:zuzenhausen|hoff[ei]nheim|m[uü]nchen|frankfurt|leipzig|augsburg|london|birmingham|leeds|bradford|huddersfield)$", "", t)
-    t = re.sub(r"[^a-z0-9]+", " ", t).strip()
-    return t
+    ascii_key = re.sub(r"[^a-z0-9]+", " ", t).strip()
+    if ascii_key:
+        return ascii_key
+    return re.sub(r"[^\w]+", " ", t, flags=re.UNICODE).strip()
 
 
 def make_role_fingerprint(club_id: str, title: str, role_track: str) -> str:
@@ -492,6 +515,8 @@ def is_boilerplate_title(title: str) -> bool:
     if BOILERPLATE_LINK_RE.match(t):
         return True
     if " " not in t and not is_relevant_football_role(t):
+        if CJK_CHAR_RE.search(t) and len(t) >= 4:
+            return False
         return True
     return False
 
@@ -511,9 +536,13 @@ def is_relevant_football_role(title: str, summary: str = "") -> bool:
     if EDITORIAL_ARTICLE_RE.search(t):
         return False
 
-    has_strong = bool(STRONG_POSITIVE_RE.search(t))
-    has_data = bool(DATA_ROLE_RE.search(t))
+    has_cjk_pos = bool(CJK_POSITIVE_RE.search(t))
+    has_strong = bool(STRONG_POSITIVE_RE.search(t)) or has_cjk_pos
+    has_data = bool(DATA_ROLE_RE.search(t)) or bool(CJK_DATA_RE.search(t))
     if not (has_strong or has_data):
+        return False
+
+    if CJK_NEGATIVE_RE.search(t) and not has_cjk_pos:
         return False
 
     if NEGATIVE_EXCLUDE_RE.search(t):
@@ -565,10 +594,18 @@ def classify_listing(
     clean_title = normalize_job_title(listing.title)
     blob = f"{clean_title} {listing.summary} {listing.location}"
 
-    if INTERN_RE.search(clean_title) or INTERN_RE.search(listing.summary[:250]):
+    if (
+        INTERN_RE.search(clean_title)
+        or INTERN_RE.search(listing.summary[:250])
+        or CJK_INTERN_RE.search(clean_title)
+    ):
         role_track = "intern"
         intern_type = "unpaid" if UNPAID_INTERN_RE.search(blob) else "paid"
-    elif VOLUNTEER_RE.search(clean_title) or VOLUNTEER_RE.search(listing.summary[:250]):
+    elif (
+        VOLUNTEER_RE.search(clean_title)
+        or VOLUNTEER_RE.search(listing.summary[:250])
+        or CJK_VOLUNTEER_RE.search(clean_title)
+    ):
         role_track = "volunteer"
         intern_type = None
     else:
@@ -582,9 +619,9 @@ def classify_listing(
     else:
         work_mode = "On-Site"
 
-    if DATA_DISCIPLINE_RE.search(clean_title):
+    if DATA_DISCIPLINE_RE.search(clean_title) or CJK_DATA_RE.search(clean_title):
         discipline = "Data / Quantitative"
-    elif VIDEO_DISCIPLINE_RE.search(clean_title):
+    elif VIDEO_DISCIPLINE_RE.search(clean_title) or CJK_VIDEO_RE.search(clean_title):
         discipline = "Video Analysis"
     elif DATA_DISCIPLINE_RE.search(listing.summary[:250]):
         discipline = "Data / Quantitative"
@@ -1299,7 +1336,10 @@ def adapter_hibob_json(club: dict[str, Any], fetcher: SharedHTTPFetcher) -> tupl
 
 
 def adapter_redbull_jobs(club: dict[str, Any], fetcher: SharedHTTPFetcher) -> tuple[int | None, list[RawListing], str]:
-    api_url = "https://jobs.redbull.com/api/search?locale=de&searchText=Leipzig&pageSize=50"
+    locale = "pt" if club.get("league_id") == "bra_s1" else "de"
+    search_q = urllib.parse.quote_plus(club.get("company_filter") or club.get("city") or "Leipzig")
+    api_url = f"https://jobs.redbull.com/api/search?locale={locale}&searchText={search_q}&pageSize=50"
+    base_prefix = "https://jobs.redbull.com/pt-br/" if locale == "pt" else "https://jobs.redbull.com/de/"
     status, text, err = fetcher.get(api_url)
     if not err and text:
         try:
@@ -1317,9 +1357,9 @@ def adapter_redbull_jobs(club: dict[str, Any], fetcher: SharedHTTPFetcher) -> tu
                         continue
                     title = clean_text(str(row.get("title") or row.get("name") or ""))
                     slug = str(row.get("slug") or row.get("url") or row.get("applyUrl") or "")
-                    job_url = urllib.parse.urljoin("https://jobs.redbull.com/de/", slug) if slug else club["career_url"]
-                    loc = clean_text(str(row.get("location") or row.get("city") or "Leipzig"))
-                    org = clean_text(str(row.get("company") or row.get("department") or "RB Leipzig"))
+                    job_url = urllib.parse.urljoin(base_prefix, slug) if slug else club["career_url"]
+                    loc = clean_text(str(row.get("location") or row.get("city") or club.get("city") or ""))
+                    org = clean_text(str(row.get("company") or row.get("department") or club["name"]))
                     if title:
                         listings.append(RawListing(title=title, url=job_url, summary=f"{org} {loc}", location=loc, company=org))
             if listings:
@@ -1328,6 +1368,68 @@ def adapter_redbull_jobs(club: dict[str, Any], fetcher: SharedHTTPFetcher) -> tu
             pass
 
     return adapter_multilingual_html(club, fetcher)
+
+
+def adapter_gupy(club: dict[str, Any], fetcher: SharedHTTPFetcher) -> tuple[int | None, list[RawListing], str]:
+    endpoint = club.get("feed_endpoint") or club["career_url"]
+    status, text, err = fetcher.get(endpoint)
+    if err or not text:
+        return status, [], err or "Empty Gupy HTML"
+
+    listings: list[RawListing] = []
+    seen_keys: set[str] = set()
+
+    m = re.search(
+        r"<script[^>]*id=[\"']__NEXT_DATA__[\"'][^>]*>(.*?)</script>",
+        text,
+        re.IGNORECASE | re.DOTALL,
+    )
+    if m:
+        try:
+            payload = json.loads(m.group(1).strip())
+
+            def _walk_gupy(node: Any, depth: int = 0) -> None:
+                if depth > 16:
+                    return
+                if isinstance(node, dict):
+                    nm = node.get("name") or node.get("title")
+                    if isinstance(nm, str) and any(
+                        k in node for k in ("jobUrl", "workplaceType", "careerPageId", "departmentName", "isRemoteWork", "publishedDate")
+                    ):
+                        cleaned = normalize_job_title(nm)
+                        k = title_dedup_key(cleaned, club["name"])
+                        if cleaned and k and k not in seen_keys:
+                            seen_keys.add(k)
+                            jid = str(node.get("id") or "")
+                            raw_u = str(node.get("jobUrl") or "")
+                            if not raw_u and jid:
+                                raw_u = urllib.parse.urljoin(endpoint, f"/jobs/{jid}")
+                            full_u = urllib.parse.urljoin(endpoint, raw_u) if raw_u else endpoint
+                            city = str(node.get("city") or "")
+                            state = str(node.get("state") or "")
+                            loc = ", ".join(x for x in (city, state) if x)
+                            wtype = str(node.get("workplaceType") or "")
+                            dept = str(node.get("departmentName") or node.get("type") or "")
+                            desc = clean_text(str(node.get("description") or f"{dept} {wtype} {loc}"))
+                            listings.append(
+                                RawListing(title=cleaned, url=full_u, summary=desc[:450], location=loc, company=club["name"])
+                            )
+                    for val in node.values():
+                        if isinstance(val, (dict, list)):
+                            _walk_gupy(val, depth + 1)
+                elif isinstance(node, list):
+                    for item in node[:500]:
+                        if isinstance(item, (dict, list)):
+                            _walk_gupy(item, depth + 1)
+
+            _walk_gupy(payload)
+        except Exception:
+            pass
+
+    if listings:
+        return status, listings, ""
+
+    return adapter_multilingual_html(club, fetcher, override_html=(status, text))
 
 
 def adapter_teamwork_online(club: dict[str, Any], fetcher: SharedHTTPFetcher) -> tuple[int | None, list[RawListing], str]:
@@ -1924,6 +2026,8 @@ def scrape_single_club(
             status, raw_list, err = adapter_hibob_json(club, spy)
         elif provider == "redbull_jobs":
             status, raw_list, err = adapter_redbull_jobs(club, spy)
+        elif provider == "gupy":
+            status, raw_list, err = adapter_gupy(club, spy)
         elif provider == "teamwork_online":
             status, raw_list, err = adapter_teamwork_online(club, spy)
         elif provider == "efl_irecruit":
@@ -1961,6 +2065,8 @@ def _playwright_target_url(club: dict[str, Any]) -> str:
         return "https://fulhamfc.careers.hibob.com/jobs"
     if cid == "rb_leipzig":
         return "https://jobs.redbull.com/de?searchText=Leipzig"
+    if cid == "red_bull_bragantino":
+        return "https://jobs.redbull.com/pt-br?searchText=Bragantino"
     return club.get("career_url") or club.get("feed_endpoint") or ""
 
 

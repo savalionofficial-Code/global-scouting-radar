@@ -1,19 +1,21 @@
 # Direct Club Feed Confidence Audit (Single-Pass v2.1)
-**Generated:** `2026-12-05T13:49:58Z` | **Clubs Audited:** `339` | **Verified Working:** `234/339 (69.0%)` (`234/238 = 98.3%` of mapped clubs) | **Roles Found:** `38` | **Playwright Recovered:** `12`
+**Generated:** `2026-12-05T14:08:24Z` | **Clubs Audited:** `391` | **Verified Working:** `247/391 (63.2%)` (`247/251 = 98.4%` of mapped clubs) | **Roles Found:** `39` | **Playwright Recovered:** `13`
 
 ## 1. Confidence Tier Breakdown
 | Confidence Tier | Clubs | Share | Meaning |
 | :--- | :---: | :---: | :--- |
-| `PASS_ROLES_FOUND` | 29 | 8.6% | HTTP/Browser 2xx + live scouting/analysis roles extracted |
-| `PASS_BOARD_VERIFIED` | 205 | 60.5% | Verified healthy board with 0 scouting roles today (includes 33 verified shared-board 0-posting clubs) |
+| `PASS_ROLES_FOUND` | 30 | 7.7% | HTTP/Browser 2xx + live scouting/analysis roles extracted |
+| `PASS_BOARD_VERIFIED` | 217 | 55.5% | Verified healthy board with 0 scouting roles today (includes 33 verified shared-board 0-posting clubs) |
 | `WARN_SILENT_EMPTY_OR_JS` | 1 | 0.3% | HTTP 2xx, but 0 valid listings parsed (JS SPA or empty custom board) |
-| `FAIL_BLOCKED_OR_HTTP` | 3 | 0.9% | HTTP 202/4xx/5xx, WAF/Cloudflare challenge, or timeout |
-| `SKIP_UNVERIFIED_GAP` | 101 | 29.8% | Marked `needs_verification` in `clubs_registry.json` |
+| `FAIL_BLOCKED_OR_HTTP` | 3 | 0.8% | HTTP 202/4xx/5xx, WAF/Cloudflare challenge, or timeout |
+| `SKIP_UNVERIFIED_GAP` | 140 | 35.8% | Marked `needs_verification` in `clubs_registry.json` |
 
 ## 2. League Reliability Scorecard
 | League | Clubs | Pass (Roles) | Pass (Verified 0) | Warn (Silent/JS) | Fail (HTTP/WAF) | Gap | Verified Working % |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| A-League Men | 12 | 0 | 4 | 0 | 0 | 8 | **33.3%** |
 | Belgian Pro League | 18 | 4 | 12 | 0 | 1 | 1 | **88.9%** |
+| Brasileirão Série A | 20 | 0 | 5 | 0 | 0 | 15 | **25.0%** |
 | Danish Superliga | 12 | 1 | 3 | 0 | 0 | 8 | **33.3%** |
 | EFL Championship | 24 | 6 | 16 | 0 | 0 | 2 | **91.7%** |
 | EFL League One | 24 | 1 | 23 | 0 | 0 | 0 | **100.0%** |
@@ -23,28 +25,32 @@
 | Bundesliga | 18 | 2 | 16 | 0 | 0 | 0 | **100.0%** |
 | 2. Bundesliga | 18 | 0 | 10 | 0 | 0 | 8 | **55.6%** |
 | Serie A | 20 | 0 | 4 | 0 | 0 | 16 | **20.0%** |
+| J1 League | 20 | 0 | 4 | 0 | 0 | 16 | **20.0%** |
 | Eredivisie | 18 | 3 | 14 | 0 | 0 | 1 | **94.4%** |
 | Liga Portugal | 18 | 0 | 2 | 0 | 0 | 16 | **11.1%** |
 | Scottish Premiership | 12 | 0 | 11 | 0 | 1 | 0 | **91.7%** |
 | Swiss Super League | 12 | 0 | 7 | 0 | 0 | 5 | **58.3%** |
 | Allsvenskan | 16 | 1 | 1 | 0 | 0 | 14 | **12.5%** |
 | Major League Soccer | 30 | 3 | 27 | 0 | 0 | 0 | **100.0%** |
-| NWSL | 16 | 4 | 12 | 0 | 0 | 0 | **100.0%** |
+| NWSL | 16 | 5 | 11 | 0 | 0 | 0 | **100.0%** |
 | USL Championship | 25 | 0 | 25 | 0 | 0 | 0 | **100.0%** |
 
 ## 3. Adapter Performance (By ATS Provider)
 | ATS Provider | Clubs | Verified Working | Playwright Recovered | Warn | Fail | Roles Found |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `unverified` | 97 | 0 | 0 | 0 | 0 | 0 |
-| `custom_club_page` | 90 | 89 | 6 | 0 | 1 | 18 |
-| `teamwork_online` | 67 | 67 | 0 | 0 | 0 | 9 |
+| `unverified` | 136 | 0 | 0 | 0 | 0 | 0 |
+| `custom_club_page` | 99 | 98 | 6 | 0 | 1 | 18 |
+| `teamwork_online` | 67 | 67 | 0 | 0 | 0 | 10 |
 | `efl_irecruit` | 33 | 33 | 0 | 0 | 0 | 4 |
 | `custom_portal_unverified_ats` | 13 | 13 | 2 | 0 | 0 | 1 |
 | `club_news_feed` | 8 | 5 | 1 | 0 | 1 | 0 |
 | `teamtailor` | 6 | 6 | 0 | 0 | 0 | 2 |
 | `workday` | 4 | 4 | 0 | 0 | 0 | 1 |
 | `talos_ats` | 3 | 3 | 0 | 0 | 0 | 3 |
+| `gupy` | 2 | 2 | 0 | 0 | 0 | 0 |
+| `redbull_jobs` | 2 | 2 | 2 | 0 | 0 | 0 |
 | `people_first` | 2 | 2 | 2 | 0 | 0 | 0 |
+| `solides` | 1 | 1 | 0 | 0 | 0 | 0 |
 | `emply` | 1 | 1 | 0 | 0 | 0 | 0 |
 | `unknown` | 1 | 0 | 0 | 0 | 0 | 0 |
 | `pinpoint` | 1 | 1 | 0 | 0 | 0 | 0 |
@@ -56,13 +62,12 @@
 | `sap_successfactors` | 1 | 1 | 0 | 0 | 0 | 0 |
 | `softgarden` | 1 | 1 | 0 | 0 | 0 | 0 |
 | `hrworks` | 1 | 1 | 0 | 0 | 0 | 0 |
-| `redbull_jobs` | 1 | 1 | 1 | 0 | 0 | 0 |
 | `personio` | 1 | 1 | 0 | 0 | 0 | 0 |
 | `external_board_only` | 1 | 0 | 0 | 0 | 0 | 0 |
 | `successfactors` | 1 | 1 | 0 | 0 | 0 | 0 |
 | `paylocity` | 1 | 1 | 0 | 0 | 0 | 0 |
 
-## 4. Extracted Scouting & Analysis Roles (38 total across 29 clubs)
+## 4. Extracted Scouting & Analysis Roles (39 total across 30 clubs)
 * **Cercle Brugge K.S.V.** (`bel_pro`, `custom_club_page`): Cercle is looking for an intern Performance Analyst
 * **KV Mechelen** (`bel_pro`, `custom_club_page`): Scout dames- en meisjesvoetbal
 * **Royal Antwerp F.C.** (`bel_pro`, `custom_club_page`): Scout/Screener
@@ -90,6 +95,7 @@
 * **Seattle Sounders FC** (`usa_mls`, `teamwork_online`): 2027 Performance Internship (Educational) - Reign FC; 2027 Performance Internship (Educational) - Sounders FC
 * **Denver Summit FC** (`usa_nwsl`, `teamwork_online`): Assistant Video Analyst
 * **Gotham FC** (`usa_nwsl`, `teamwork_online`): Performance Analyst
+* **Kansas City Current** (`usa_nwsl`, `teamwork_online`): Lead Performance Scientist
 * **San Diego Wave FC** (`usa_nwsl`, `teamwork_online`): Performance Analyst
 * **Seattle Reign FC** (`usa_nwsl`, `teamwork_online`): 2027 Performance Internship (Educational) - Reign FC
 
