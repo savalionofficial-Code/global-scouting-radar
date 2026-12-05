@@ -254,7 +254,16 @@ STRONG_POSITIVE_RE = re.compile(
     r"tegenstanderanaly\w*|data-?analist\w*|"
     r"analyste\s+vid[eé]o|analyse\s+vid[eé]o|analyste\s+(?:de\s+)?performance|"
     r"analyste\s+tactique|cellule\s+de\s+recrutement|recruteur\s+(?:sportif|football|jeunes)|"
-    r"d[eé]pistage|analytique\s+sportive|intelligence\s+sportive"
+    r"d[eé]pistage|analytique\s+sportive|intelligence\s+sportive|"
+    r"stagiaire\s+sports?\s+scien\w*|analyste\s+(?:match|data|donn[eé]es|football)|"
+    r"ojeador\w*|captaci[oó]n\s+de\s+talento|secretar[ií]a\s+t[eé]cnica|"
+    r"analista\s+(?:t[aá]ctico|de\s+v[ií]deo|de\s+rendimiento|de\s+f[uú]tbol|de\s+partido|de\s+rivales|de\s+datos)|"
+    r"an[aá]lisis\s+(?:t[aá]ctico|de\s+v[ií]deo|de\s+rendimiento)|inteligencia\s+deportiva|"
+    r"osservatore(?:\s+(?:calcistico|calcio|giovanile))?|area\s+scouting|responsabile\s+scouting|"
+    r"analista\s+(?:tattico|video|calcio|di\s+performance|delle\s+prestazioni)|analisi\s+tattica|"
+    r"olheiro\w*|prospec[cç][aã]o\s+(?:desportiva|de\s+talentos|de\s+jogadores)|"
+    r"analista\s+(?:de\s+jogo|de\s+v[ií]deo|t[aá]tico|de\s+desempenho|de\s+performance|desportivo)|"
+    r"an[aá]lise\s+(?:de\s+jogo|t[aá]tica|de\s+v[ií]deo|de\s+desempenho)|observa[cç][aã]o\s+e\s+an[aá]lise"
     r")\b",
     re.IGNORECASE,
 )
@@ -265,7 +274,11 @@ DATA_ROLE_RE = re.compile(
     r"machine\s+learning|ai\s+engineer|ki[- ]?engineer|"
     r"datenanaly\w*|sport(?:s)?\s+scien\w*\s+intern|"
     r"quantitative\s+analy\w*|research\s+scien\w*|"
-    r"stage\s+data|werkstudent\s+(?:ki|ai|data|bi)"
+    r"stage\s+data|werkstudent\s+(?:ki|ai|data|bi)|"
+    r"cient[ií]fico\s+de\s+datos|ingeniero\s+de\s+datos|analista\s+de\s+datos|"
+    r"scienziato\s+dei\s+dati|ingegnere\s+dei\s+dati|analista\s+dati|"
+    r"cientista\s+de\s+dados|engenheiro\s+de\s+dados|analista\s+de\s+dados|"
+    r"stagiaire\s+data|ing[eé]nieur\s+data"
     r")\b",
     re.IGNORECASE,
 )
@@ -285,19 +298,22 @@ NEGATIVE_EXCLUDE_RE = re.compile(
     r"verkoop|kassa|horeca|schoonmaak|beveiliging|fysiotherapeut|"
     r"vertrieb|buchhaltung|gastronomie|reinigung|empfang|hausmeister|"
     r"billetterie|comptable|accueil|nettoyage|kin[eé]sith[eé]rapeute|presse|m[eé]dias|"
+    r"taquilla\w*|limpieza|seguridad|camarero\w*|cocinero\w*|tienda|contabilidad|recursos\s+humanos|fisioterapeuta|mantenimiento|"
+    r"biglietteria|pulizie|sicurezza|cameriere|cuoco|vendite|contabilit[aà]|risorse\s+umane|fisioterapista|manutenzione|hostess|magazziniere|"
+    r"bilheteira|limpeza|seguran[cç]a|cozinheiro|loja|contabilidade|rececionista|manuten[cç][aã]o|armaz[eé]m|"
     r"cookie|privacy\s+policy|terms\s+of\s+use|contact\s+us|sign\s+in|log\s+in"
     r")\b",
     re.IGNORECASE,
 )
 
 FOOTBALL_CONTEXT_RE = re.compile(
-    r"\b(football|soccer|sporting|first\s+team|academy|player|recruitment|scout|match|tactical|nlz|jeugd|voetbal|fu[sß]ball|spiel)\b",
+    r"\b(football|soccer|sporting|first\s+team|academy|player|recruitment|scout|match|tactical|nlz|jeugd|voetbal|fu[sß]ball|spiel|f[uú]tbol|cantera|calcio|primavera|futebol|forma[cç][aã]o|equipe\s+pro|centre\s+de\s+formation)\b",
     re.IGNORECASE,
 )
 
 INTERN_RE = re.compile(
     r"\b(intern(?:ship)?|placement|praktik\w*|pflichtpraktik\w*|werkstudent\w*|"
-    r"stage|stagiair\w*|sandwich\s+year|student\s+analyst|bsc\s+placement|msc\s+placement)\b",
+    r"stage|stagiair\w*|alternan\w*|becario\w*|pr[aá]cticas|tirocin\w*|est[aá]gio|estagi[aá]ri\w*|sandwich\s+year|student\s+analyst|bsc\s+placement|msc\s+placement)\b",
     re.IGNORECASE,
 )
 UNPAID_INTERN_RE = re.compile(
@@ -305,11 +321,11 @@ UNPAID_INTERN_RE = re.compile(
     re.IGNORECASE,
 )
 VOLUNTEER_RE = re.compile(
-    r"\b(volunteer|voluntary|unpaid\s+scout|vrijwillig\w*|ehrenamt\w*|b[eé]n[eé]vole)\b",
+    r"\b(volunteer|voluntary|unpaid\s+scout|vrijwillig\w*|ehrenamt\w*|b[eé]n[eé]vole|voluntario\w*|volontario\w*|volunt[aá]rio\w*)\b",
     re.IGNORECASE,
 )
 REMOTE_RE = re.compile(
-    r"\b(remote|home[- ]?based|work\s+from\s+home|homeoffice|thuiswerk\w*|t[eé]l[eé]travail)\b",
+    r"\b(remote|home[- ]?based|work\s+from\s+home|homeoffice|thuiswerk\w*|t[eé]l[eé]travail|remoto|teletrabajo|smart\s+working|lavoro\s+agile|teletrabalho)\b",
     re.IGNORECASE,
 )
 HYBRID_RE = re.compile(
@@ -318,12 +334,12 @@ HYBRID_RE = re.compile(
 )
 DATA_DISCIPLINE_RE = re.compile(
     r"\b(data|scien\w*|analytics|analytique|engineer|machine\s+learning|\bai\b|\bki\b|"
-    r"python|sql|quantitative|daten|bi\b|intelligence)\b",
+    r"python|sql|quantitative|daten|datos|dati|dados|donn[eé]es|cient[ií]fic\w*|cientista|bi\b|intelligence)\b",
     re.IGNORECASE,
 )
 VIDEO_DISCIPLINE_RE = re.compile(
     r"\b(video|performance\s+analy\w*|opposition|match\s+analy\w*|tactical\s+analy\w*|"
-    r"spielanaly\w*|wedstrijdanaly\w*|prestatieanalist\w*|analyste\w*|tagging|coding|set[- ]?piece)\b",
+    r"spielanaly\w*|wedstrijdanaly\w*|prestatieanalist\w*|analyste\w*|tagging|coding|set[- ]?piece|v[ií]deo|analista\s+(?:t[aá]ctic\w*|tattic\w*|de\s+jogo|de\s+partido|de\s+rendimiento|de\s+desempenho)|an[aá]lise\s+de\s+jogo|analisi\s+tattica)\b",
     re.IGNORECASE,
 )
 
@@ -344,7 +360,10 @@ REQUIREMENTS_HINTS: dict[str, str] = {
     "FA Talent ID": r"\bfa\s+talent\s+id",
     "German": r"\bgerman\b|\bdeutsch\b|\bspielanaly|\bpraktikant",
     "Dutch": r"\bdutch\b|\bnederlands\b|\bvacature|\bjeugdscout|\bvideo-?analist",
-    "French": r"\bfrench\b|\bfran[cç]ais\b|\bd[eé]pistage|\banalyste\s+vid",
+    "French": r"\bfrench\b|\bfran[cç]ais\b|\bd[eé]pistage|\banalyste\s+vid|\bstagiaire",
+    "Spanish": r"\bspanish\b|\bespa[nñ]ol\b|\bojeador|\bcaptaci[oó]n|\banalista\s+(?:t[aá]ctico|de\s+v[ií]deo|de\s+datos)",
+    "Italian": r"\bitalian\b|\bitaliano\b|\bosservatore|\banalisi\s+tattica|\btirocinio",
+    "Portuguese": r"\bportuguese\b|\bportugu[eê]s\b|\bolheiro|\bprospec[cç][aã]o|\ban[aá]lise\s+de\s+jogo|\best[aá]gio",
 }
 
 DEADLINE_RE = re.compile(r"\b(20\d{2}-\d{2}-\d{2})\b")
@@ -1689,8 +1708,19 @@ def apply_company_filter(listings: list[RawListing], club: dict[str, Any]) -> li
     for alias in aliases.get(club["club_id"], ()):
         needles.add(alias)
 
+    CROSS_BRAND_EXCLUSIONS = {
+        "seattle_sounders_fc": ("reign fc", "seattle reign"),
+        "seattle_reign_fc": ("sounders fc", "seattle sounders"),
+        "orlando_city_sc": ("orlando pride",),
+        "orlando_pride": ("orlando city b",),
+    }
+    exclusions = CROSS_BRAND_EXCLUSIONS.get(club["club_id"], ())
+
     filtered: list[RawListing] = []
     for item in listings:
+        title_low = (item.title or "").lower()
+        if exclusions and any(ex in title_low for ex in exclusions):
+            continue
         haystack = f"{item.company} {item.title} {item.summary} {item.url}".lower()
         if any(n in haystack for n in needles):
             filtered.append(item)

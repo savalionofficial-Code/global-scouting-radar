@@ -1,10 +1,37 @@
 {
   "schema_version": "1.2",
-  "generated_utc": "2026-12-05T13:07:09Z",
-  "batch_id": "20261205T130709Z",
+  "generated_utc": "2026-12-05T13:31:29Z",
+  "batch_id": "20261205T133129Z",
   "direct_club_roles": 37,
   "curated_pathways": 13,
   "opportunities": [
+    {
+      "id": "dir-paris_saint_germain-30ef01dee4",
+      "role_fingerprint": "30ef01dee4fb32c3531a3af9",
+      "source_type": "direct_club_scrape",
+      "title": "STAGIAIRE SPORTS SCIENTIST F/H - JANVIER 2027",
+      "org": "Paris Saint-Germain",
+      "location": "Paris",
+      "continent": "Europe",
+      "competition": "Ligue 1",
+      "lat": 48.8414,
+      "lon": 2.253,
+      "roleTrack": "intern",
+      "workMode": "On-Site",
+      "discipline": "Data / Quantitative",
+      "status": "Open Now",
+      "deadline": null,
+      "first_seen_utc": "2026-12-05T13:31:29Z",
+      "days_open": 0,
+      "summary": "Campus 015150",
+      "requirements": [
+        "French",
+        "Data / Quantitative",
+        "Ligue 1"
+      ],
+      "url": "https://parissaintgermain.wd3.myworkdayjobs.com/en-US/rejoigneznous/job/Campus/STAGIAIRE-SPORTS-SCIENTIST-F-H_015150",
+      "internType": "paid"
+    },
     {
       "id": "dir-burton_albion-613269991b",
       "role_fingerprint": "613269991b4871df02c5e094",
@@ -460,33 +487,6 @@
         "Bundesliga"
       ],
       "url": "https://jobs.fcaugsburg.de/de?id=b7f563"
-    },
-    {
-      "id": "dir-bayern_munich-e196f2aaf8",
-      "role_fingerprint": "e196f2aaf85179b5765a8e93",
-      "source_type": "direct_club_scrape",
-      "title": "Werkstudent Spielanalyse (m|w|d)",
-      "org": "FC Bayern Munich",
-      "location": "Munich",
-      "continent": "Europe",
-      "competition": "Bundesliga",
-      "lat": 48.2188,
-      "lon": 11.6247,
-      "roleTrack": "intern",
-      "workMode": "On-Site",
-      "discipline": "Scouting / Talent ID",
-      "status": "Open Now",
-      "deadline": null,
-      "first_seen_utc": "2026-11-28T21:30:20Z",
-      "days_open": 0,
-      "summary": "Werkstudent Spielanalyse (m|w|d) Werkstudent Spielanalyse (m|w|d) München, DE 08.11.2026 Direktion Nachwuchsentwicklung & Campus München, DE 08.11.2026",
-      "requirements": [
-        "German",
-        "Scouting / Talent ID",
-        "Bundesliga"
-      ],
-      "url": "https://careers.fcbayern.com/job/M%C3%BCnchen-Werkstudent-Spielanalyse-%28mwd%29/875796901/",
-      "internType": "paid"
     },
     {
       "id": "dir-leeds_united-158cbf3b55",
