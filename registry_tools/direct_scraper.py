@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Global Football Scouting & Analysis Radar — Direct Club ATS & Multilingual Scraper (v2.1)
+Global Football Scouting & Analysis Radar — Direct Club ATS & Multilingual Scraper (v2.2)
 =========================================================================================
 Single-pass scraper + built-in confidence auditor + selective Playwright fallback.
 
@@ -405,7 +405,12 @@ def title_dedup_key(title: str, club_name: str = "") -> str:
     t = normalize_job_title(title).lower()
     if club_name:
         t = t.replace(club_name.lower(), " ")
+    # Strip gender markers like (m/w/d) or (m|w|d)
     t = re.sub(r"\(\s*m\s*[/|*]\s*w\s*[/|*]\s*d\s*\)", " ", t)
+    # Strip leading German employment/shift prefixes (e.g. "Vollzeit ", "Teil-/Vollzeit ")
+    t = re.sub(r"^(?:teil-\s*/\s*vollzeit|teilzeit|vollzeit)\s+", "", t)
+    # Strip trailing location/campus suffixes when role title precedes it (e.g. "... zuzenhausen")
+    t = re.sub(r"\s+(?:zuzenhausen|hoff[ei]nheim|m[uü]nchen|frankfurt|leipzig|augsburg|london|birmingham|leeds|bradford|huddersfield)$", "", t)
     t = re.sub(r"[^a-z0-9]+", " ", t).strip()
     return t
 
