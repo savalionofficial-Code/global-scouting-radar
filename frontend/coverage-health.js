@@ -559,7 +559,7 @@
       const btn = document.createElement("button");
       btn.id = "gsr-health-trigger";
       btn.type = "button";
-      btn.title = "Open live 128-club Coverage & Scraper Health telemetry";
+      btn.title = "Open live global Coverage & Scraper Health telemetry";
       btn.innerHTML = `<span class="gsr-dot" id="gsr-trigger-dot"></span><span>Coverage &amp; Health</span><span class="gsr-pill-pct" id="gsr-trigger-pct">...</span>`;
       btn.addEventListener("click", () => openDrawer());
 
@@ -792,7 +792,7 @@
       <div class="gsr-filter-bar">
         <input id="gsr-club-search" class="gsr-input" type="search" placeholder="Search club, ATS, or role title..." value="${esc(state.searchQuery)}" />
         <select id="gsr-league-sel" class="gsr-select">
-          <option value="ALL">All 6 Leagues (${clubs.length})</option>
+          <option value="ALL">All ${leagues.length} Leagues (${clubs.length})</option>
           ${lgOpts}
         </select>
         <select id="gsr-status-sel" class="gsr-select">
@@ -893,7 +893,7 @@
 
       <div class="gsr-tabs">
         <button class="gsr-tab ${state.activeSubtab === "overview" ? "active" : ""}" data-tab="overview">Overview &amp; Leagues</button>
-        <button class="gsr-tab ${state.activeSubtab === "clubs" ? "active" : ""}" data-tab="clubs">128-Club Matrix</button>
+        <button class="gsr-tab ${state.activeSubtab === "clubs" ? "active" : ""}" data-tab="clubs">${d && d.headline ? `${esc(d.headline.total_clubs)}-Club Matrix` : "Club Matrix"}</button>
         <button class="gsr-tab ${state.activeSubtab === "adapters" ? "active" : ""}" data-tab="adapters">ATS Adapters</button>
       </div>
 

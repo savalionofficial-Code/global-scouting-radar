@@ -107,7 +107,14 @@ HOST_SUFFIX_MIN_INTERVAL_SEC: tuple[tuple[str, float], ...] = (
     ("irecruit.efl.com", 0.45),
 )
 
-SPRING_AUTUMN_LEAGUES = {"usa_mls", "usa_nwsl", "bra_s1", "jpn_j1", "swe_all"}
+SPRING_AUTUMN_LEAGUES = {"usa_mls", "usa_nwsl", "usa_uslc", "bra_s1", "jpn_j1", "swe_all"}
+SHARED_TEAMWORK_PATTERNS = (
+    "mls-league-office-soccer-united-marketing",
+    "nwslsoccer/nwsl-league-office",
+    "nwslsoccer/nwsl-jobs",
+    "usl-soccer-jobs/usl-championship-jobs",
+    "usl-soccer-jobs/usl-team-jobs",
+)
 GRACE_MISSED_RUNS = 2
 
 # ---------------------------------------------------------------------------
@@ -130,6 +137,10 @@ GENERIC_CTA_LINKS = {
     "read more",
     "learn more",
     "view details",
+    "view",
+    "view job",
+    "view role",
+    "find out more",
     "more info",
     "view vacancy",
     "apply",
@@ -166,6 +177,14 @@ BARE_SECTION_HEADERS = {
     "vrijwilligers",
     "presse, scouting & médias",
     "presse, scouting & medias",
+    "recruitment & scouting",
+    "recruitment and scouting",
+    "scouting & recruitment",
+    "scouting and recruitment",
+    "analysis & scouting",
+    "scouting & analysis",
+    "football analysis & scouting",
+    "performance & analysis",
 }
 
 BOILERPLATE_LINK_RE = re.compile(
@@ -225,6 +244,8 @@ STRONG_POSITIVE_RE = re.compile(
     r"soccer\s+analy\w*|sporting\s+analy\w*|football\s+data|soccer\s+data|"
     r"football\s+intelligence|player\s+insights?|screener|"
     r"analysis\s+(?:intern|placement|student)|"
+    r"first\s+team\s+analy\w*|academy\s+analy\w*|lead\s+academy\s+analy\w*|"
+    r"club\s+analy\w*|performance\s+intern\w*|"
     r"spielanaly\w*|videoanaly\w*|leistungsanaly\w*|gegneranaly\w*|"
     r"kaderplanung|nachwuchsscout\w*|chefscout\w*|sportanaly\w*|spielbeobacht\w*|"
     r"koordinator\*?in\s+scouting|"
@@ -301,8 +322,8 @@ DATA_DISCIPLINE_RE = re.compile(
     re.IGNORECASE,
 )
 VIDEO_DISCIPLINE_RE = re.compile(
-    r"\b(video|performance\s+analy|opposition|match\s+analy|tactical\s+analy|"
-    r"spielanaly|wedstrijdanaly|prestatieanalist|analyste|tagging|coding|set[- ]?piece)\b",
+    r"\b(video|performance\s+analy\w*|opposition|match\s+analy\w*|tactical\s+analy\w*|"
+    r"spielanaly\w*|wedstrijdanaly\w*|prestatieanalist\w*|analyste\w*|tagging|coding|set[- ]?piece)\b",
     re.IGNORECASE,
 )
 
@@ -504,7 +525,7 @@ def is_shared_league_board(club: dict[str, Any]) -> bool:
     ep = (club.get("feed_endpoint") or "").lower()
     if provider == "efl_irecruit":
         return True
-    if provider == "teamwork_online" and "mls-league-office-soccer-united-marketing" in ep:
+    if provider == "teamwork_online" and any(p in ep for p in SHARED_TEAMWORK_PATTERNS):
         return True
     return False
 
@@ -844,6 +865,21 @@ def _extract_dom_elements(
         for tag in soup.find_all(["nav", "footer", "script", "style", "noscript"]):
             tag.decompose()
 
+        def _resolve_cta_card_heading(a_tag, base_parent):
+            cand = base_parent
+            for _ in range(3):
+                if cand is None:
+                    break
+                hs = cand.find_all(["h2", "h3", "h4", "h5"])
+                if len(hs) == 1:
+                    h_txt = clean_text(hs[0].get_text(" ", strip=True))
+                    if 4 <= len(h_txt) <= 130 and h_txt.lower() not in GENERIC_CTA_LINKS:
+                        return h_txt, clean_text(cand.get_text(" ", strip=True))[:520]
+                if len(hs) > 1:
+                    break
+                cand = cand.find_parent(["tr", "li", "article", "div", "section"])
+            return "", ""
+
         anchors: list[tuple[str, str, str]] = []
         for a in soup.find_all("a", href=True):
             href = a["href"].strip()
@@ -854,6 +890,11 @@ def _extract_dom_elements(
                 if gp is not None:
                     parent = gp
             ctx = clean_text(parent.get_text(" ", strip=True))[:520] if parent else txt
+            if txt and normalize_job_title(txt).lower() in GENERIC_CTA_LINKS:
+                resolved_t, resolved_ctx = _resolve_cta_card_heading(a, parent)
+                if resolved_t:
+                    txt = resolved_t
+                    ctx = resolved_ctx or ctx
             if txt:
                 anchors.append((href, txt, ctx))
 
@@ -1262,7 +1303,7 @@ def adapter_redbull_jobs(club: dict[str, Any], fetcher: SharedHTTPFetcher) -> tu
 
 def adapter_teamwork_online(club: dict[str, Any], fetcher: SharedHTTPFetcher) -> tuple[int | None, list[RawListing], str]:
     endpoint = club.get("feed_endpoint") or club["career_url"]
-    use_cache = "mls-league-office-soccer-united-marketing" in endpoint
+    use_cache = any(p in endpoint.lower() for p in SHARED_TEAMWORK_PATTERNS)
     status, text, err = fetcher.get(endpoint, use_cache=use_cache)
     if err or not text:
         return status, [], err or "Empty TeamWork Online HTML"
@@ -1551,10 +1592,22 @@ def adapter_multilingual_html(
     listings.extend(extract_embedded_json_jobs(text, endpoint, club["name"]))
     seen_keys: set[str] = {title_dedup_key(x.title, club["name"]) for x in listings}
 
+    heading_candidates = [
+        normalize_job_title(ht)
+        for ht, _ in headings
+        if 4 <= len(normalize_job_title(ht)) <= 130
+        and normalize_job_title(ht).lower() not in GENERIC_CTA_LINKS
+    ]
+
     for href, title, ctx in anchors:
         if href.startswith(("#", "javascript:", "mailto:", "tel:")):
             continue
         cleaned = normalize_job_title(title)
+        if cleaned.lower() in GENERIC_CTA_LINKS and ctx and heading_candidates:
+            ctx_low = ctx.lower()
+            matched_hs = [h for h in heading_candidates if h.lower() in ctx_low]
+            if len(matched_hs) == 1:
+                cleaned = matched_hs[0]
         if len(cleaned) < 5 or len(cleaned) > 160 or cleaned.lower() in GENERIC_CTA_LINKS:
             continue
         k = title_dedup_key(cleaned, club["name"])
@@ -1614,6 +1667,24 @@ def apply_company_filter(listings: list[RawListing], club: dict[str, Any]) -> li
         "colorado_rapids": ("rapids",),
         "real_salt_lake": ("rsl", "real salt lake"),
         "rb_leipzig": ("leipzig", "rb leipzig"),
+        "kansas_city_current": ("kc current", "kansas city current"),
+        "gotham_fc": ("nj/ny gotham", "gotham fc"),
+        "seattle_reign_fc": ("reign fc", "seattle reign"),
+        "orlando_pride": ("orlando pride", "orlando city sc & orlando pride"),
+        "chicago_stars_fc": ("chicago stars", "chicago red stars"),
+        "north_carolina_courage": ("nc courage", "north carolina courage"),
+        "san_diego_wave_fc": ("san diego wave", "wave fc"),
+        "portland_thorns_fc": ("portland thorns", "thorns fc"),
+        "racing_louisville_fc": ("racing louisville",),
+        "sporting_club_jacksonville": ("sporting jax", "sporting club jacksonville"),
+        "pittsburgh_riverhounds_sc": ("pittsburgh riverhounds", "riverhounds"),
+        "colorado_springs_switchbacks_fc": ("switchbacks", "colorado springs switchbacks"),
+        "afc_wimbledon": ("wimbledon", "afc wimbledon"),
+        "milton_keynes_dons": ("mk dons", "milton keynes dons"),
+        "peterborough_united": ("peterborough", "posh"),
+        "sheffield_wednesday": ("sheff wed", "sheffield wednesday"),
+        "wycombe_wanderers": ("wycombe",),
+        "stockport_county": ("stockport",),
     }
     for alias in aliases.get(club["club_id"], ()):
         needles.add(alias)
@@ -2758,7 +2829,7 @@ def main() -> None:
         for c in all_clubs
         if c.get("ats_provider") == "teamwork_online"
         and c.get("feed_endpoint")
-        and "mls-league-office-soccer-united-marketing" in c["feed_endpoint"]
+        and any(p in c["feed_endpoint"].lower() for p in SHARED_TEAMWORK_PATTERNS)
     }
     for url in shared_urls:
         fetcher.get(url, use_cache=True)
