@@ -1,8 +1,8 @@
 {
   "schema_version": "1.2",
-  "generated_utc": "2026-12-05T00:58:59Z",
-  "batch_id": "20261205T005859Z",
-  "direct_club_roles": 33,
+  "generated_utc": "2026-12-05T12:49:05Z",
+  "batch_id": "20261205T124905Z",
+  "direct_club_roles": 29,
   "curated_pathways": 13,
   "opportunities": [
     {
@@ -22,7 +22,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-01T01:10:29Z",
-      "days_open": 3,
+      "days_open": 4,
       "summary": "The Chicago Fire Football Club (Chicago Fire FC) is an American professional soccer club that competes in Major League Soccer (MLS), the top U.S. domestic league. Founded on October 8, 1997, on the 126th anniversary of the Great Chicago Fire, the Club began play in 1998 as one of the League’s first expansion franchises. The Fire have won six major domestic titles, including the 1998 MLS Cup; the 1998, 2000, 2003, and 2006 Lamar Hunt U.S. Open Cup",
       "requirements": [
         "Data / Quantitative",
@@ -48,7 +48,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-01T01:10:29Z",
-      "days_open": 3,
+      "days_open": 4,
       "summary": "Job Title: Data Analyst Intern Department: Technical Staff Reports to: Lead Data Scientist, Soccer Analytics Job Summary: As a Data Analyst Intern, you will assist the Lead Data Scientist, Soccer Analytics in various aspects of the role, including pre and post-game match reports, opposition analysis, and additional projects as needed. Your role will be instrumental in providing valuable insights and data-driven support to enhance team performance",
       "requirements": [
         "Data / Quantitative",
@@ -158,56 +158,6 @@
       "url": "https://fulhamfc.careers.hibob.com/jobs"
     },
     {
-      "id": "dir-blackburn_rovers-9cbeeeb71b",
-      "role_fingerprint": "9cbeeeb71ba50498d0586c42",
-      "source_type": "direct_club_scrape",
-      "title": "Recruitment Data Scientist",
-      "org": "Blackburn Rovers",
-      "location": "Blackburn",
-      "continent": "Europe",
-      "competition": "EFL Championship",
-      "lat": 53.7286,
-      "lon": -2.4892,
-      "roleTrack": "paid",
-      "workMode": "On-Site",
-      "discipline": "Data / Quantitative",
-      "status": "Open Now",
-      "deadline": null,
-      "first_seen_utc": "2026-11-28T21:30:20Z",
-      "days_open": 5,
-      "summary": "Recruitment Data Scientist Company Name: Blackburn Rovers Location: Blackburn Vacancy Type: Permanent Position: Club Salary Details: Not Specified Advertising End Date: 04 Dec 2026 Job title: Recruitment Data Scientist Department: Data Science and Football Insights Based at: ... Save Job More Info Apply",
-      "requirements": [
-        "Data / Quantitative",
-        "EFL Championship"
-      ],
-      "url": "https://irecruit.efl.com/vacancies/3509/recruitment-data-scientist.html"
-    },
-    {
-      "id": "dir-blackburn_rovers-1ab206be79",
-      "role_fingerprint": "1ab206be79dee3e8e47829b5",
-      "source_type": "direct_club_scrape",
-      "title": "Head of Academy Performance Analysis",
-      "org": "Blackburn Rovers",
-      "location": "Blackburn",
-      "continent": "Europe",
-      "competition": "EFL Championship",
-      "lat": 53.7286,
-      "lon": -2.4892,
-      "roleTrack": "paid",
-      "workMode": "On-Site",
-      "discipline": "Scouting / Talent ID",
-      "status": "Open Now",
-      "deadline": null,
-      "first_seen_utc": "2026-11-28T21:30:20Z",
-      "days_open": 5,
-      "summary": "Head of Academy Performance Analysis Company Name: Blackburn Rovers Location: Blackburn Vacancy Type: Permanent Position: Academy Non-Coaching Salary Details: Not Specified Advertising End Date: 04 Dec 2026 Job title: Head of Academy Performance Analysis Department: Performance Analysis Based at: ... Save Job More Info Apply",
-      "requirements": [
-        "Scouting / Talent ID",
-        "EFL Championship"
-      ],
-      "url": "https://irecruit.efl.com/vacancies/3519/head-of-academy-performance-analysis.html"
-    },
-    {
       "id": "dir-blackburn_rovers-b5ef33905c",
       "role_fingerprint": "b5ef33905cc63bbe3f06ab7d",
       "source_type": "direct_club_scrape",
@@ -231,31 +181,6 @@
         "EFL Championship"
       ],
       "url": "https://irecruit.efl.com/vacancies/3523/senior-1st-team-performance-analyst.html"
-    },
-    {
-      "id": "dir-bristol_city-ac4fe00261",
-      "role_fingerprint": "ac4fe00261370bdd833188a1",
-      "source_type": "direct_club_scrape",
-      "title": "Head of Player Pipeline Recruitment",
-      "org": "Bristol City",
-      "location": "Bristol",
-      "continent": "Europe",
-      "competition": "EFL Championship",
-      "lat": 51.44,
-      "lon": -2.6203,
-      "roleTrack": "paid",
-      "workMode": "On-Site",
-      "discipline": "Scouting / Talent ID",
-      "status": "Open Now",
-      "deadline": null,
-      "first_seen_utc": "2026-11-28T21:30:20Z",
-      "days_open": 5,
-      "summary": "Head of Player Pipeline Recruitment Company Name: Bristol City Location: Bristol City Vacancy Type: Permanent Position: Academy Non-Coaching Salary Details: Not Specified Advertising End Date: 04 Dec 2026 Club vision: to play football at the highest level. Bristol City is a widely respected institution within English football, defined by its stability, rich heritage, and a track record of elite player development. Lo",
-      "requirements": [
-        "Scouting / Talent ID",
-        "EFL Championship"
-      ],
-      "url": "https://irecruit.efl.com/vacancies/3515/head-of-player-pipeline-recruitment.html"
     },
     {
       "id": "dir-eintracht_frankfurt-2be5c6ee94",
@@ -510,31 +435,6 @@
       ],
       "url": "https://cerclebrugge.be/en/news/articles/stageperformanceanalyst",
       "internType": "paid"
-    },
-    {
-      "id": "dir-crystal_palace-a9c9bd5106",
-      "role_fingerprint": "a9c9bd5106bdceae6e5807a3",
-      "source_type": "direct_club_scrape",
-      "title": "Academy Scout (London)",
-      "org": "Crystal Palace",
-      "location": "London",
-      "continent": "Europe",
-      "competition": "Premier League",
-      "lat": 51.3983,
-      "lon": -0.0855,
-      "roleTrack": "paid",
-      "workMode": "Hybrid",
-      "discipline": "Scouting / Talent ID",
-      "status": "Open Now",
-      "deadline": null,
-      "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 5,
-      "summary": "Job Location: Academy Training Ground, BR3 1NZ Contract Type: Fixed-Term Contract (Part-time) Roles : This vacancy is for multiple roles supporting both our Foundation Phase and Youth Development Phase (YDP). Who we are: We are Crystal Palace Football Club, a Premier League Football Club with more than 160 years of proud history. Spread across three different sites - brand new main offices at Selhurst Park Stadium, our London office, and our Trai",
-      "requirements": [
-        "Scouting / Talent ID",
-        "Premier League"
-      ],
-      "url": "https://careers.cpfc.co.uk/jobs/8095598-academy-scout-london"
     },
     {
       "id": "dir-fc_cincinnati-6b661ea8c9",
