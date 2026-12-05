@@ -2972,6 +2972,17 @@ def persist_run_to_sqlite(
 
 
 def load_active_direct_opportunities(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+    _cutoff_90d = (datetime.now(timezone.utc) - timedelta(days=90)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    _cadence_90d: dict[str, int] = {}
+    _total_seen: dict[str, int] = {}
+    for _cr in conn.execute(
+        "SELECT club_id, COUNT(DISTINCT role_fingerprint) AS tot, "
+        "COUNT(DISTINCT CASE WHEN first_seen_utc >= ? OR last_seen_utc >= ? THEN role_fingerprint END) AS c90 "
+        "FROM jobs_history GROUP BY club_id",
+        (_cutoff_90d, _cutoff_90d),
+    ):
+        _cadence_90d[_cr[0]] = int(_cr[2] or 0)
+        _total_seen[_cr[0]] = int(_cr[1] or 0)
     rows = conn.execute(
         """
         SELECT * FROM jobs_history
@@ -3000,6 +3011,17 @@ def load_active_direct_opportunities(conn: sqlite3.Connection) -> list[dict[str,
             "deadline": r["deadline"],
             "first_seen_utc": r["first_seen_utc"],
             "days_open": r["days_open"],
+            "repost_count": int(r["repost_count"] or 0),
+            "is_reposted": bool((r["repost_count"] or 0) > 0),
+            "club_hiring_cadence_90d": _cadence_90d.get(r["club_id"], 1),
+            "club_total_roles_seen": _total_seen.get(r["club_id"], 1),
+            "urgency_tier": (
+                "reposted" if (r["repost_count"] or 0) > 0
+                else "new_today" if (r["days_open"] or 0) < 1
+                else "fresh" if (r["days_open"] or 0) < 7
+                else "evergreen" if (r["days_open"] or 0) >= 30
+                else "active"
+            ),
             "summary": r["summary"] or "",
             "requirements": json.loads(r["requirements_json"] or "[]"),
             "url": r["canonical_url"],
