@@ -992,8 +992,22 @@ def _extract_dom_elements(
 # ---------------------------------------------------------------------------
 # Thread-Safe HTTP Client (Suffix Throttling, 429 Backoff, HTTP/2 Fallback)
 # ---------------------------------------------------------------------------
+_HOST_COOLDOWN_LOCK = threading.Lock()
+_HOST_COOLDOWN_UNTIL: dict[str, float] = {}
+
+
+def _record_host_cooldown(url: str, cooldown_sec: float) -> None:
+    host = urllib.parse.urlparse(url).netloc.lower()
+    bucket, _ = SharedHTTPFetcher._min_interval_for_host(host)
+    until = time.monotonic() + max(1.0, cooldown_sec)
+    with _HOST_COOLDOWN_LOCK:
+        prev = _HOST_COOLDOWN_UNTIL.get(bucket, 0.0)
+        if until > prev:
+            _HOST_COOLDOWN_UNTIL[bucket] = until
+
+
 class SharedHTTPFetcher:
-    def __init__(self, timeout: int = 20, retries: int = 2) -> None:
+    def __init__(self, timeout: int = 30, retries: int = 2) -> None:
         self.timeout = timeout
         self.retries = retries
         self._get_cache: dict[str, tuple[int | None, str, str]] = {}
@@ -1008,6 +1022,8 @@ class SharedHTTPFetcher:
     @staticmethod
     def _min_interval_for_host(host: str) -> tuple[str, float]:
         h = host.lower()
+        if h == "myworkdayjobs.com" or h.endswith(".myworkdayjobs.com"):
+            return "myworkdayjobs.com", 3.2
         for suffix, gap in HOST_SUFFIX_MIN_INTERVAL_SEC:
             if h == suffix or h.endswith(f".{suffix}"):
                 return suffix, gap
@@ -1021,8 +1037,12 @@ class SharedHTTPFetcher:
         with self._host_meta_lock:
             lock = self._host_locks.setdefault(bucket, threading.Lock())
         with lock:
+            now = time.monotonic()
             last = self._host_last_ts.get(bucket, 0.0)
-            wait = min_gap - (time.monotonic() - last)
+            with _HOST_COOLDOWN_LOCK:
+                cooldown_until = _HOST_COOLDOWN_UNTIL.get(bucket, 0.0)
+            target_ts = max(last + min_gap, cooldown_until)
+            wait = target_ts - now
             if wait > 0:
                 time.sleep(wait)
             self._host_last_ts[bucket] = time.monotonic()
@@ -1031,11 +1051,11 @@ class SharedHTTPFetcher:
     def _backoff_seconds(attempt: int, retry_after: str | None = None, is_429: bool = False) -> float:
         if retry_after:
             try:
-                return min(12.0, max(1.0, float(retry_after)))
+                return min(30.0, max(2.0, float(retry_after)))
             except ValueError:
                 pass
         if is_429:
-            return min(10.0, 2.5 * (attempt + 1))
+            return min(25.0, 6.0 * (attempt + 1))
         return 0.9 * (attempt + 1)
 
     def _httpx_http2_fallback(self, url: str) -> tuple[int | None, str, str] | None:
@@ -1247,10 +1267,19 @@ def adapter_workday_cxs(club: dict[str, Any], fetcher: SharedHTTPFetcher) -> tup
     limit = 20  # Workday CXS caps limit at 20 on most tenants
     last_status: int | None = None
 
-    for _ in range(10):
+    for _ in range(8):
         payload = {"appliedFacets": {}, "limit": limit, "offset": offset, "searchText": ""}
-        status, data, err = fetcher.post_json(endpoint, payload)
-        last_status = status
+        status, data, err = None, None, ""
+        for wd_attempt in range(3):
+            status, data, err = fetcher.post_json(endpoint, payload)
+            last_status = status
+            if status == 429:
+                cooldown = 16.0 if wd_attempt == 0 else 28.0
+                _record_host_cooldown(endpoint, cooldown)
+                if wd_attempt < 2:
+                    time.sleep(cooldown)
+                    continue
+            break
         if err or not isinstance(data, dict):
             # If we already retrieved earlier pages before a late 429, return partial data cleanly
             if listings and status == 429:
