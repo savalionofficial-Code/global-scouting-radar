@@ -115,6 +115,7 @@ SHARED_TEAMWORK_PATTERNS = (
     "usl-soccer-jobs/usl-championship-jobs",
     "usl-soccer-jobs/usl-team-jobs",
     "foot-unis.fr/offres-demploi-clubs",
+    "careers.cityfootballgroup.com",
 )
 GRACE_MISSED_RUNS = 2
 
@@ -586,7 +587,7 @@ def is_shared_league_board(club: dict[str, Any]) -> bool:
     ep = (club.get("feed_endpoint") or "").lower()
     if provider == "efl_irecruit":
         return True
-    if provider == "teamwork_online" and any(p in ep for p in SHARED_TEAMWORK_PATTERNS):
+    if any(p in ep for p in SHARED_TEAMWORK_PATTERNS):
         return True
     return False
 
@@ -1025,6 +1026,8 @@ class SharedHTTPFetcher:
         h = host.lower()
         if h == "myworkdayjobs.com" or h.endswith(".myworkdayjobs.com"):
             return "myworkdayjobs.com", 3.2
+        if h == "hibob.com" or h.endswith(".hibob.com"):
+            return "hibob.com", 2.5
         for suffix, gap in HOST_SUFFIX_MIN_INTERVAL_SEC:
             if h == suffix or h.endswith(f".{suffix}"):
                 return suffix, gap
@@ -2187,8 +2190,8 @@ def should_use_playwright_fallback(outcome: ClubScrapeOutcome, club: dict[str, A
     # Never waste browser time on healthy shared boards that simply had 0 listings for one club today
     if is_shared_league_board(club) and outcome.raw_extracted_count >= 10:
         return False
-    # Don't run Playwright on Workday CXS API (better handled via HTTP throttle/backoff)
-    if club.get("ats_provider") == "workday":
+    # Allow Playwright fallback on Workday only when CXS API returns HTTP 429
+    if club.get("ats_provider") == "workday" and outcome.http_status != 429:
         return False
     return outcome.confidence_tier in ("FAIL_BLOCKED_OR_HTTP", "WARN_SILENT_EMPTY_OR_JS")
 
@@ -3036,7 +3039,7 @@ def main() -> None:
     parser.add_argument("--league", type=str, default=None)
     parser.add_argument("--club", type=str, default=None)
     parser.add_argument("--workers", type=int, default=8)
-    parser.add_argument("--timeout", type=int, default=20)
+    parser.add_argument("--timeout", type=int, default=30)
     parser.add_argument(
         "--playwright-fallback",
         action="store_true",
@@ -3084,8 +3087,7 @@ def main() -> None:
     shared_urls = {
         c.get("feed_endpoint")
         for c in all_clubs
-        if c.get("ats_provider") == "teamwork_online"
-        and c.get("feed_endpoint")
+        if c.get("feed_endpoint")
         and any(p in c["feed_endpoint"].lower() for p in SHARED_TEAMWORK_PATTERNS)
     }
     for url in shared_urls:
