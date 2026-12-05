@@ -1,36 +1,36 @@
 # Direct Club Feed Confidence Audit (Single-Pass v2.1)
-**Generated:** `2026-12-05T18:41:38Z` | **Clubs Audited:** `391` | **Verified Working:** `275/391 (70.3%)` (`275/280 = 98.2%` of mapped clubs) | **Roles Found:** `40` | **Playwright Recovered:** `20`
+**Generated:** `2026-12-05T19:01:31Z` | **Clubs Audited:** `391` | **Verified Working:** `291/391 (74.4%)` (`291/294 = 99.0%` of mapped clubs) | **Roles Found:** `41` | **Playwright Recovered:** `15`
 
 ## 1. Confidence Tier Breakdown
 | Confidence Tier | Clubs | Share | Meaning |
 | :--- | :---: | :---: | :--- |
-| `PASS_ROLES_FOUND` | 31 | 7.9% | HTTP/Browser 2xx + live scouting/analysis roles extracted |
-| `PASS_BOARD_VERIFIED` | 244 | 62.4% | Verified healthy board with 0 scouting roles today (includes 33 verified shared-board 0-posting clubs) |
+| `PASS_ROLES_FOUND` | 32 | 8.2% | HTTP/Browser 2xx + live scouting/analysis roles extracted |
+| `PASS_BOARD_VERIFIED` | 259 | 66.2% | Verified healthy board with 0 scouting roles today (includes 33 verified shared-board 0-posting clubs) |
 | `WARN_SILENT_EMPTY_OR_JS` | 1 | 0.3% | HTTP 2xx, but 0 valid listings parsed (JS SPA or empty custom board) |
-| `FAIL_BLOCKED_OR_HTTP` | 4 | 1.0% | HTTP 202/4xx/5xx, WAF/Cloudflare challenge, or timeout |
-| `SKIP_UNVERIFIED_GAP` | 111 | 28.4% | Marked `needs_verification` in `clubs_registry.json` |
+| `FAIL_BLOCKED_OR_HTTP` | 2 | 0.5% | HTTP 202/4xx/5xx, WAF/Cloudflare challenge, or timeout |
+| `SKIP_UNVERIFIED_GAP` | 97 | 24.8% | Marked `needs_verification` in `clubs_registry.json` |
 
 ## 2. League Reliability Scorecard
 | League | Clubs | Pass (Roles) | Pass (Verified 0) | Warn (Silent/JS) | Fail (HTTP/WAF) | Gap | Verified Working % |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | A-League Men | 12 | 0 | 6 | 0 | 0 | 6 | **50.0%** |
-| Belgian Pro League | 18 | 4 | 13 | 0 | 0 | 1 | **94.4%** |
-| Brasileirão Série A | 20 | 0 | 10 | 0 | 0 | 10 | **50.0%** |
-| Danish Superliga | 12 | 1 | 7 | 0 | 0 | 4 | **66.7%** |
-| EFL Championship | 24 | 6 | 15 | 0 | 1 | 2 | **87.5%** |
+| Belgian Pro League | 18 | 4 | 12 | 0 | 1 | 1 | **88.9%** |
+| Brasileirão Série A | 20 | 0 | 11 | 0 | 0 | 9 | **55.0%** |
+| Danish Superliga | 12 | 1 | 10 | 0 | 0 | 1 | **91.7%** |
+| EFL Championship | 24 | 6 | 16 | 0 | 0 | 2 | **91.7%** |
 | EFL League One | 24 | 1 | 23 | 0 | 0 | 0 | **100.0%** |
 | Premier League | 20 | 4 | 15 | 1 | 0 | 0 | **95.0%** |
 | La Liga | 20 | 0 | 7 | 0 | 0 | 13 | **35.0%** |
-| Ligue 1 | 18 | 0 | 4 | 0 | 1 | 13 | **22.2%** |
-| Bundesliga | 18 | 2 | 15 | 0 | 1 | 0 | **94.4%** |
+| Ligue 1 | 18 | 1 | 4 | 0 | 0 | 13 | **27.8%** |
+| Bundesliga | 18 | 2 | 16 | 0 | 0 | 0 | **100.0%** |
 | 2. Bundesliga | 18 | 1 | 15 | 0 | 0 | 2 | **88.9%** |
 | Serie A | 20 | 0 | 6 | 0 | 0 | 14 | **30.0%** |
-| J1 League | 20 | 0 | 7 | 0 | 0 | 13 | **35.0%** |
+| J1 League | 20 | 0 | 13 | 0 | 0 | 7 | **65.0%** |
 | Eredivisie | 18 | 3 | 14 | 0 | 0 | 1 | **94.4%** |
-| Liga Portugal | 18 | 0 | 2 | 0 | 0 | 16 | **11.1%** |
+| Liga Portugal | 18 | 0 | 3 | 0 | 0 | 15 | **16.7%** |
 | Scottish Premiership | 12 | 0 | 11 | 0 | 1 | 0 | **91.7%** |
 | Swiss Super League | 12 | 0 | 9 | 0 | 0 | 3 | **75.0%** |
-| Allsvenskan | 16 | 1 | 2 | 0 | 0 | 13 | **18.8%** |
+| Allsvenskan | 16 | 1 | 5 | 0 | 0 | 10 | **37.5%** |
 | Major League Soccer | 30 | 3 | 27 | 0 | 0 | 0 | **100.0%** |
 | NWSL | 16 | 5 | 11 | 0 | 0 | 0 | **100.0%** |
 | USL Championship | 25 | 0 | 25 | 0 | 0 | 0 | **100.0%** |
@@ -38,15 +38,15 @@
 ## 3. Adapter Performance (By ATS Provider)
 | ATS Provider | Clubs | Verified Working | Playwright Recovered | Warn | Fail | Roles Found |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `custom_club_page` | 118 | 118 | 11 | 0 | 0 | 19 |
-| `unverified` | 107 | 0 | 0 | 0 | 0 | 0 |
+| `custom_club_page` | 122 | 121 | 6 | 0 | 1 | 19 |
+| `unverified` | 93 | 0 | 0 | 0 | 0 | 0 |
 | `teamwork_online` | 67 | 67 | 0 | 0 | 0 | 10 |
 | `efl_irecruit` | 33 | 33 | 0 | 0 | 0 | 4 |
+| `club_news_feed` | 20 | 17 | 1 | 0 | 1 | 0 |
 | `custom_portal_unverified_ats` | 13 | 13 | 2 | 0 | 0 | 1 |
-| `club_news_feed` | 11 | 8 | 1 | 0 | 1 | 0 |
+| `solides` | 6 | 6 | 0 | 0 | 0 | 0 |
 | `teamtailor` | 6 | 6 | 0 | 0 | 0 | 2 |
-| `solides` | 5 | 5 | 0 | 0 | 0 | 0 |
-| `workday` | 4 | 2 | 0 | 0 | 2 | 0 |
+| `workday` | 4 | 4 | 0 | 0 | 0 | 1 |
 | `gupy` | 3 | 3 | 0 | 0 | 0 | 0 |
 | `talos_ats` | 3 | 3 | 0 | 0 | 0 | 3 |
 | `redbull_jobs` | 2 | 2 | 2 | 0 | 0 | 0 |
@@ -60,7 +60,7 @@
 | `hibob` | 1 | 1 | 1 | 0 | 0 | 1 |
 | `tribepad` | 1 | 1 | 0 | 0 | 0 | 0 |
 | `cfg_group_portal` | 1 | 1 | 0 | 0 | 0 | 0 |
-| `sap_successfactors` | 1 | 0 | 0 | 0 | 1 | 0 |
+| `sap_successfactors` | 1 | 1 | 0 | 0 | 0 | 0 |
 | `softgarden` | 1 | 1 | 0 | 0 | 0 | 0 |
 | `hrworks` | 1 | 1 | 0 | 0 | 0 | 0 |
 | `personio` | 1 | 1 | 0 | 0 | 0 | 0 |
@@ -69,11 +69,11 @@
 | `hailey_hr` | 1 | 1 | 0 | 0 | 0 | 0 |
 | `paylocity` | 1 | 1 | 0 | 0 | 0 | 0 |
 
-## 4. Extracted Scouting & Analysis Roles (40 total across 31 clubs)
+## 4. Extracted Scouting & Analysis Roles (41 total across 32 clubs)
 * **Cercle Brugge K.S.V.** (`bel_pro`, `custom_club_page`): Cercle is looking for an intern Performance Analyst
 * **KV Mechelen** (`bel_pro`, `custom_club_page`): Scout dames- en meisjesvoetbal
 * **Royal Antwerp F.C.** (`bel_pro`, `custom_club_page`): Scout/Screener
-* **R.S.C. Anderlecht** (`bel_pro`, `custom_club_page`) `[PW]`: Stage Data Engineer
+* **R.S.C. Anderlecht** (`bel_pro`, `custom_club_page`): Stage Data Engineer
 * **FC Nordsjælland** (`den_sl`, `custom_club_page`): FCN Women's First Team Analyst
 * **Birmingham City** (`eng_champ`, `custom_club_page`) `[PW]`: Local Academy Scout; Lead Local Academy Scout (Pre-Academy); Assistant Local Academy Scout
 * **Blackburn Rovers** (`eng_champ`, `efl_irecruit`): Senior 1st Team Performance Analyst
@@ -86,6 +86,7 @@
 * **Fulham** (`eng_pl`, `hibob`) `[PW]`: Casual Academy Scout (Midlands)
 * **Leeds United** (`eng_pl`, `custom_club_page`): Sector 5 Scout - Leeds United; Sector 6 Scout (Huddersfield) - Leeds United; Sector 5 Scout (Bradford)
 * **Nottingham Forest** (`eng_pl`, `teamtailor`): Academy Head of Performance Analysis
+* **Paris Saint-Germain** (`fra_l1`, `workday`): STAGIAIRE SPORTS SCIENTIST F/H - JANVIER 2027
 * **Eintracht Frankfurt** (`ger_bl1`, `custom_club_page`): Data Analyst (m/w/d); Werkstudent Business Intelligence & Data Science (m/w/d)
 * **FC Augsburg** (`ger_bl1`, `custom_portal_unverified_ats`): Koordinator*in Scouting (m/w/d) für das Nachwuchsleistungszentrum
 * **Holstein Kiel** (`ger_bl2`, `custom_club_page`): Nachwuchsscout U14–U16
@@ -102,11 +103,9 @@
 * **San Diego Wave FC** (`usa_nwsl`, `teamwork_online`): Performance Analyst
 * **Seattle Reign FC** (`usa_nwsl`, `teamwork_online`): 2027 Performance Internship (Educational) - Reign FC
 
-## 5. Actionable Triage Queue (5 clubs needing tuning)
+## 5. Actionable Triage Queue (3 clubs needing tuning)
 | League | Club | Provider | Tier | HTTP | Flags | Recommended Action |
 | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
-| EFL Championship | Southampton | `workday` | `FAIL_BLOCKED_OR_HTTP` | 429 | - | Blocked (HTTP 429): enable --playwright-fallback or inspect ATS JSON XHR. |
+| Belgian Pro League | K.A.A. Gent | `custom_club_page` | `FAIL_BLOCKED_OR_HTTP` | ERR | PLAYWRIGHT_FAILED | Error (HTTPSConnectionPool(host='www.kaagent.be', port=443): Max retries exceeded with url: /nl/o): inspect endpoint or timeout. |
 | Premier League | Chelsea | `corehr` | `WARN_SILENT_EMPTY_OR_JS` | 200 | PLAYWRIGHT_ATTEMPTED | 0 non-boilerplate listings parsed (raw=0). |
-| Ligue 1 | Paris Saint-Germain | `workday` | `FAIL_BLOCKED_OR_HTTP` | 429 | - | Blocked (HTTP 429): enable --playwright-fallback or inspect ATS JSON XHR. |
-| Bundesliga | FC Bayern Munich | `sap_successfactors` | `FAIL_BLOCKED_OR_HTTP` | ERR | PLAYWRIGHT_ATTEMPTED | Error (HTTPSConnectionPool(host='careers.fcbayern.com', port=443): Read timed out. (read timeout=): inspect endpoint or timeout. |
 | Scottish Premiership | Falkirk | `club_news_feed` | `FAIL_BLOCKED_OR_HTTP` | ERR | PLAYWRIGHT_FAILED | Error (('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'): inspect endpoint or timeout. |
