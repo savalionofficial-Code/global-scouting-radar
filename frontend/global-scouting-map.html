@@ -664,6 +664,7 @@ function normalizeTrack(o) {
 function getFilteredOpportunities() {
   const q = state.search.trim().toLowerCase();
   const list = state.opportunities.filter(o => {
+    if (window.GSRCRM && window.GSRCRM.isHidden(o)) return false;
     const tr = normalizeTrack(o);
     if (state.roleTrack !== "all" && tr !== state.roleTrack) return false;
     if (state.roleTrack === "intern" && state.internSub !== "all") {
@@ -909,6 +910,9 @@ function initMap() {
   markerLayer = L.layerGroup().addTo(map);
   window.GSR_MAP = map;
   window.GSR_STATE = state;
+  window.GSR_RENDER_ALL = () => renderAll(false);
+  window.GSR_FOCUS_OPP = focusOpportunity;
+  window.GSR_OPEN_POPUP = (id) => { const mk = markerById.get(id); if (mk) mk.openPopup(); };
   if (window.GSRPPP && window.GSRPPP.onMapReady) window.GSRPPP.onMapReady(map);
 
   map.on("popupopen", () => {
@@ -955,6 +959,7 @@ function buildPopupHTML(o) {
     ${matchHTML}
     ${window.GSRPPP ? window.GSRPPP.renderPopupBadge(o) : ""}
     ${window.GSRDecision ? window.GSRDecision.renderPopupExtras(o) : ""}
+    ${window.GSRCRM ? window.GSRCRM.renderPopupControls(o) : ""}
     ${caveatHTML}
     <div class="popup-sum">${o.summary || ""}</div>
     <div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;">
@@ -981,6 +986,8 @@ function renderMarkers(filtered, fitBounds = false) {
     const tr = normalizeTrack(o);
     const isNew = isNewToday(o);
     const newCls = isNew ? " pin-new-today" : "";
+    const crmMeta = window.GSRCRM ? window.GSRCRM.getPinMeta(o) : null;
+    const crmCls = crmMeta && crmMeta.cls ? " " + crmMeta.cls : "";
 
     coords.forEach(pt => {
       if (typeof pt.lat !== "number" || typeof pt.lon !== "number") return;
@@ -988,19 +995,19 @@ function renderMarkers(filtered, fitBounds = false) {
       bounds.push([pt.lat, pt.lon]);
 
       let icon;
-      let zOff = isNew ? 180 : 0;
-      let opacity = 1.0;
+      let zOff = (isNew ? 180 : 0) + (crmMeta ? crmMeta.zBoost : 0);
+      let opacity = crmMeta && crmMeta.opacity !== null ? crmMeta.opacity : 1.0;
 
       if (m) {
-        zOff = 900 - m.rank * 10;
+        zOff = (900 - m.rank * 10) + (crmMeta && crmMeta.status === "dismissed" ? -500 : 0);
         icon = L.divIcon({
           className: "",
           iconSize: [34, 34],
           iconAnchor: [17, 17],
-          html: `<div class="pin-match${newCls}">${Math.round(m.fit_score)}%${m.rank <= 3 ? `<span class="pin-rank">#${m.rank}</span>` : ""}</div>`
+          html: `<div class="pin-match${newCls}${crmCls}">${Math.round(m.fit_score)}%${m.rank <= 3 ? `<span class="pin-rank">#${m.rank}</span>` : ""}</div>`
         });
       } else {
-        if (hasMatches) opacity = 0.34;
+        if (hasMatches) opacity = Math.min(opacity, 0.34);
         let cls = "pin-paid", txt = "$";
         if (o.status === "Ongoing Pathway") { cls = "pin-ongoing"; txt = ""; }
         else if (o.status === "Benchmark / Target") { cls = "pin-bench"; txt = ""; }
@@ -1010,7 +1017,7 @@ function renderMarkers(filtered, fitBounds = false) {
           className: "",
           iconSize: [18, 18],
           iconAnchor: [9, 9],
-          html: `<div class="pin-dot ${cls}${newCls}">${txt}</div>`
+          html: `<div class="pin-dot ${cls}${newCls}${crmCls}">${txt}</div>`
         });
       }
 
@@ -1434,5 +1441,6 @@ loadLeafletCDN(0);
   <script src="coverage-health.js" defer></script>
   <script src="purchasing-power-overlay.js" defer></script>
   <script src="decision-suite.js" defer></script>
+  <script src="application-crm.js" defer></script>
 </body>
 </html>
