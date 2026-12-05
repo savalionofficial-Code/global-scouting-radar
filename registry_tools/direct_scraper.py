@@ -2174,7 +2174,7 @@ def run_selective_playwright_fallback(
     clubs_by_id: dict[str, dict[str, Any]],
     leagues_by_id: dict[str, dict[str, Any]],
     fetcher: SharedHTTPFetcher,
-    max_clubs: int = 25,
+    max_clubs: int = 45,
 ) -> int:
     """
     Re-scrape ONLY the small subset of clubs that failed or came back empty in the HTTP pass.
@@ -2936,8 +2936,8 @@ def main() -> None:
     parser.add_argument(
         "--max-playwright",
         type=int,
-        default=25,
-        help="Safety cap on number of clubs sent to Playwright per run (default: 25).",
+        default=45,
+        help="Safety cap on number of clubs sent to Playwright per run (default: 45).",
     )
     parser.add_argument(
         "--emit-audit",
