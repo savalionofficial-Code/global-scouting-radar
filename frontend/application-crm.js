@@ -19,7 +19,9 @@
     records: {},
     prefs: { hideDismissed: true },
     open: false,
-    activeTab: "active"
+    activeTab: "active",
+    sortBy: "stage",
+    sortDir: "asc"
   };
 
   function loadStore() {
@@ -322,6 +324,10 @@
       .gsr-crm-body { overflow: auto; padding: 12px 16px; }
       .gsr-crm-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
       .gsr-crm-table th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; color: #94a3b8; padding: 7px 8px; border-bottom: 1px solid rgba(255,255,255,0.12); }
+      .gsr-crm-sort-th { cursor: pointer; user-select: none; white-space: nowrap; transition: color 0.15s ease; }
+      .gsr-crm-sort-th:hover { color: #f8fafc; }
+      .gsr-crm-sort-th.active { color: #c4b5fd; }
+      .gsr-crm-pri-pill { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 900; border: 1px solid; }
       .gsr-crm-table td { padding: 8px; border-bottom: 1px solid rgba(255,255,255,0.07); vertical-align: middle; }
       .gsr-crm-sel { background: #141421; border: 1px solid rgba(255,255,255,0.18); color: #f8fafc; border-radius: 6px; padding: 4px 6px; font-size: 11px; font-weight: 700; }
       .gsr-crm-ring-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #1e293b; margin-right: 6px; vertical-align: middle; }
@@ -370,6 +376,28 @@
     }
   }
 
+  function getPriorityForOpp(live) {
+    if (!live || !window.GSRPriority || typeof window.GSRPriority.evaluatePriority !== "function") return null;
+    try { return window.GSRPriority.evaluatePriority(live); } catch (_) { return null; }
+  }
+
+  function priorityColors(score) {
+    if (score >= 80) return { fg: "#34d399", bg: "rgba(16,185,129,0.2)",  bd: "rgba(52,211,153,0.55)" };
+    if (score >= 65) return { fg: "#67e8f9", bg: "rgba(34,211,238,0.16)", bd: "rgba(34,211,238,0.45)" };
+    if (score >= 48) return { fg: "#ddd6fe", bg: "rgba(124,58,237,0.2)",  bd: "rgba(124,58,237,0.48)" };
+    return { fg: "#fcd34d", bg: "rgba(245,158,11,0.14)", bd: "rgba(245,158,11,0.4)" };
+  }
+
+  function toggleModalSort(col) {
+    if (crmState.sortBy === col) {
+      crmState.sortDir = crmState.sortDir === "desc" ? "asc" : "desc";
+    } else {
+      crmState.sortBy = col;
+      crmState.sortDir = (col === "priority" || col === "fit" || col === "date") ? "desc" : "asc";
+    }
+    renderModal();
+  }
+
   function renderModal() {
     const tabsEl = document.getElementById("gsrCrmTabs");
     const bodyEl = document.getElementById("gsrCrmBody");
@@ -391,12 +419,54 @@
     });
 
     const order = { interviewing: 0, applied: 1, shortlisted: 2, dismissed: 3 };
-    const list = Object.values(crmState.records).filter((r) => {
+    const enrichedList = Object.values(crmState.records).filter((r) => {
       if (!r || !VALID_STATUSES.includes(r.status)) return false;
       if (crmState.activeTab === "all") return true;
       if (crmState.activeTab === "active") return r.status !== "dismissed";
       return r.status === crmState.activeTab;
-    }).sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9) || String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
+    }).map((rec) => {
+      const live = getOppById(rec.id);
+      const match = getMatchFor(rec.id);
+      const pri = getPriorityForOpp(live);
+      return {
+        rec,
+        live,
+        match,
+        pri,
+        priVal: pri ? pri.total : -1,
+        fitVal: match && typeof match.fit_score === "number" ? match.fit_score : -1
+      };
+    });
+
+    const dir = crmState.sortDir === "asc" ? 1 : -1;
+    enrichedList.sort((a, b) => {
+      const tieStage = (order[a.rec.status] ?? 9) - (order[b.rec.status] ?? 9);
+      const tieUpd = String(b.rec.updatedAt || "").localeCompare(String(a.rec.updatedAt || ""));
+      if (crmState.sortBy === "priority") {
+        if (a.priVal === -1 && b.priVal !== -1) return 1;
+        if (b.priVal === -1 && a.priVal !== -1) return -1;
+        if (a.priVal !== b.priVal) return (a.priVal - b.priVal) * dir;
+        return tieStage || tieUpd;
+      }
+      if (crmState.sortBy === "fit") {
+        if (a.fitVal === -1 && b.fitVal !== -1) return 1;
+        if (b.fitVal === -1 && a.fitVal !== -1) return -1;
+        if (a.fitVal !== b.fitVal) return (a.fitVal - b.fitVal) * dir;
+        return (b.priVal - a.priVal) || tieStage;
+      }
+      if (crmState.sortBy === "date") {
+        const da = a.rec.appliedDate || "";
+        const db = b.rec.appliedDate || "";
+        if (!da && db) return 1;
+        if (!db && da) return -1;
+        if (da !== db) return da.localeCompare(db) * dir;
+        return tieStage || tieUpd;
+      }
+      if (tieStage !== 0) return tieStage * dir;
+      if (a.priVal !== b.priVal) return b.priVal - a.priVal;
+      return tieUpd;
+    });
+    const list = enrichedList;
 
     if (!list.length) {
       bodyEl.innerHTML = `
@@ -407,12 +477,16 @@
       return;
     }
 
-    const rowsHtml = list.map((rec) => {
-      const live = getOppById(rec.id);
+    const rowsHtml = list.map(({ rec, live, match, pri }) => {
       const src = live || rec.snapshot || {};
-      const match = getMatchFor(rec.id);
       const jsId = escJsStr(rec.id);
       const meta = STATUS_META[rec.status];
+      let priBadge = `<span style="color:#64748b">\u2014</span>`;
+      if (pri) {
+        const pc = priorityColors(pri.total);
+        const tip = escHtml(pri.factors.map((f) => `${f.label}: ${f.res.available ? f.res.score : "N/A"} (${f.res.detail || ""})`).join(" | "));
+        priBadge = `<span class="gsr-crm-pri-pill" title="Apply Priority ${pri.total}/100 -- ${tip}" style="color:${pc.fg};background:${pc.bg};border-color:${pc.bd}">P ${pri.total}</span>`;
+      }
       const fitBadge = match ? `<span style="color:#fde68a;font-weight:800">${Math.round(match.fit_score)}%</span>` : `<span style="color:#64748b">\u2014</span>`;
       const stateBadge = live
         ? `<button type="button" class="btn" style="padding:2px 7px;font-size:10px" onclick="window.GSRCRM.jumpToRole('${jsId}')">Locate</button>`
@@ -430,6 +504,7 @@
             <div style="color:#94a3b8;font-size:10px">${escHtml(src.competition || "")}${src.location ? ` \u00b7 ${escHtml(src.location)}` : ""}</div>
           </td>
           <td><select class="gsr-crm-sel" style="border-color:${meta.color}" onchange="window.GSRCRM.setStatus('${jsId}',this.value,false)">${opts}</select></td>
+          <td style="text-align:center">${priBadge}</td>
           <td style="text-align:center">${fitBadge}</td>
           <td><input type="date" class="gsr-crm-date-inp" value="${escHtml(rec.appliedDate || "")}" onchange="window.GSRCRM.updateField('${jsId}','appliedDate',this.value)" /></td>
           <td style="min-width:210px"><input type="text" class="gsr-crm-note-inp" style="width:100%" placeholder="Recruiter, dossier notes, follow-up..." value="${escHtml(rec.notes || "")}" onchange="window.GSRCRM.updateField('${jsId}','notes',this.value)" /></td>
@@ -437,9 +512,21 @@
         </tr>`;
     }).join("");
 
+    const sortArrow = (col) => crmState.sortBy === col ? (crmState.sortDir === "asc" ? " \u25b2" : " \u25bc") : " \u21c5";
+    const sortCls = (col) => `gsr-crm-sort-th${crmState.sortBy === col ? " active" : ""}`;
     bodyEl.innerHTML = `
       <table class="gsr-crm-table">
-        <thead><tr><th>Role &amp; Club</th><th>Stage</th><th style="text-align:center">CV Fit</th><th>Date</th><th>Notes</th><th>Actions</th></tr></thead>
+        <thead>
+          <tr>
+            <th>Role &amp; Club</th>
+            <th class="${sortCls("stage")}" onclick="window.GSRCRM.toggleModalSort('stage')" title="Sort by pipeline stage">Stage${sortArrow("stage")}</th>
+            <th class="${sortCls("priority")}" style="text-align:center" onclick="window.GSRCRM.toggleModalSort('priority')" title="Sort by live Apply Priority score">Priority${sortArrow("priority")}</th>
+            <th class="${sortCls("fit")}" style="text-align:center" onclick="window.GSRCRM.toggleModalSort('fit')" title="Sort by CV Fit %">CV Fit${sortArrow("fit")}</th>
+            <th class="${sortCls("date")}" onclick="window.GSRCRM.toggleModalSort('date')" title="Sort by Applied / Target Date">Date${sortArrow("date")}</th>
+            <th>Notes</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
         <tbody>${rowsHtml}</tbody>
       </table>`;
   }
@@ -524,6 +611,6 @@
   window.GSRCRM = {
     getRecord, getStatus, setStatus, updateField, setHideDismissed,
     isHidden, getPinMeta, renderPopupControls,
-    openModal, closeModal, jumpToRole, exportCSV, exportJSONBackup
+    openModal, closeModal, toggleModalSort, jumpToRole, exportCSV, exportJSONBackup
   };
 })();
