@@ -541,6 +541,11 @@
       "| Metric | " + items.map((x) => `${x.o.org}: ${x.o.title}`).join(" | ") + " |",
       "| --- | " + items.map(() => "---").join(" | ") + " |",
       "| League & Location | " + items.map((x) => `${x.o.competition} (${x.o.location})`).join(" | ") + " |",
+      "| Apply Priority | " + items.map((x) => {
+        if (!x.pri) return "N/A";
+        const bd = x.pri.factors.map((f) => `${f.label}: ${f.res.available ? f.res.score : "N/A"}`).join(", ");
+        return `${x.pri.total}/100 (${bd})`;
+      }).join(" | ") + " |",
       "| CV Fit | " + items.map((x) => (x.match ? `${Math.round(x.match.fit_score)}% (#${x.match.rank})` : "N/A")).join(" | ") + " |",
       "| 2026 Gross Band / Offer | " + items.map((x) => x.econ.band.isVolunteer ? "Volunteer" : `${fmtFull(x.econ.grossLocal, x.econ.currency)} (${x.econ.isCustom ? "Custom" : x.econ.band.source === "posted" ? "Posted" : "Est. Mid"})`).join(" | ") + " |",
       "| Est. Monthly Net Take-Home | " + items.map((x) => x.econ.band.isVolunteer ? "GBP 0" : `${fmtFull(x.econ.netMonthlyLocal, x.econ.currency)}/mo (~${fmtFull(x.econ.netMonthlyGbp, "GBP")}/mo)`).join(" | ") + " |",
@@ -587,7 +592,8 @@
       o, match: getMatchFor(o.id), mco: findMCO(o.org),
       econ: evaluateJobEconomics(o, cmpState.customOffers[o.id]), tags: detectStackTags(o),
       urg: window.GSRUrgency ? window.GSRUrgency.getUrgencyInfo(o) : null,
-      dist: window.GSRCommute && typeof window.GSRCommute.getDistanceInfo === "function" ? window.GSRCommute.getDistanceInfo(o) : null
+      dist: window.GSRCommute && typeof window.GSRCommute.getDistanceInfo === "function" ? window.GSRCommute.getDistanceInfo(o) : null,
+      pri: window.GSRPriority && typeof window.GSRPriority.evaluatePriority === "function" ? window.GSRPriority.evaluatePriority(o) : null
     }));
 
     if (!items.length) {
@@ -604,6 +610,8 @@
     const bestFit = items.length >= 2 ? Math.max(...items.map((x) => (x.match ? x.match.fit_score : -1))) : -1;
     const validDists = items.map((x) => (x.dist ? x.dist.miles : Infinity)).filter((d) => isFinite(d));
     const bestDistMi = items.length >= 2 && validDists.length >= 2 ? Math.min(...validDists) : -1;
+    const validPris = items.map((x) => (x.pri ? x.pri.total : -1)).filter((v) => v >= 0);
+    const bestPri = items.length >= 2 && validPris.length >= 2 ? Math.max(...validPris) : -1;
 
     const colHeaders = items.map(({ o }) => {
       const sid = String(o.id).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
@@ -618,6 +626,29 @@
           <div style="color:#94a3b8;font-size:10.5px;margin-top:2px">${o.competition} \u00b7 ${o.location}${ageTxt ? ` \u00b7 ${ageTxt}` : ""}</div>
           ${o.url ? `<div style="margin-top:6px"><a href="${o.url}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8;font-weight:700;text-decoration:none;font-size:11px">Open Official Listing \u2197</a></div>` : ""}
         </th>`;
+    }).join("");
+
+    const rowPriority = items.map(({ pri }) => {
+      if (!pri) return `<td><span style="color:#64748b">N/A</span></td>`;
+      const isTop = bestPri >= 0 && pri.total === bestPri;
+      const col = pri.total >= 80 ? "#34d399" : pri.total >= 65 ? "#67e8f9" : pri.total >= 48 ? "#ddd6fe" : "#fcd34d";
+      const bars = pri.factors.map((f) => {
+        const val = f.res.available && f.res.score !== null ? f.res.score : 0;
+        const valTxt = f.res.available ? `${val}` : "N/A";
+        const tip = String(`${f.label}: ${f.res.detail || valTxt}`).replace(/"/g, "&quot;");
+        return `
+          <div title="${tip}" style="display:grid;grid-template-columns:56px 1fr 24px;align-items:center;gap:5px;font-size:9.8px;margin:2px 0;color:#94a3b8;">
+            <span>${f.label}</span>
+            <div style="height:4px;border-radius:999px;background:rgba(255,255,255,0.1);overflow:hidden"><div style="height:100%;width:${Math.max(4, val)}%;background:${f.color};opacity:${f.res.available ? 1 : 0.25}"></div></div>
+            <span style="text-align:right;font-weight:700;color:#e2e8f0">${valTxt}</span>
+          </div>`;
+      }).join("");
+      return `
+        <td>
+          <div style="font-size:15px;font-weight:900;color:${col}">${pri.total} <span style="font-size:10.5px;color:#94a3b8">/ 100</span></div>
+          <div style="margin-top:4px">${bars}</div>
+          ${isTop ? `<div class="gsr-cmp-winner">Top Overall Priority</div>` : ""}
+        </td>`;
     }).join("");
 
     const rowCV = items.map(({ match }) => {
@@ -733,6 +764,7 @@
       <table class="gsr-cmp-table">
         <thead><tr><th class="gsr-cmp-row-lbl" style="border-bottom:none"></th>${colHeaders}</tr></thead>
         <tbody>
+          <tr><td class="gsr-cmp-row-lbl">Apply Priority Score</td>${rowPriority}</tr>
           <tr><td class="gsr-cmp-row-lbl">CV Semantic Fit</td>${rowCV}</tr>
           <tr><td class="gsr-cmp-row-lbl">2026 Gross Band &amp; Custom Offer</td>${rowGross}</tr>
           <tr><td class="gsr-cmp-row-lbl">Est. Monthly Net Take-Home</td>${rowNet}</tr>
