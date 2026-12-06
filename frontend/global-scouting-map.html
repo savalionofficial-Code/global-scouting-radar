@@ -667,6 +667,7 @@ function getFilteredOpportunities() {
     if (window.GSRCRM && window.GSRCRM.isHidden(o)) return false;
     if (window.GSRCommute && typeof window.GSRCommute.matchesFilter === "function" && !window.GSRCommute.matchesFilter(o)) return false;
     if (window.GSRUrgency && typeof window.GSRUrgency.matchesFilter === "function" && !window.GSRUrgency.matchesFilter(o)) return false;
+    if (window.GSRStack && typeof window.GSRStack.matchesFilter === "function" && !window.GSRStack.matchesFilter(o)) return false;
     const tr = normalizeTrack(o);
     if (state.roleTrack !== "all" && tr !== state.roleTrack) return false;
     if (state.roleTrack === "intern" && state.internSub !== "all") {
@@ -787,6 +788,7 @@ function renderCards(filtered) {
   if (window.GSRPriority && typeof window.GSRPriority.refreshUI === "function") window.GSRPriority.refreshUI();
   if (window.GSRCommute && typeof window.GSRCommute.refreshCounts === "function") window.GSRCommute.refreshCounts();
   if (window.GSRUrgency && typeof window.GSRUrgency.refreshCounts === "function") window.GSRUrgency.refreshCounts();
+  if (window.GSRStack && typeof window.GSRStack.refreshCounts === "function") window.GSRStack.refreshCounts();
   document.getElementById("mobileToggleBtn").textContent = state.mobileListOpen ? "Map" : `List (${filtered.length})`;
   document.getElementById("headerStats").textContent = `${state.opportunities.length} Roles · 6 Continents · Zero-Key Esri`;
 
@@ -817,6 +819,7 @@ function renderCards(filtered) {
             <span class="badge">${o.competition}</span>
             ${postedBadge}
             ${window.GSRUrgency ? window.GSRUrgency.renderCardBadges(o) : ""}
+            ${window.GSRStack ? window.GSRStack.renderCardTags(o) : ""}
             ${dlBadge}
           </div>
         </div>`;
@@ -967,6 +970,7 @@ function buildPopupHTML(o) {
     ${matchHTML}
     ${window.GSRPriority ? window.GSRPriority.renderPopupScore(o) : ""}
     ${window.GSRUrgency ? window.GSRUrgency.renderPopupStrip(o) : ""}
+    ${window.GSRStack ? window.GSRStack.renderPopupTags(o) : ""}
     ${window.GSRCommute ? window.GSRCommute.renderPopupDistance(o) : ""}
     ${window.GSRPPP ? window.GSRPPP.renderPopupBadge(o) : ""}
     ${window.GSRDecision ? window.GSRDecision.renderPopupExtras(o) : ""}
@@ -1457,5 +1461,6 @@ loadLeafletCDN(0);
   <script src="urgency-signals.js" defer></script>
   <script src="commute-radius.js" defer></script>
   <script src="priority-ranker.js" defer></script>
+  <script src="stack-lang-filter.js" defer></script>
 </body>
 </html>
