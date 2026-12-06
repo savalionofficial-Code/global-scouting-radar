@@ -65,7 +65,8 @@
     if (!o) return {};
     return {
       org: o.org || "", title: o.title || "", competition: o.competition || "",
-      location: o.location || "", workMode: o.workMode || "", discipline: o.discipline || "", url: o.url || ""
+      location: o.location || "", workMode: o.workMode || "", discipline: o.discipline || "", url: o.url || "",
+      lat: typeof o.lat === "number" ? o.lat : null, lon: typeof o.lon === "number" ? o.lon : null
     };
   }
 
@@ -211,7 +212,7 @@
     const header = [
       "Status", "Club / Organization", "Role Title", "League", "Location",
       "Listing State", "Applied Date", "CV Fit %", "Est. Monthly Net",
-      "MCO Network", "Urgency Tier", "Repost Count", "Club Cadence (90d)", "Notes", "Last Updated UTC", "Official URL"
+      "MCO Network", "Urgency Tier", "Repost Count", "Club Cadence (90d)", "Distance from Home (mi)", "Commute Zone", "Notes", "Last Updated UTC", "Official URL"
     ];
     const rows = [header.map(csvCell).join(",")];
 
@@ -222,6 +223,7 @@
       const match = getMatchFor(rec.id);
       const mco = window.GSRDecision && src.org ? window.GSRDecision.findMCO(src.org) : null;
       const urg = live && window.GSRUrgency ? window.GSRUrgency.getUrgencyInfo(live) : null;
+      const dist = window.GSRCommute && typeof window.GSRCommute.getDistanceInfo === "function" ? window.GSRCommute.getDistanceInfo(live || src) : null;
       let netTxt = "";
       if (live && window.GSRDecision && typeof window.GSRDecision.evaluateJobEconomics === "function") {
         const econ = window.GSRDecision.evaluateJobEconomics(live);
@@ -235,6 +237,7 @@
         match ? Math.round(match.fit_score) : "", netTxt,
         mco ? mco.name : "Independent",
         urg ? urg.tier : "", urg ? urg.repostCount : "", urg ? urg.cadence90d : "",
+        dist ? Number(dist.miles.toFixed(1)) : "", dist ? dist.zone.label : "",
         rec.notes || "", rec.updatedAt || "", src.url || ""
       ].map(csvCell).join(","));
     }

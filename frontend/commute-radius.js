@@ -502,9 +502,22 @@
     if (window.GSR_MAP && !state.map) onMapReady(window.GSR_MAP);
   }
 
+  function getDistanceInfo(o) {
+    const miles = getRoleDistanceMiles(o);
+    if (miles === null) return null;
+    return {
+      miles: miles,
+      km: miles * 1.609344,
+      formatted: formatDist(miles),
+      homeLabel: state.label,
+      unit: state.unit,
+      zone: classifyZone(miles, o && o.workMode)
+    };
+  }
+
   window.GSRCommute = {
     onMapReady, toggle, setActive, setHome, setMaxRadius,
-    distanceMiles, getRoleDistanceMiles, matchesFilter,
+    distanceMiles, getRoleDistanceMiles, getDistanceInfo, matchesFilter,
     renderPopupDistance, refreshCounts: updateRadiusCounts
   };
 })();

@@ -551,6 +551,7 @@
         const t = x.urg.isReposted ? `Reposted (${x.urg.repostCount}x) - Urgent` : `${x.urg.tier} (${x.urg.daysOpen ?? "?"}d)`;
         return x.urg.cadence90d ? `${t} | ${x.urg.cadence90d} roles/90d` : t;
       }).join(" | ") + " |",
+      "| Distance from Home | " + items.map((x) => (x.dist ? `${x.dist.formatted} (${x.dist.zone.label})` : "N/A")).join(" | ") + " |",
       "| Detected Tools / Stack | " + items.map((x) => (x.tags.length ? x.tags.join(", ") : "Not specified")).join(" | ") + " |",
       "| Apply Link | " + items.map((x) => x.o.url || "N/A").join(" | ") + " |"
     ];
@@ -585,7 +586,8 @@
     const items = cmpState.ids.map((id) => getOppById(id)).filter(Boolean).map((o) => ({
       o, match: getMatchFor(o.id), mco: findMCO(o.org),
       econ: evaluateJobEconomics(o, cmpState.customOffers[o.id]), tags: detectStackTags(o),
-      urg: window.GSRUrgency ? window.GSRUrgency.getUrgencyInfo(o) : null
+      urg: window.GSRUrgency ? window.GSRUrgency.getUrgencyInfo(o) : null,
+      dist: window.GSRCommute && typeof window.GSRCommute.getDistanceInfo === "function" ? window.GSRCommute.getDistanceInfo(o) : null
     }));
 
     if (!items.length) {
@@ -600,6 +602,8 @@
     const bestRealGbp = items.length >= 2 ? Math.max(...items.map((x) => x.econ.realNetGbp || 0)) : -1;
     const bestMult = items.length >= 2 ? Math.max(...items.map((x) => x.econ.vsLocalMultiple || 0)) : -1;
     const bestFit = items.length >= 2 ? Math.max(...items.map((x) => (x.match ? x.match.fit_score : -1))) : -1;
+    const validDists = items.map((x) => (x.dist ? x.dist.miles : Infinity)).filter((d) => isFinite(d));
+    const bestDistMi = items.length >= 2 && validDists.length >= 2 ? Math.min(...validDists) : -1;
 
     const colHeaders = items.map(({ o }) => {
       const sid = String(o.id).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
@@ -705,6 +709,20 @@
       return `<td><span style="display:inline-block;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:800;color:${col};background:${bg}">${lbl}</span>${cadHtml}</td>`;
     }).join("");
 
+    const rowDistance = items.map(({ dist }) => {
+      if (!dist) return `<td><span style="color:#64748b">N/A</span></td>`;
+      const isClosest = bestDistMi >= 0 && Math.abs(dist.miles - bestDistMi) < 0.05;
+      const z = dist.zone;
+      const safeHome = String(dist.homeLabel || "Home").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return `
+        <td>
+          <div style="font-size:13px;font-weight:800;color:#fff">${dist.formatted}</div>
+          <div style="font-size:10px;color:#94a3b8;margin-top:2px">From ${safeHome}</div>
+          <div style="margin-top:4px"><span style="display:inline-block;padding:1px 6px;border-radius:999px;font-size:9.8px;font-weight:800;color:${z.color};background:${z.bg};border:1px solid ${z.color}55">${z.label}</span></div>
+          ${isClosest ? `<div class="gsr-cmp-winner">Closest to Home</div>` : ""}
+        </td>`;
+    }).join("");
+
     const rowStack = items.map(({ o, tags }) => `
       <td>
         <div style="margin-bottom:4px"><span class="gsr-cmp-tag" style="color:#38bdf8;border-color:rgba(56,189,248,0.35)">${o.workMode || "On-Site"}</span><span class="gsr-cmp-tag">${o.discipline || "Scouting"}</span></div>
@@ -722,6 +740,7 @@
           <tr><td class="gsr-cmp-row-lbl">Regional Baseline (UK=100)</td>${rowRegion}</tr>
           <tr><td class="gsr-cmp-row-lbl">MCO Network &amp; Mobility</td>${rowMCO}</tr>
           <tr><td class="gsr-cmp-row-lbl">Hiring Urgency &amp; Cadence</td>${rowUrgency}</tr>
+          <tr><td class="gsr-cmp-row-lbl">Distance from Home</td>${rowDistance}</tr>
           <tr><td class="gsr-cmp-row-lbl">Work Mode &amp; Stack Signals</td>${rowStack}</tr>
         </tbody>
       </table>`;
