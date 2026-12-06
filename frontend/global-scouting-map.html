@@ -712,7 +712,8 @@ function getFilteredOpportunities() {
     const db = daysUntil(b.deadline) ?? 9999;
     return da - db;
   });
-  return list;
+  const _gsrList = list;
+  return (window.GSRPriority && typeof window.GSRPriority.applySort === "function") ? window.GSRPriority.applySort(_gsrList) : _gsrList;
 }
 
 // ---------------------------------------------------------------------------
@@ -783,6 +784,7 @@ function updateTrackCounts() {
 
 function renderCards(filtered) {
   document.getElementById("resultCount").textContent = `Showing ${filtered.length} of ${state.opportunities.length} roles`;
+  if (window.GSRPriority && typeof window.GSRPriority.refreshUI === "function") window.GSRPriority.refreshUI();
   if (window.GSRCommute && typeof window.GSRCommute.refreshCounts === "function") window.GSRCommute.refreshCounts();
   if (window.GSRUrgency && typeof window.GSRUrgency.refreshCounts === "function") window.GSRUrgency.refreshCounts();
   document.getElementById("mobileToggleBtn").textContent = state.mobileListOpen ? "Map" : `List (${filtered.length})`;
@@ -806,7 +808,7 @@ function renderCards(filtered) {
         <div class="card ${state.selectedId === o.id ? "active" : ""}" data-id="${o.id}">
           <div class="card-top">
             <div class="card-title">${o.title}</div>
-            ${matchBadge}
+            <div style="display:flex;align-items:center;gap:4px;flex-shrink:0">${window.GSRPriority ? window.GSRPriority.renderCardScore(o) : ""}${matchBadge}</div>
           </div>
           <div class="card-org">${o.org} · ${o.location}</div>
           <div class="badges">
@@ -963,6 +965,7 @@ function buildPopupHTML(o) {
       <span class="badge">${o.status}</span>
     </div>
     ${matchHTML}
+    ${window.GSRPriority ? window.GSRPriority.renderPopupScore(o) : ""}
     ${window.GSRUrgency ? window.GSRUrgency.renderPopupStrip(o) : ""}
     ${window.GSRCommute ? window.GSRCommute.renderPopupDistance(o) : ""}
     ${window.GSRPPP ? window.GSRPPP.renderPopupBadge(o) : ""}
@@ -1453,5 +1456,6 @@ loadLeafletCDN(0);
   <script src="application-crm.js" defer></script>
   <script src="urgency-signals.js" defer></script>
   <script src="commute-radius.js" defer></script>
+  <script src="priority-ranker.js" defer></script>
 </body>
 </html>
