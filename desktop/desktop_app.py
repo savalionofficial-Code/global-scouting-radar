@@ -180,6 +180,17 @@ def make_radar_icon(status_color: str = "#7C3AED", save_png: bool = False) -> Im
 class DualRootHTTPHandler(http.server.SimpleHTTPRequestHandler):
     """Serves frontend/ at `/` and data/ at `/data/` while keeping origin http://127.0.0.1:18472."""
 
+    extensions_map = {
+        **http.server.SimpleHTTPRequestHandler.extensions_map,
+        ".js": "application/javascript; charset=utf-8",
+        ".mjs": "application/javascript; charset=utf-8",
+        ".json": "application/json; charset=utf-8",
+        ".geojson": "application/geo+json; charset=utf-8",
+        ".css": "text/css; charset=utf-8",
+        ".html": "text/html; charset=utf-8",
+        ".svg": "image/svg+xml",
+    }
+
     def __init__(self, *args: Any, frontend_dir: Path, data_dir: Path, **kwargs: Any) -> None:
         self._frontend_dir = frontend_dir.resolve()
         self._data_dir = data_dir.resolve()
@@ -369,6 +380,7 @@ class ScoutingRadarController:
         js = (
             f"window.GSR_FEED_URL = {json.dumps(feed_url)};"
             f"window.GSR_COVERAGE_URL = {json.dumps(cov_url)};"
+            f"window.GSR_PPP_URL = \"/data/regional_purchasing_power.geojson\";"
             f"try {{ if (!localStorage.getItem('gsr_feed_url')) localStorage.setItem('gsr_feed_url', {json.dumps(feed_url)}); }} catch(e) {{}}"
             f"if (window.refreshOpportunities) window.refreshOpportunities({json.dumps(feed_url)});"
             f"if (window.GSRHealth) window.GSRHealth.setCoverageUrl({json.dumps(cov_url)});"
@@ -384,6 +396,7 @@ class ScoutingRadarController:
         js = (
             f"window.GSR_FEED_URL = {json.dumps(f_url)};"
             f"window.GSR_COVERAGE_URL = {json.dumps(c_url)};"
+            f"window.GSR_PPP_URL = \"/data/regional_purchasing_power.geojson\";"
             f"if (window.refreshOpportunities) window.refreshOpportunities({json.dumps(f_url)});"
             f"if (window.GSRHealth) window.GSRHealth.setCoverageUrl({json.dumps(c_url)});"
         )

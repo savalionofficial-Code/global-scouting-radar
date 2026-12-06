@@ -10,3 +10,6 @@ data/cv_match_audit.md
 *.npz
 
 logs/
+dist/
+build/
+*.spec
