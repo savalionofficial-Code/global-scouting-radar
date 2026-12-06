@@ -665,6 +665,7 @@ function getFilteredOpportunities() {
   const q = state.search.trim().toLowerCase();
   const list = state.opportunities.filter(o => {
     if (window.GSRCRM && window.GSRCRM.isHidden(o)) return false;
+    if (window.GSRUrgency && typeof window.GSRUrgency.matchesFilter === "function" && !window.GSRUrgency.matchesFilter(o)) return false;
     const tr = normalizeTrack(o);
     if (state.roleTrack !== "all" && tr !== state.roleTrack) return false;
     if (state.roleTrack === "intern" && state.internSub !== "all") {
@@ -781,6 +782,7 @@ function updateTrackCounts() {
 
 function renderCards(filtered) {
   document.getElementById("resultCount").textContent = `Showing ${filtered.length} of ${state.opportunities.length} roles`;
+  if (window.GSRUrgency && typeof window.GSRUrgency.refreshCounts === "function") window.GSRUrgency.refreshCounts();
   document.getElementById("mobileToggleBtn").textContent = state.mobileListOpen ? "Map" : `List (${filtered.length})`;
   document.getElementById("headerStats").textContent = `${state.opportunities.length} Roles · 6 Continents · Zero-Key Esri`;
 
