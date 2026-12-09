@@ -1,10 +1,100 @@
 {
   "schema_version": "1.2",
-  "generated_utc": "2026-12-05T20:43:38Z",
-  "batch_id": "20261205T204338Z",
-  "direct_club_roles": 44,
+  "generated_utc": "2026-12-09T05:02:34Z",
+  "batch_id": "20261209T050234Z",
+  "direct_club_roles": 47,
   "curated_pathways": 13,
   "opportunities": [
+    {
+      "id": "dir-portland_timbers-9af45c3fdb",
+      "role_fingerprint": "9af45c3fdbdd26de7c227f6f",
+      "source_type": "direct_club_scrape",
+      "title": "Head of Video Analysis",
+      "org": "Portland Timbers",
+      "location": "Portland",
+      "continent": "North America",
+      "competition": "Major League Soccer",
+      "lat": 45.5216,
+      "lon": -122.6917,
+      "roleTrack": "paid",
+      "workMode": "On-Site",
+      "discipline": "Video Analysis",
+      "status": "Open Now",
+      "deadline": null,
+      "first_seen_utc": "2026-12-09T05:02:34Z",
+      "days_open": 0,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 2,
+      "club_total_roles_seen": 2,
+      "urgency_tier": "new_today",
+      "summary": "The Head of Video Analysis focuses on the strategic-level responsibilities of video analysis provision and manages the resources needed to deliver an elite-level service. The overall aim of the role is to support coaching staff and players by filming, coding and delivering video content that drives training, match preparation and player development. The role covers opposition analysis, live match capture, post-match review and individual player f",
+      "requirements": [
+        "Video Analysis",
+        "Major League Soccer"
+      ],
+      "url": "https://www.teamworkonline.com/soccer-jobs/mls/portland-timbers/head-of-video-analysis-2202795"
+    },
+    {
+      "id": "dir-clube_do_remo-d2989b3884",
+      "role_fingerprint": "d2989b38842efafee2567751",
+      "source_type": "direct_club_scrape",
+      "title": "Remo inicia reestruturação do departamento de análise de mercado e desempenho para 2027",
+      "org": "Remo",
+      "location": "Belém",
+      "continent": "South America",
+      "competition": "Brasileirão Série A",
+      "lat": -1.4519,
+      "lon": -48.4633,
+      "roleTrack": "paid",
+      "workMode": "On-Site",
+      "discipline": "Scouting / Talent ID",
+      "status": "Open Now",
+      "deadline": null,
+      "first_seen_utc": "2026-12-09T05:02:34Z",
+      "days_open": 0,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 1,
+      "club_total_roles_seen": 1,
+      "urgency_tier": "new_today",
+      "summary": "O departamento será coordenado por Rafael Silva. Além de Rafael, o Clube contratou André Maranhão, que tem passagem pelo Ceará. A equipe também contará com Diego Lobato, que integra o departamento desde 2024.",
+      "requirements": [
+        "Scouting / Talent ID",
+        "Brasileirão Série A"
+      ],
+      "url": "https://www.clubedoremo.com.br/noticias"
+    },
+    {
+      "id": "dir-union_saint_gilloise-846f7a4f88",
+      "role_fingerprint": "846f7a4f88b72b54e0d36e2e",
+      "source_type": "direct_club_scrape",
+      "title": "It & Data Engineer",
+      "org": "Royale Union Saint-Gilloise",
+      "location": "Brussels",
+      "continent": "Europe",
+      "competition": "Belgian Pro League",
+      "lat": 50.8178,
+      "lon": 4.3292,
+      "roleTrack": "paid",
+      "workMode": "On-Site",
+      "discipline": "Data / Quantitative",
+      "status": "Open Now",
+      "deadline": null,
+      "first_seen_utc": "2026-12-09T05:02:34Z",
+      "days_open": 0,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 1,
+      "club_total_roles_seen": 1,
+      "urgency_tier": "new_today",
+      "summary": "As part of the expansion of its teams, Royale Union Saint-Gilloise is looking for an IT & Data Engineer to support the continued development of its activities. Provide IT support to staff and ensure the smooth running of the club’s equipment, software, access systems and digital tools. Administer and maintain the IT environment, including Microsoft 365, user accounts, workstations and access to various applications. Coordinate work with external IT and technology service providers and monitor incidents and technical requests, as well as overseeing connectivity at the club’s premises Ensure the smooth operation and integration of the various platforms used by the club, including ticketing, CRM, merchandising and digital communication tools. Develop and maintain data flows to centralise information from the club’s various platforms and sources. Analyse and organise data relating to support",
+      "requirements": [
+        "Data / Quantitative",
+        "Belgian Pro League"
+      ],
+      "url": "https://rusg.brussels/en/news/union-looking-it-data-engineer"
+    },
     {
       "id": "dir-chicago_fire-e3e262e84b",
       "role_fingerprint": "e3e262e84b7895e50723c3fa",
@@ -22,19 +112,19 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-05T20:34:35Z",
-      "days_open": 0,
+      "days_open": 3,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 2,
+      "club_total_roles_seen": 2,
+      "urgency_tier": "fresh",
       "summary": "The Chicago Fire Football Club (Chicago Fire FC) is an American professional soccer club that competes in Major League Soccer (MLS), the top U.S. domestic league. Founded on October 8, 1997, on the 126th anniversary of the Great Chicago Fire, the Club began play in 1998 as one of the League’s first expansion franchises. The Fire have won six major domestic titles, including the 1998 MLS Cup; the 1998, 2000, 2003, and 2006 Lamar Hunt U.S. Open Cup",
       "requirements": [
         "Data / Quantitative",
         "Major League Soccer"
       ],
       "url": "https://www.teamworkonline.com/soccer-jobs/chicago-fire-fc/chicago-fire/data-analyst-intern-2202309",
-      "internType": "paid",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 2,
-      "club_total_roles_seen": 2,
-      "urgency_tier": "new_today"
+      "internType": "paid"
     },
     {
       "id": "dir-go_ahead_eagles-fa74200732",
@@ -53,18 +143,18 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-05T20:34:35Z",
-      "days_open": 0,
+      "days_open": 3,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 2,
+      "club_total_roles_seen": 2,
+      "urgency_tier": "fresh",
       "summary": "De Go Ahead Eagles Voetbalacademie is op zoek naar een enthousiaste en gepassioneerde scouts. In deze rol speel je een essentiële rol in het signaleren en beoordelen van spelers met potentie om door te stromen naar de Voetbalacademie. Als scout ben je verantwoordelijk voor de regio Zwolle of regio Amersfoort/Almere.",
       "requirements": [
         "Scouting / Talent ID",
         "Eredivisie"
       ],
-      "url": "https://www.ga-eagles.nl/vacatures/",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 2,
-      "club_total_roles_seen": 2,
-      "urgency_tier": "new_today"
+      "url": "https://www.ga-eagles.nl/vacatures/"
     },
     {
       "id": "dir-go_ahead_eagles-68a73d4f5c",
@@ -83,18 +173,18 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-05T20:34:35Z",
-      "days_open": 0,
+      "days_open": 3,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 2,
+      "club_total_roles_seen": 2,
+      "urgency_tier": "fresh",
       "summary": "De Go Ahead Eagles Voetbalacademie is op zoek naar enthousiaste en gepassioneerde scouts. In deze rol speel je een essentiële rol in het signaleren en beoordelen van speelsters met potentie om door te stromen naar de voetbalacademie. Als scout ben je verantwoordelijk voor een regio, bijvoorbeeld Oost, Zwolle, Amersfoort/Almere, Arnhem/Utrecht of de",
       "requirements": [
         "Scouting / Talent ID",
         "Eredivisie"
       ],
-      "url": "https://www.ga-eagles.nl/vacatures/",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 2,
-      "club_total_roles_seen": 2,
-      "urgency_tier": "new_today"
+      "url": "https://www.ga-eagles.nl/vacatures/"
     },
     {
       "id": "dir-holstein_kiel-94cd50936d",
@@ -113,18 +203,18 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-05T14:22:57Z",
-      "days_open": 0,
+      "days_open": 3,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 1,
+      "club_total_roles_seen": 1,
+      "urgency_tier": "fresh",
       "summary": "m/w/d Kiel Minijob",
       "requirements": [
         "Scouting / Talent ID",
         "2. Bundesliga"
       ],
-      "url": "https://www.holstein-kiel.de/verein/karriere/",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 1,
-      "club_total_roles_seen": 1,
-      "urgency_tier": "new_today"
+      "url": "https://www.holstein-kiel.de/verein/karriere/"
     },
     {
       "id": "dir-kansas_city_current-9ad2eaf61c",
@@ -143,18 +233,18 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-05T14:08:24Z",
-      "days_open": 0,
+      "days_open": 3,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 1,
+      "club_total_roles_seen": 1,
+      "urgency_tier": "fresh",
       "summary": "Join the Team. At KC Current, everything we do is in service of our fans, partners, community, and players. Our employees are stewards of that responsibility, working together to elevate the game and deepen our connection to Kansas City and beyond. With a best-in-class training facility and one of the first stadiums built specifically for a women’s sports team, KC Current is writing the next chapter with world-class talent and ambition. Our emplo",
       "requirements": [
         "Data / Quantitative",
         "NWSL"
       ],
-      "url": "https://www.teamworkonline.com/soccer-jobs/kc-current-jobs/kc-woso/lead-performance-scientist-2201883",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 1,
-      "club_total_roles_seen": 1,
-      "urgency_tier": "new_today"
+      "url": "https://www.teamworkonline.com/soccer-jobs/kc-current-jobs/kc-woso/lead-performance-scientist-2201883"
     },
     {
       "id": "dir-aik_fotboll-7c3663e37c",
@@ -173,19 +263,19 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-05T13:49:58Z",
-      "days_open": 0,
+      "days_open": 3,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 1,
+      "club_total_roles_seen": 1,
+      "urgency_tier": "fresh",
       "summary": "Direct listing detected on AIK's official careers portal (custom_club_page).",
       "requirements": [
         "Swedish",
         "Scouting / Talent ID",
         "Allsvenskan"
       ],
-      "url": "https://www.aikfotboll.se/jobba-hos-aik-fotboll/lediga-tjanster",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 1,
-      "club_total_roles_seen": 1,
-      "urgency_tier": "new_today"
+      "url": "https://www.aikfotboll.se/jobba-hos-aik-fotboll/lediga-tjanster"
     },
     {
       "id": "dir-fc_nordsjaelland-2f32ec9bdf",
@@ -204,18 +294,18 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-05T13:49:58Z",
-      "days_open": 0,
+      "days_open": 3,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 1,
+      "club_total_roles_seen": 1,
+      "urgency_tier": "fresh",
       "summary": "We are seeking a highly motivated, proactive full-time First Team Analyst to join the FC Nordsjælland Women’s First Team. Based at Right to Dream Park in Farum, Denmark and reporting to the Head of Coaching and Sporting Director, a successful candidate will work as an important member of the first team capturing and analyzing training matches, training sessions and opposition.",
       "requirements": [
         "Scouting / Talent ID",
         "Danish Superliga"
       ],
-      "url": "https://fcn.dk/nyheder/2026/november/jobopslag-fcn-women-s-first-team-analyst",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 1,
-      "club_total_roles_seen": 1,
-      "urgency_tier": "new_today"
+      "url": "https://fcn.dk/nyheder/2026/november/jobopslag-fcn-women-s-first-team-analyst"
     },
     {
       "id": "dir-paris_saint_germain-30ef01dee4",
@@ -235,6 +325,11 @@
       "deadline": null,
       "first_seen_utc": "2026-12-05T13:31:29Z",
       "days_open": 0,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 1,
+      "club_total_roles_seen": 1,
+      "urgency_tier": "new_today",
       "summary": "Campus 015150",
       "requirements": [
         "French",
@@ -242,12 +337,7 @@
         "Ligue 1"
       ],
       "url": "https://parissaintgermain.wd3.myworkdayjobs.com/en-US/rejoigneznous/job/Campus/STAGIAIRE-SPORTS-SCIENTIST-F-H_015150",
-      "internType": "paid",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 1,
-      "club_total_roles_seen": 1,
-      "urgency_tier": "new_today"
+      "internType": "paid"
     },
     {
       "id": "dir-burton_albion-613269991b",
@@ -266,18 +356,18 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-05T13:07:09Z",
-      "days_open": 0,
+      "days_open": 3,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 1,
+      "club_total_roles_seen": 1,
+      "urgency_tier": "fresh",
       "summary": "Burton Albion FC - Academy Volunteer Scout Company Name: Burton Albion Location: Burton on Trent Vacancy Type: Volunteer Position: Academy Non-Coaching Salary Details: Not Specified Advertising End Date: 01 Oct 2027 Burton Albion FC Academy is seeking knowledgeable Volunteer Scouts to support its talent identification and player recruitment programme. This is an exciting opportunity to play a key role in identifying",
       "requirements": [
         "Scouting / Talent ID",
         "EFL League One"
       ],
-      "url": "https://irecruit.efl.com/vacancies/3441/burton-albion-fc--academy-volunteer-scout.html",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 1,
-      "club_total_roles_seen": 1,
-      "urgency_tier": "new_today"
+      "url": "https://irecruit.efl.com/vacancies/3441/burton-albion-fc--academy-volunteer-scout.html"
     },
     {
       "id": "dir-crystal_palace-5ada7df99a",
@@ -297,17 +387,17 @@
       "deadline": null,
       "first_seen_utc": "2026-12-05T13:07:09Z",
       "days_open": 0,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 2,
+      "club_total_roles_seen": 2,
+      "urgency_tier": "new_today",
       "summary": "Job Location: First Team Training Ground, BR3 1RJ Contract Type: Full-time Deadline: 6th December 2026 Who we are: We are Crystal Palace Football Club, a Premier League Football Club with more than 160 years of proud history. Spread across three different sites - brand new main offices at Selhurst Park Stadium, our London office, and our Training Ground/Academy, we offer the best atmosphere and culture for our fans and our employees. We strive fo",
       "requirements": [
         "Scouting / Talent ID",
         "Premier League"
       ],
-      "url": "https://careers.cpfc.co.uk/jobs/8808792-assistant-first-team-analyst-men-s-first-team",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 2,
-      "club_total_roles_seen": 2,
-      "urgency_tier": "new_today"
+      "url": "https://careers.cpfc.co.uk/jobs/8808792-assistant-first-team-analyst-men-s-first-team"
     },
     {
       "id": "dir-denver_summit_fc-b9bee1ec42",
@@ -327,17 +417,17 @@
       "deadline": null,
       "first_seen_utc": "2026-12-05T13:07:09Z",
       "days_open": 0,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 1,
+      "club_total_roles_seen": 1,
+      "urgency_tier": "new_today",
       "summary": "Job Title: Assistant Video Analyst Department: Coaching Staff Reports to: Video Coach Work Location: Denver, CO Work Arrangement: In-Office Employee Type: Full-time Pay Type: Salaried FLSA: Exempt Supervisor Position: No Application Deadline: December 7, 2026 at 9:59pm _____________________________________________________________________________________ CLIMB WITH US. Denver Summit FC is Colorado’s professional women’s soccer club, proudly holdin",
       "requirements": [
         "Video Analysis",
         "NWSL"
       ],
-      "url": "https://www.teamworkonline.com/soccer-jobs/denver-summit-fc-jobs/denver-summit-fc-jobs/assistant-video-analyst-2200440",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 1,
-      "club_total_roles_seen": 1,
-      "urgency_tier": "new_today"
+      "url": "https://www.teamworkonline.com/soccer-jobs/denver-summit-fc-jobs/denver-summit-fc-jobs/assistant-video-analyst-2200440"
     },
     {
       "id": "dir-gotham_fc-d8624605ef",
@@ -357,17 +447,17 @@
       "deadline": null,
       "first_seen_utc": "2026-12-05T13:07:09Z",
       "days_open": 0,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 1,
+      "club_total_roles_seen": 1,
+      "urgency_tier": "new_today",
       "summary": "NJ/NY Gotham FC (“Gotham FC” or “the Club”) is a National Women’s Soccer League (“NWSL”) team representing New Jersey and New York. The team plays at Sports Illustrated Stadium in Harrison, NJ. At Gotham FC, we don’t just play soccer; we set trends, challenge the status quo, and lead with bold creativity. While our roots are grounded in the tradition of the beautiful game, everything else about us is fiercely original. We’re here to redefine expe",
       "requirements": [
         "Video Analysis",
         "NWSL"
       ],
-      "url": "https://www.teamworkonline.com/soccer-jobs/nwslsoccer/gotham-fc-jobs/performance-analyst-2199418",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 1,
-      "club_total_roles_seen": 1,
-      "urgency_tier": "new_today"
+      "url": "https://www.teamworkonline.com/soccer-jobs/nwslsoccer/gotham-fc-jobs/performance-analyst-2199418"
     },
     {
       "id": "dir-san_diego_wave_fc-82f8c0d2fa",
@@ -387,17 +477,17 @@
       "deadline": null,
       "first_seen_utc": "2026-12-05T13:07:09Z",
       "days_open": 0,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 1,
+      "club_total_roles_seen": 1,
+      "urgency_tier": "new_today",
       "summary": "Senior Performance Analyst Position Overview San Diego Wave FC is seeking a Senior Performance Analyst to deliver high-quality tactical and performance analysis that supports the club’s first team. Working under the Head of Performance Analysis, this role will help translate match and training footage, performance data, and scouting information into clear, timely insights for coaches and players. The successful candidate will combine strong techn",
       "requirements": [
         "Video Analysis",
         "NWSL"
       ],
-      "url": "https://www.teamworkonline.com/soccer-jobs/nwslsoccer/nwsl-sandiego/performance-analyst-2201564",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 1,
-      "club_total_roles_seen": 1,
-      "urgency_tier": "new_today"
+      "url": "https://www.teamworkonline.com/soccer-jobs/nwslsoccer/nwsl-sandiego/performance-analyst-2201564"
     },
     {
       "id": "dir-seattle_reign_fc-b72f112632",
@@ -416,19 +506,19 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-05T13:07:09Z",
-      "days_open": 0,
+      "days_open": 3,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 1,
+      "club_total_roles_seen": 1,
+      "urgency_tier": "fresh",
       "summary": "TITLE: Performance Internship (Educational) CLUB: Seattle Reign FC DEPARTMENT: Reign Performance REPORTS TO: Performance Director TYPE: Internship; eligible for academic credit. DURATION: Preferred commitment of at least 12 weeks. OUR CLUB Seattle Reign FC is a prominent professional women's soccer team competing in the National Women's Soccer League (NWSL). Known for its dynamic play and passionate fan base, Reign FC has made a significant impac",
       "requirements": [
         "Scouting / Talent ID",
         "NWSL"
       ],
       "url": "https://www.teamworkonline.com/soccer-jobs/nwslsoccer/reign-fc/2027-performance-internship-educational-reign-fc-2201429",
-      "internType": "unpaid",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 1,
-      "club_total_roles_seen": 1,
-      "urgency_tier": "new_today"
+      "internType": "unpaid"
     },
     {
       "id": "dir-seattle_sounders-f3bb20f32a",
@@ -447,19 +537,19 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-05T13:07:09Z",
-      "days_open": 0,
+      "days_open": 3,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 2,
+      "club_total_roles_seen": 2,
+      "urgency_tier": "fresh",
       "summary": "TITLE: Performance Internship (Educational) CLUB: Seattle Sounders FC DEPARTMENT: Sounders Performance REPORTS TO: Performance Coach TYPE: Internship; eligible for academic credit. DURATION: Commitment of at least 12 weeks OUR CLUB Seattle Sounders FC is a progressive high performing collection of people who strive to achieve the highest levels of our sport while making a transformative impact in our communities in the best soccer city in America",
       "requirements": [
         "Scouting / Talent ID",
         "Major League Soccer"
       ],
       "url": "https://www.teamworkonline.com/soccer-jobs/seattle-sounders/seattle-sounders/2027-performance-internship-educational-sounders-fc-2193774",
-      "internType": "unpaid",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 2,
-      "club_total_roles_seen": 2,
-      "urgency_tier": "new_today"
+      "internType": "unpaid"
     },
     {
       "id": "dir-seattle_sounders-bd6aa666c3",
@@ -478,19 +568,19 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-05T13:07:09Z",
-      "days_open": 0,
+      "days_open": 3,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 2,
+      "club_total_roles_seen": 2,
+      "urgency_tier": "fresh",
       "summary": "TITLE: Performance Internship (Educational) CLUB: Seattle Reign FC DEPARTMENT: Reign Performance REPORTS TO: Performance Director TYPE: Internship; eligible for academic credit. DURATION: Preferred commitment of at least 12 weeks. OUR CLUB Seattle Reign FC is a prominent professional women's soccer team competing in the National Women's Soccer League (NWSL). Known for its dynamic play and passionate fan base, Reign FC has made a significant impac",
       "requirements": [
         "Scouting / Talent ID",
         "Major League Soccer"
       ],
       "url": "https://www.teamworkonline.com/soccer-jobs/nwslsoccer/reign-fc/2027-performance-internship-educational-reign-fc-2201429",
-      "internType": "unpaid",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 2,
-      "club_total_roles_seen": 2,
-      "urgency_tier": "new_today"
+      "internType": "unpaid"
     },
     {
       "id": "dir-chicago_fire-b54306130e",
@@ -510,18 +600,18 @@
       "deadline": null,
       "first_seen_utc": "2026-12-01T01:10:29Z",
       "days_open": 4,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 2,
+      "club_total_roles_seen": 2,
+      "urgency_tier": "fresh",
       "summary": "The Chicago Fire Football Club (Chicago Fire FC) is an American professional soccer club that competes in Major League Soccer (MLS), the top U.S. domestic league. Founded on October 8, 1997, on the 126th anniversary of the Great Chicago Fire, the Club began play in 1998 as one of the League’s first expansion franchises. The Fire have won six major domestic titles, including the 1998 MLS Cup; the 1998, 2000, 2003, and 2006 Lamar Hunt U.S. Open Cup",
       "requirements": [
         "Data / Quantitative",
         "Major League Soccer"
       ],
       "url": "https://www.teamworkonline.com/soccer-jobs/chicago-fire-fc/chicago-fire/data-scientist-intern-2200883",
-      "internType": "paid",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 2,
-      "club_total_roles_seen": 2,
-      "urgency_tier": "fresh"
+      "internType": "paid"
     },
     {
       "id": "dir-fc_cincinnati-b3e921d5b5",
@@ -540,19 +630,19 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-01T01:10:29Z",
-      "days_open": 4,
+      "days_open": 8,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 3,
+      "club_total_roles_seen": 3,
+      "urgency_tier": "active",
       "summary": "Job Title: Data Analyst Intern Department: Technical Staff Reports to: Lead Data Scientist, Soccer Analytics Job Summary: As a Data Analyst Intern, you will assist the Lead Data Scientist, Soccer Analytics in various aspects of the role, including pre and post-game match reports, opposition analysis, and additional projects as needed. Your role will be instrumental in providing valuable insights and data-driven support to enhance team performance",
       "requirements": [
         "Data / Quantitative",
         "Major League Soccer"
       ],
       "url": "https://www.teamworkonline.com/soccer-jobs/fc-cincinnati/fc-cincinnati/data-analyst-intern-soccer-analytics-2197529",
-      "internType": "paid",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 3,
-      "club_total_roles_seen": 3,
-      "urgency_tier": "fresh"
+      "internType": "paid"
     },
     {
       "id": "dir-birmingham_city-13cbb19952",
@@ -571,18 +661,18 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T22:40:54Z",
-      "days_open": 6,
+      "days_open": 10,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 3,
+      "club_total_roles_seen": 3,
+      "urgency_tier": "active",
       "summary": "Birmingham City Football Club is on the rise. With an incredible history dating back to 1875, Birmingham City Football Club is part of an exciting period of accelerated growth and modernisation and is playing it’s part in once-in-a-generation opportunity to support the transformation of England’s second city as part of the Sports Quarter project. With significant investment across our football, commercial, and commun",
       "requirements": [
         "Scouting / Talent ID",
         "EFL Championship"
       ],
-      "url": "https://forms.monday.com/forms/c291b91898b867b0b4b24a513f6637ba?r=euc1",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 3,
-      "club_total_roles_seen": 3,
-      "urgency_tier": "fresh"
+      "url": "https://forms.monday.com/forms/c291b91898b867b0b4b24a513f6637ba?r=euc1"
     },
     {
       "id": "dir-birmingham_city-e957564304",
@@ -601,18 +691,18 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T22:40:54Z",
-      "days_open": 6,
+      "days_open": 10,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 3,
+      "club_total_roles_seen": 3,
+      "urgency_tier": "active",
       "summary": "Birmingham City Football Club is on the rise. With an incredible history dating back to 1875, Birmingham City Football Club is part of an exciting period of accelerated growth and modernisation and is playing it’s part in once-in-a-generation opportunity to support the transformation of England’s second city as part of the Sports Quarter project. With significant investment across our football, commercial, and commun",
       "requirements": [
         "Scouting / Talent ID",
         "EFL Championship"
       ],
-      "url": "https://forms.monday.com/forms/204440ff11b0055665cb34eff5b70f10?r=euc1",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 3,
-      "club_total_roles_seen": 3,
-      "urgency_tier": "fresh"
+      "url": "https://forms.monday.com/forms/204440ff11b0055665cb34eff5b70f10?r=euc1"
     },
     {
       "id": "dir-birmingham_city-ab5e371a92",
@@ -631,18 +721,18 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T22:40:54Z",
-      "days_open": 6,
+      "days_open": 10,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 3,
+      "club_total_roles_seen": 3,
+      "urgency_tier": "active",
       "summary": "Birmingham City Football Club is on the rise. With an incredible history dating back to 1875, Birmingham City Football Club is part of an exciting period of accelerated growth and modernisation and is playing it’s part in once-in-a-generation opportunity to support the transformation of England’s second city as part of the Sports Quarter project. With significant investment across our football, commercial, and commun",
       "requirements": [
         "Scouting / Talent ID",
         "EFL Championship"
       ],
-      "url": "https://forms.monday.com/forms/bf3bdf3a9b926aabbccfff53e9a6541d?r=euc1",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 3,
-      "club_total_roles_seen": 3,
-      "urgency_tier": "fresh"
+      "url": "https://forms.monday.com/forms/bf3bdf3a9b926aabbccfff53e9a6541d?r=euc1"
     },
     {
       "id": "dir-fulham-b8e5ee518f",
@@ -661,18 +751,18 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T22:40:54Z",
-      "days_open": 6,
+      "days_open": 10,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 1,
+      "club_total_roles_seen": 1,
+      "urgency_tier": "active",
       "summary": "The National Academy scouting team is responsible for identifying and monitoring players either from grassroots or other Academies in national regions. They will complete reports on players and share information with other Academy staff to develop a range of player intelligence across the local area. There is a particular interest for us to recruit within the following teams: - Grassroots – Midlan",
       "requirements": [
         "Scouting / Talent ID",
         "Premier League"
       ],
-      "url": "https://fulhamfc.careers.hibob.com/jobs",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 1,
-      "club_total_roles_seen": 1,
-      "urgency_tier": "fresh"
+      "url": "https://fulhamfc.careers.hibob.com/jobs"
     },
     {
       "id": "dir-blackburn_rovers-b5ef33905c",
@@ -692,17 +782,17 @@
       "deadline": null,
       "first_seen_utc": "2026-11-28T21:30:20Z",
       "days_open": 6,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 3,
+      "club_total_roles_seen": 3,
+      "urgency_tier": "fresh",
       "summary": "Senior 1st Team Performance Analyst Company Name: Blackburn Rovers Location: Blackburn Vacancy Type: Permanent Position: Club Salary Details: Not Specified Advertising End Date: 08 Dec 2026 Job title: Senior First Team Performance Analyst Department: Performance Analysis Based at: ... Save Job More Info Apply",
       "requirements": [
         "Scouting / Talent ID",
         "EFL Championship"
       ],
-      "url": "https://irecruit.efl.com/vacancies/3523/senior-1st-team-performance-analyst.html",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 3,
-      "club_total_roles_seen": 3,
-      "urgency_tier": "fresh"
+      "url": "https://irecruit.efl.com/vacancies/3523/senior-1st-team-performance-analyst.html"
     },
     {
       "id": "dir-eintracht_frankfurt-2be5c6ee94",
@@ -721,19 +811,19 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T21:30:20Z",
-      "days_open": 6,
+      "days_open": 10,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 6,
+      "club_total_roles_seen": 6,
+      "urgency_tier": "active",
       "summary": "Die Eintracht Frankfurt Fußball AG steht für Profifußball mit Ambitionen, Leidenschaft und Geschichte. Im ProfiCamp, unserem organisatorischen und sportlichen Zentrum im Herzen von Europa, arbeiten Adlerträger:innen auf und neben dem Platz jeden Tag dafür, Fußball erlebbar zu machen. Hier treffen Tradition und Titelträume auf moderne Strukturen, starke Teams und den unbedingten Willen, gemeinsam mehr zu erreichen. Fanmotivation erleben: Attraktive Ticketangebote für Spiele der Eintracht Frankfurt-Teams und Events In Topform sein: Abwechslung durch Yoga, Fußball und Gym Abseits des Spielfelds Farbe bekennen: 30 % Rabatt im Fanshop Energie für alle Spielphasen tanken: Bezuschusstes Frühstück und Mittagessen im Betriebsrestaurant Einblicke und Mitarbeit an digitalen und datengetriebenen Projekten eines Fußball-Bundesligisten Eigenverantwortliche Erstellung regelmäßiger KPI-Reports für inter",
       "requirements": [
         "Data / Quantitative",
         "Bundesliga"
       ],
       "url": "https://klub.eintracht.de/jobs/werkstudent-business-intelligence-data-science-mwd/",
-      "internType": "paid",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 6,
-      "club_total_roles_seen": 6,
-      "urgency_tier": "fresh"
+      "internType": "paid"
     },
     {
       "id": "dir-eintracht_frankfurt-fd0eb68d41",
@@ -752,18 +842,18 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T21:30:20Z",
-      "days_open": 6,
+      "days_open": 10,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 6,
+      "club_total_roles_seen": 6,
+      "urgency_tier": "active",
       "summary": "Die Eintracht Frankfurt Fußball AG steht für Profifußball mit Ambitionen, Leidenschaft und Geschichte. Im ProfiCamp, unserem organisatorischen und sportlichen Zentrum im Herzen von Europa, arbeiten Adlerträger:innen auf und neben dem Platz jeden Tag dafür, Fußball erlebbar zu machen. Hier treffen Tradition und Titelträume auf moderne Strukturen, starke Teams und den unbedingten Willen, gemeinsam mehr zu erreichen. Optimal anreisen: Jobticket & Parkmöglichkeiten Fanmotivation erleben: Attraktive Ticketangebote für Spiele der Eintracht Frankfurt-Teams und Events In Topform sein: Vergünstigter EGYM Wellpass, Betriebssport und Angebote zur mentalen Gesundheit Alltag bedarfsgerecht gestalten: Möglichkeit auf mobiles Arbeiten Familie und Beruf spielen zusammen: Kinderbetreuungszuschuss bis zu 140 € monatlich Abseits des Spielfelds Farbe bekennen: 30 % Rabatt im Fanshop Energie für alle Spielph",
       "requirements": [
         "Data / Quantitative",
         "Bundesliga"
       ],
-      "url": "https://klub.eintracht.de/jobs/data-analyst-mwd/",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 6,
-      "club_total_roles_seen": 6,
-      "urgency_tier": "fresh"
+      "url": "https://klub.eintracht.de/jobs/data-analyst-mwd/"
     },
     {
       "id": "dir-fc_augsburg-f98f5be97e",
@@ -782,18 +872,18 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T21:30:20Z",
-      "days_open": 6,
+      "days_open": 10,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 2,
+      "club_total_roles_seen": 2,
+      "urgency_tier": "active",
       "summary": "Du willst unsere Scoutingstrukturen weiterentwickeln, ein Team führen und die Identifikation vielversprechender Nachwuchsspieler vorantreiben? Dann bist Du bei uns genau richtig! Bewirb Dich jetzt als Koordinator*in Scouting (m/w/d) und gestalte die Zukunft des FCA-Nachwuchses aktiv mit! Du willst unsere Scoutingstrukturen weiterentwickeln, ein Team führen und die Identifikation vielversprechender Nachwuchsspieler vorantreiben? Dann bist Du bei u",
       "requirements": [
         "Scouting / Talent ID",
         "Bundesliga"
       ],
-      "url": "https://jobs.fcaugsburg.de/de?id=b7f563",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 2,
-      "club_total_roles_seen": 2,
-      "urgency_tier": "fresh"
+      "url": "https://jobs.fcaugsburg.de/de?id=b7f563"
     },
     {
       "id": "dir-leeds_united-158cbf3b55",
@@ -812,18 +902,18 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T21:30:20Z",
-      "days_open": 6,
+      "days_open": 10,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 6,
+      "club_total_roles_seen": 6,
+      "urgency_tier": "active",
       "summary": "Sector 6 Scout (Huddersfield) Location: Thorp Arch Training Ground, Wetherby (with scouting activity across a designated geographical area) Contract: Casual / Worker Hours of Work: Casual Hours Application Deadline: 07/12/2026 Apply here: Sector 6 Scout (Huddersfield) - Leeds United – Fill out form --------------------------------------------------------------------------------------------------------------------- Wh",
       "requirements": [
         "Scouting / Talent ID",
         "Premier League"
       ],
-      "url": "https://forms.cloud.microsoft/e/4QXYv4EH2T",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 6,
-      "club_total_roles_seen": 6,
-      "urgency_tier": "fresh"
+      "url": "https://forms.cloud.microsoft/e/4QXYv4EH2T"
     },
     {
       "id": "dir-leeds_united-cffdfce447",
@@ -842,18 +932,18 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T21:30:20Z",
-      "days_open": 6,
+      "days_open": 10,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 6,
+      "club_total_roles_seen": 6,
+      "urgency_tier": "active",
       "summary": "Sector 5 Scout (Bradford) Location: Thorp Arch Training Ground, Wetherby (with scouting activity across designated geographical areas) Contract: Casual / Worker Hours of Work: Casual Hours Application Deadline: 07/12/2026 Apply here: Sector 5 Scout - Leeds United – Fill out form --------------------------------------------------------------------------------------------------------------------- What You’ll Be Doing W",
       "requirements": [
         "Scouting / Talent ID",
         "Premier League"
       ],
-      "url": "https://forms.cloud.microsoft/e/yh9yrrQrgn",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 6,
-      "club_total_roles_seen": 6,
-      "urgency_tier": "fresh"
+      "url": "https://forms.cloud.microsoft/e/yh9yrrQrgn"
     },
     {
       "id": "dir-lincoln_city-96a2bd65b4",
@@ -872,18 +962,18 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T21:30:20Z",
-      "days_open": 6,
+      "days_open": 10,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 1,
+      "club_total_roles_seen": 1,
+      "urgency_tier": "active",
       "summary": "Volunteer Academy Scout Company Name: Lincoln City Location: Lincoln Vacancy Type: Volunteer Position: Academy Non-Coaching Salary Details: Not Specified Advertising End Date: 30 Jun 2027 At Lincoln City Football Club, we believe that people make the difference and accordingly, we don't just look for the usual job requirements. As well as being experts in their technical areas, all of our team members demonstrate and",
       "requirements": [
         "Scouting / Talent ID",
         "EFL Championship"
       ],
-      "url": "https://irecruit.efl.com/vacancies/2973/volunteer-academy-scout.html",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 1,
-      "club_total_roles_seen": 1,
-      "urgency_tier": "fresh"
+      "url": "https://irecruit.efl.com/vacancies/2973/volunteer-academy-scout.html"
     },
     {
       "id": "dir-queens_park_rangers-2faef551c1",
@@ -902,18 +992,18 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T21:30:20Z",
-      "days_open": 6,
+      "days_open": 10,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 1,
+      "club_total_roles_seen": 1,
+      "urgency_tier": "active",
       "summary": "Recruitment Analyst (Academy) Company Name: Queens Park Rangers Location: London Vacancy Type: Permanent Position: Academy Non-Coaching Salary Details: Not Specified Advertising End Date: 09 Dec 2026 Job Purpose The successful candidate will provide analytical and operational support across the Academy Recruitment programme, contributing to player identification, assessment and the wider recruitment process. General",
       "requirements": [
         "Scouting / Talent ID",
         "EFL Championship"
       ],
-      "url": "https://irecruit.efl.com/vacancies/3532/recruitment-analyst-academy.html",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 1,
-      "club_total_roles_seen": 1,
-      "urgency_tier": "fresh"
+      "url": "https://irecruit.efl.com/vacancies/3532/recruitment-analyst-academy.html"
     },
     {
       "id": "dir-royal_antwerp-057a8ad951",
@@ -932,18 +1022,18 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T21:30:20Z",
-      "days_open": 6,
-      "summary": "Scouting RAFC zoekt Scout/Screener Ontdek hier meer Referee Academy zoekt jonge scheidsrechters Ontdek meer IT & Services coördinator RAFC zoekt IT & Services coördinator Ontdek hier meer Performance coach WU16 elite zoekt performance coach Ontdek hier meer Teamafgevaardigde RAFC teamafgevaardigde Ontdek hier meer Chauffeurs Chauffeurs gezocht voor RAFC Academy Ontdek hier meer",
-      "requirements": [
-        "Scouting / Talent ID",
-        "Belgian Pro League"
-      ],
-      "url": "https://www.royalantwerpfc.be/nieuws/nieuws/vacature-scout",
+      "days_open": 10,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 2,
       "club_total_roles_seen": 2,
-      "urgency_tier": "fresh"
+      "urgency_tier": "active",
+      "summary": "Scouting RAFC zoekt Scout/Screener Ontdek hier meer Referee Academy zoekt jonge scheidsrechters Ontdek meer IT & Services coördinator (voltijds) RAFC zoekt IT & Services coördinator Ontdek hier meer Performance coach WU16 elite zoekt performance coach Ontdek hier meer Teamafgevaardigde (vrijwillig) RAFC teamafgevaardigde Ontdek hier meer Chauffeurs Chauffeurs gezocht voor RAFC Academy Ontdek hier meer",
+      "requirements": [
+        "Scouting / Talent ID",
+        "Belgian Pro League"
+      ],
+      "url": "https://www.royalantwerpfc.be/nieuws/nieuws/vacature-scout"
     },
     {
       "id": "dir-cercle_brugge-bcc11f8165",
@@ -962,19 +1052,19 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 7,
+      "days_open": 10,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 1,
+      "club_total_roles_seen": 1,
+      "urgency_tier": "active",
       "summary": "Cercle Brugge is a football club in full expansion. To continue translating this growth into strong results, we are constantly looking for talented individuals to help us achieve our goals. Why Work at Cercle? Cercle Brugge is a well-established name in professional football. You’ll have the opportunity to experience professional football up close and collaborate with passionate colleagues who share a common drive: d",
       "requirements": [
         "Scouting / Talent ID",
         "Belgian Pro League"
       ],
       "url": "https://cerclebrugge.be/en/news/articles/stageperformanceanalyst",
-      "internType": "paid",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 1,
-      "club_total_roles_seen": 1,
-      "urgency_tier": "active"
+      "internType": "paid"
     },
     {
       "id": "dir-fc_cincinnati-6b661ea8c9",
@@ -993,19 +1083,19 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 7,
+      "days_open": 10,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 3,
+      "club_total_roles_seen": 3,
+      "urgency_tier": "active",
       "summary": "Job Title: First Team Sports Science Intern Reports to: Director of Sports Science Department: Sports Performance Position Summary: This internship provides the opportunity to gain knowledge and experience working in a professional soccer organization. The sports science internship position will assist staff supporting FCC and FCC2 players. This position will be based out of the Mercy Health Training Center in Milford, Ohio. Flexible working days",
       "requirements": [
         "Data / Quantitative",
         "Major League Soccer"
       ],
       "url": "https://www.teamworkonline.com/soccer-jobs/fc-cincinnati/fc-cincinnati/first-team-sports-science-intern-2197599",
-      "internType": "paid",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 3,
-      "club_total_roles_seen": 3,
-      "urgency_tier": "active"
+      "internType": "paid"
     },
     {
       "id": "dir-fc_groningen-1f99dead01",
@@ -1024,19 +1114,19 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 7,
+      "days_open": 10,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 1,
+      "club_total_roles_seen": 1,
+      "urgency_tier": "active",
       "summary": "Binnen onze Opleiding zijn we voor het seizoen 2026/2027 op zoek naar een videoanalist die in de weekenden (voornamelijk zaterdag) beschikbaar is om wedstrijden vast te leggen, te analyseren en trainers inhoudelijk te ondersteunen",
       "requirements": [
         "Dutch",
         "Scouting / Talent ID",
         "Eredivisie"
       ],
-      "url": "https://www.fcgroningen.nl/club-info/organisatie/vacatures/",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 1,
-      "club_total_roles_seen": 1,
-      "urgency_tier": "active"
+      "url": "https://www.fcgroningen.nl/club-info/organisatie/vacatures/"
     },
     {
       "id": "dir-kv_mechelen-f12fcf0134",
@@ -1055,18 +1145,18 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 7,
+      "days_open": 10,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 1,
+      "club_total_roles_seen": 1,
+      "urgency_tier": "active",
       "summary": "Een sterke jeugdopleiding begint bij het herkennen en ontwikkelen van talent. Bij KV Mechelen willen we ook binnen het dames- en meisjesvoetbal blijven groeien en bouwen aan een kwalitatieve sportieve toekomst. Daarom zijn we op zoek naar een enthousiaste Scout Dames- en Meisjesvoetbal die talent in de regio en daarbuiten weet te herkennen en op te volgen. Heb jij een scherp oog voor voetbaltalent, een analytische kijk op het spel en een passie voor de ontwikkeling van jonge speelsters? Dan zijn we op zoek naar jou! Als Scout Dames- en Meisjesvoetbal ga je actief op zoek naar talentvolle speelsters om onze jeugdopleiding en damesafdeling sportief te versterken. Je werkt nauw samen met de hoofdscout, de sportief verantwoordelijke, de coördinatoren en de trainers. Samen zorg je ervoor dat potentiële nieuwe speelsters worden geïdentificeerd en beoordeeld in lijn met de sportieve visie en sp",
       "requirements": [
         "Scouting / Talent ID",
         "Belgian Pro League"
       ],
-      "url": "https://kvmechelen.be/vacature/scout-dames-en-meisjesvoetbal/",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 1,
-      "club_total_roles_seen": 1,
-      "urgency_tier": "active"
+      "url": "https://kvmechelen.be/vacature/scout-dames-en-meisjesvoetbal/"
     },
     {
       "id": "dir-leeds_united-2fe289fca5",
@@ -1085,18 +1175,18 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 7,
+      "days_open": 10,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 6,
+      "club_total_roles_seen": 6,
+      "urgency_tier": "active",
       "summary": "Direct listing detected on Leeds United's official careers portal (custom_club_page).",
       "requirements": [
         "Scouting / Talent ID",
         "Premier League"
       ],
-      "url": "https://www.leedsunited.com/en/club/careers",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 6,
-      "club_total_roles_seen": 6,
-      "urgency_tier": "active"
+      "url": "https://www.leedsunited.com/en/club/careers"
     },
     {
       "id": "dir-nottingham_forest-d2911aa1a9",
@@ -1116,17 +1206,17 @@
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
       "days_open": 7,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 1,
+      "club_total_roles_seen": 1,
+      "urgency_tier": "active",
       "summary": "Salary: Please state your expectations within your application Contract: Full Time, 42 hours a week Location: The Nigel Doughty Academy, Nottingham, NG2 7SR Working Arrangements: On site Closing Date For Applications: 27th November 2026 About the role: The successful candidate will lead, coordinate, and drive the delivery of performance analysis support across all Academy age groups at Nottingham Forest FC. They will be responsible for managing t",
       "requirements": [
         "Scouting / Talent ID",
         "Premier League"
       ],
-      "url": "https://careers.nottinghamforest.co.uk/jobs/8745841-academy-head-of-performance-analysis",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 1,
-      "club_total_roles_seen": 1,
-      "urgency_tier": "active"
+      "url": "https://careers.nottinghamforest.co.uk/jobs/8745841-academy-head-of-performance-analysis"
     },
     {
       "id": "dir-rsc_anderlecht-bed0452be6",
@@ -1145,19 +1235,19 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 7,
+      "days_open": 10,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 1,
+      "club_total_roles_seen": 1,
+      "urgency_tier": "active",
       "summary": "Stage Data Engineer Stage Data Engineer More info",
       "requirements": [
         "Data / Quantitative",
         "Belgian Pro League"
       ],
       "url": "https://www.rsca.be/en/stage-data-engineer",
-      "internType": "paid",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 1,
-      "club_total_roles_seen": 1,
-      "urgency_tier": "active"
+      "internType": "paid"
     },
     {
       "id": "dir-sc_cambuur-44f3450cdf",
@@ -1176,19 +1266,19 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 7,
+      "days_open": 10,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 1,
+      "club_total_roles_seen": 1,
+      "urgency_tier": "active",
       "summary": "J e u g - d o p - l e i - d i n g Jeugdopleiding Assistent-keeperstrainer Assistent-scheidsrechter O19 Assistent-trainer (O12/O14/O15) Assistent-trainer (O17/O19/O21) Gastgezin Jeugdscout/relatiebeheerder omgeving Lemmer Krachttrainer (O17/O19) Livereporter Performance coach (O17/O19) Teammanager O14 Verzorger O17",
       "requirements": [
         "Dutch",
         "Scouting / Talent ID",
         "Eredivisie"
       ],
-      "url": "https://www.cambuur.nl/de-club/organisatie/werken-bij/vacature-jeugdscout-relatiebeheerder-omgeving-lemmer/",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 1,
-      "club_total_roles_seen": 1,
-      "urgency_tier": "active"
+      "url": "https://www.cambuur.nl/de-club/organisatie/werken-bij/vacature-jeugdscout-relatiebeheerder-omgeving-lemmer/"
     },
     {
       "id": "dir-sc_heerenveen-4f533c3eeb",
@@ -1207,19 +1297,19 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 7,
+      "days_open": 10,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 1,
+      "club_total_roles_seen": 1,
+      "urgency_tier": "active",
       "summary": "Ben jij woonachtig in Noord-Nederland? Heb je daarnaast affiniteit met voetbal en ervaring met jeugdscouting? Dan zoeken we jou! Wat ga je doen? Als Vrijwillige Jeugdscout representeer je de club sc Heerenveen. Je hebt een cruciale rol in het in kaart brengen van kinderen met voetbalpotentie voor de Vooropleiding (VO) en Onderbouw (OB). Dit doe je in een uitdagende omgeving waarin de ontwikkeling van de individuele teamspeler centraal staat. Je werkt nauw samen met de Coördinator Regionale Jeugdscouting en zal je uiteraard contact hebben met collega scouts. Binnen de gemaakte afspraken ben je in staat zelfstandig te werken. Je hebt kennis en ervaring op het gebied van talentherkenning. Je beschikt over een netwerk in de regio. Passie voor voetbal en werken met mensen is een pre. In deze functie ga je gestructureerd te werk, ben je pro-actie en neem je de leiding. Je bent verantwoordelijk",
       "requirements": [
         "Dutch",
         "Scouting / Talent ID",
         "Eredivisie"
       ],
-      "url": "https://www.sc-heerenveen.nl/club/vacatures/jeugdscout",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 1,
-      "club_total_roles_seen": 1,
-      "urgency_tier": "active"
+      "url": "https://www.sc-heerenveen.nl/club/vacatures/jeugdscout"
     },
     {
       "id": "dir-wolverhampton_wanderers-e7d7145080",
@@ -1238,18 +1328,18 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 7,
+      "days_open": 10,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 1,
+      "club_total_roles_seen": 1,
+      "urgency_tier": "active",
       "summary": "19th October 2026",
       "requirements": [
         "Scouting / Talent ID",
         "EFL Championship"
       ],
-      "url": "https://www.wolves.co.uk/club/vacancies/",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 1,
-      "club_total_roles_seen": 1,
-      "urgency_tier": "active"
+      "url": "https://www.wolves.co.uk/club/vacancies/"
     },
     {
       "id": "dir-wrexham-356af257bf",
@@ -1269,17 +1359,17 @@
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
       "days_open": 7,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 3,
+      "club_total_roles_seen": 3,
+      "urgency_tier": "active",
       "summary": "Direct listing detected on Wrexham's official careers portal (talos_ats).",
       "requirements": [
         "Scouting / Talent ID",
         "EFL Championship"
       ],
-      "url": "https://careers.wrexhamafc.co.uk/vacancies",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 3,
-      "club_total_roles_seen": 3,
-      "urgency_tier": "active"
+      "url": "https://careers.wrexhamafc.co.uk/vacancies"
     },
     {
       "id": "dir-wrexham-3b32e90de4",
@@ -1299,17 +1389,17 @@
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
       "days_open": 7,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 3,
+      "club_total_roles_seen": 3,
+      "urgency_tier": "active",
       "summary": "Direct listing detected on Wrexham's official careers portal (talos_ats).",
       "requirements": [
         "Scouting / Talent ID",
         "EFL Championship"
       ],
-      "url": "https://careers.wrexhamafc.co.uk/vacancies",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 3,
-      "club_total_roles_seen": 3,
-      "urgency_tier": "active"
+      "url": "https://careers.wrexhamafc.co.uk/vacancies"
     },
     {
       "id": "dir-wrexham-8b5d5b51ae",
@@ -1329,17 +1419,17 @@
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
       "days_open": 7,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 3,
+      "club_total_roles_seen": 3,
+      "urgency_tier": "active",
       "summary": "Direct listing detected on Wrexham's official careers portal (talos_ats).",
       "requirements": [
         "Scouting / Talent ID",
         "EFL Championship"
       ],
-      "url": "https://careers.wrexhamafc.co.uk/vacancies",
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 3,
-      "club_total_roles_seen": 3,
-      "urgency_tier": "active"
+      "url": "https://careers.wrexhamafc.co.uk/vacancies"
     },
     {
       "id": "eu-pfsa-network",
