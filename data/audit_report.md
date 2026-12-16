@@ -1,11 +1,11 @@
 # Direct Club Feed Confidence Audit (Single-Pass v2.1)
-**Generated:** `2026-12-16T00:54:55Z` | **Clubs Audited:** `391` | **Verified Working:** `379/391 (96.9%)` (`379/391 = 96.9%` of mapped clubs) | **Roles Found:** `34` | **Playwright Recovered:** `27`
+**Generated:** `2026-12-16T12:39:17Z` | **Clubs Audited:** `391` | **Verified Working:** `379/391 (96.9%)` (`379/391 = 96.9%` of mapped clubs) | **Roles Found:** `33` | **Playwright Recovered:** `28`
 
 ## 1. Confidence Tier Breakdown
 | Confidence Tier | Clubs | Share | Meaning |
 | :--- | :---: | :---: | :--- |
-| `PASS_ROLES_FOUND` | 29 | 7.4% | HTTP/Browser 2xx + live scouting/analysis roles extracted |
-| `PASS_BOARD_VERIFIED` | 350 | 89.5% | Verified healthy board with 0 scouting roles today (includes 35 verified shared-board 0-posting clubs) |
+| `PASS_ROLES_FOUND` | 28 | 7.2% | HTTP/Browser 2xx + live scouting/analysis roles extracted |
+| `PASS_BOARD_VERIFIED` | 351 | 89.8% | Verified healthy board with 0 scouting roles today (includes 35 verified shared-board 0-posting clubs) |
 | `WARN_SILENT_EMPTY_OR_JS` | 5 | 1.3% | HTTP 2xx, but 0 valid listings parsed (JS SPA or empty custom board) |
 | `FAIL_BLOCKED_OR_HTTP` | 7 | 1.8% | HTTP 202/4xx/5xx, WAF/Cloudflare challenge, or timeout |
 | `SKIP_UNVERIFIED_GAP` | 0 | 0.0% | Marked `needs_verification` in `clubs_registry.json` |
@@ -17,13 +17,13 @@
 | Belgian Pro League | 18 | 4 | 14 | 0 | 0 | 0 | **100.0%** |
 | Brasileirão Série A | 20 | 1 | 18 | 1 | 0 | 0 | **95.0%** |
 | Danish Superliga | 12 | 1 | 11 | 0 | 0 | 0 | **100.0%** |
-| EFL Championship | 24 | 3 | 20 | 1 | 0 | 0 | **95.8%** |
+| EFL Championship | 24 | 3 | 19 | 1 | 1 | 0 | **91.7%** |
 | EFL League One | 24 | 2 | 22 | 0 | 0 | 0 | **100.0%** |
 | Premier League | 20 | 2 | 16 | 2 | 0 | 0 | **90.0%** |
 | La Liga | 20 | 0 | 19 | 0 | 1 | 0 | **95.0%** |
 | Ligue 1 | 18 | 1 | 15 | 1 | 1 | 0 | **88.9%** |
 | Bundesliga | 18 | 1 | 15 | 0 | 2 | 0 | **88.9%** |
-| 2. Bundesliga | 18 | 1 | 17 | 0 | 0 | 0 | **100.0%** |
+| 2. Bundesliga | 18 | 0 | 18 | 0 | 0 | 0 | **100.0%** |
 | Serie A | 20 | 0 | 20 | 0 | 0 | 0 | **100.0%** |
 | J1 League | 20 | 0 | 19 | 0 | 1 | 0 | **95.0%** |
 | Eredivisie | 18 | 4 | 14 | 0 | 0 | 0 | **100.0%** |
@@ -31,21 +31,21 @@
 | Scottish Premiership | 12 | 1 | 10 | 0 | 1 | 0 | **91.7%** |
 | Swiss Super League | 12 | 0 | 12 | 0 | 0 | 0 | **100.0%** |
 | Allsvenskan | 16 | 1 | 15 | 0 | 0 | 0 | **100.0%** |
-| Major League Soccer | 30 | 5 | 24 | 0 | 1 | 0 | **96.7%** |
+| Major League Soccer | 30 | 5 | 25 | 0 | 0 | 0 | **100.0%** |
 | NWSL | 16 | 2 | 14 | 0 | 0 | 0 | **100.0%** |
 | USL Championship | 25 | 0 | 25 | 0 | 0 | 0 | **100.0%** |
 
 ## 3. Adapter Performance (By ATS Provider)
 | ATS Provider | Clubs | Verified Working | Playwright Recovered | Warn | Fail | Roles Found |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `custom_club_page` | 128 | 124 | 12 | 2 | 2 | 18 |
+| `custom_club_page` | 128 | 124 | 12 | 2 | 2 | 17 |
 | `club_news_feed` | 106 | 103 | 7 | 0 | 3 | 1 |
 | `teamwork_online` | 67 | 67 | 0 | 0 | 0 | 8 |
 | `efl_irecruit` | 33 | 33 | 0 | 0 | 0 | 3 |
 | `custom_portal_unverified_ats` | 13 | 13 | 2 | 0 | 0 | 1 |
 | `solides` | 7 | 7 | 0 | 0 | 0 | 0 |
 | `teamtailor` | 6 | 6 | 0 | 0 | 0 | 0 |
-| `workday` | 4 | 3 | 0 | 0 | 1 | 1 |
+| `workday` | 4 | 3 | 1 | 0 | 1 | 1 |
 | `gupy` | 3 | 3 | 0 | 0 | 0 | 0 |
 | `sap_successfactors` | 3 | 0 | 0 | 2 | 1 | 0 |
 | `talos_ats` | 3 | 3 | 0 | 0 | 0 | 0 |
@@ -66,7 +66,7 @@
 | `hailey_hr` | 1 | 1 | 0 | 0 | 0 | 0 |
 | `paylocity` | 1 | 1 | 0 | 0 | 0 | 0 |
 
-## 4. Extracted Scouting & Analysis Roles (34 total across 29 clubs)
+## 4. Extracted Scouting & Analysis Roles (33 total across 28 clubs)
 * **Cercle Brugge K.S.V.** (`bel_pro`, `custom_club_page`): Cercle is looking for an intern Performance Analyst
 * **Royal Antwerp F.C.** (`bel_pro`, `custom_club_page`): een Scout/Screener (voltijds)
 * **R.S.C. Anderlecht** (`bel_pro`, `custom_club_page`) `[PW]`: Stage Data Engineer
@@ -80,9 +80,8 @@
 * **Wycombe Wanderers** (`eng_l1`, `efl_irecruit`): First Team Performance Analyst
 * **Fulham** (`eng_pl`, `hibob`) `[PW]`: Casual Academy Scout (Midlands); Introduction to Talent Identification
 * **Leeds United** (`eng_pl`, `custom_club_page`): Sector 6 Scout (Huddersfield) - Leeds United
-* **Paris Saint-Germain** (`fra_l1`, `workday`): STAGIAIRE SPORTS SCIENTIST F/H - JANVIER 2027
+* **Paris Saint-Germain** (`fra_l1`, `workday`) `[PW]`: STAGIAIRE SPORTS SCIENTIST F/H - JANVIER 2027
 * **FC Augsburg** (`ger_bl1`, `custom_portal_unverified_ats`): Koordinator*in Scouting (m/w/d) für das Nachwuchsleistungszentrum
-* **Holstein Kiel** (`ger_bl2`, `custom_club_page`): Nachwuchsscout U14–U16
 * **FC Groningen** (`ned_ere`, `custom_club_page`): Videoanalist Opleiding
 * **Go Ahead Eagles** (`ned_ere`, `custom_club_page`): Meiden Scout Voetbalacademie; Scout Voetbalacademie
 * **SC Cambuur** (`ned_ere`, `custom_club_page`): Jeugdscout/relatiebeheerder omgeving Lemmer
@@ -101,6 +100,7 @@
 | League | Club | Provider | Tier | HTTP | Flags | Recommended Action |
 | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
 | Brasileirão Série A | Bahia | `sap_successfactors` | `WARN_SILENT_EMPTY_OR_JS` | 200 | COMPANY_FILTER_DROPPED_ALL | Board had 16 items, 0 matched 'Bahia'. |
+| EFL Championship | Southampton | `workday` | `FAIL_BLOCKED_OR_HTTP` | 429 | PLAYWRIGHT_ATTEMPTED | Blocked (HTTP 429): enable --playwright-fallback or inspect ATS JSON XHR. |
 | EFL Championship | Stoke City | `custom_club_page` | `WARN_SILENT_EMPTY_OR_JS` | 200 | PLAYWRIGHT_ATTEMPTED | 0 non-boilerplate listings parsed (raw=0). |
 | Premier League | Chelsea | `corehr` | `WARN_SILENT_EMPTY_OR_JS` | 200 | PLAYWRIGHT_ATTEMPTED | 0 non-boilerplate listings parsed (raw=0). |
 | Premier League | Ipswich Town | `custom_club_page` | `WARN_SILENT_EMPTY_OR_JS` | 200 | PLAYWRIGHT_ATTEMPTED | 0 non-boilerplate listings parsed (raw=0). |
@@ -111,4 +111,3 @@
 | Bundesliga | TSG Hoffenheim | `custom_club_page` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_ATTEMPTED, VERY_SHORT_BODY | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
 | J1 League | V-Varen Nagasaki | `club_news_feed` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_ATTEMPTED, VERY_SHORT_BODY | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
 | Scottish Premiership | Falkirk | `club_news_feed` | `FAIL_BLOCKED_OR_HTTP` | ERR | PLAYWRIGHT_FAILED | Error (('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'): inspect endpoint or timeout. |
-| Major League Soccer | Toronto FC | `workday` | `FAIL_BLOCKED_OR_HTTP` | 429 | PLAYWRIGHT_ATTEMPTED | Blocked (HTTP 429): enable --playwright-fallback or inspect ATS JSON XHR. |
