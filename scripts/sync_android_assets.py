@@ -180,36 +180,55 @@ def configure_android_signing() -> None:
     txt = gradle_path.read_text(encoding="utf-8")
     changed = False
 
-    if 'System.getenv("ANDROID_VERSION_CODE")' not in txt:
-        txt_new, n1 = re.subn(
-            r"(?m)^(\s*)versionCode\s+\d+\s*$",
-            r'\1versionCode (System.getenv("ANDROID_VERSION_CODE") ?: "1").toInteger()',
-            txt,
-            count=1,
+    # Compute versionCode & versionName safely BEFORE android { ... }
+    # Eliminates Groovy command-expression bug (`versionCode (expr).toInteger()` -> `Value is null`)
+    header_marker = "// GSR_DYNAMIC_VERSION"
+    if header_marker not in txt:
+        version_header = (
+            "// GSR_DYNAMIC_VERSION\n"
+            'def _gsrVcRaw = System.getenv("ANDROID_VERSION_CODE")\n'
+            'int gsrVersionCode = (_gsrVcRaw != null && _gsrVcRaw.trim().matches("^[0-9]{1,9}$")) ? Integer.parseInt(_gsrVcRaw.trim()) : 1\n'
+            'if (gsrVersionCode < 1) { gsrVersionCode = 1 }\n'
+            'def _gsrVnRaw = System.getenv("ANDROID_VERSION_NAME")\n'
+            'String gsrVersionName = (_gsrVnRaw != null && !_gsrVnRaw.trim().isEmpty()) ? _gsrVnRaw.trim() : "1.0.0"\n\n'
         )
-        txt_new, n2 = re.subn(
-            r'(?m)^(\s*)versionName\s+"[^"]*"\s*$',
-            r'\1versionName (System.getenv("ANDROID_VERSION_NAME") ?: "1.0.0")',
-            txt_new,
-            count=1,
-        )
-        if n1 or n2:
-            txt = txt_new
-            changed = True
+        if "android {" in txt:
+            txt = txt.replace("android {", version_header + "android {", 1)
+        else:
+            txt = version_header + txt
+        changed = True
+
+    txt_new, _ = re.subn(
+        r"(?m)^(\s*)versionCode\b[^\n]*$",
+        r"\1versionCode = gsrVersionCode",
+        txt,
+        count=1,
+    )
+    txt_new, _ = re.subn(
+        r"(?m)^(\s*)versionName\b[^\n]*$",
+        r"\1versionName = gsrVersionName",
+        txt_new,
+        count=1,
+    )
+    if txt_new != txt:
+        txt = txt_new
+        changed = True
 
     if "ANDROID_KEYSTORE_PATH" not in txt:
-        signing_block = """    signingConfigs {
-        release {
-            def ksPath = System.getenv("ANDROID_KEYSTORE_PATH")
-            if (ksPath) {
-                storeFile file(ksPath)
-                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
-                keyAlias System.getenv("ANDROID_KEY_ALIAS")
-                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
-            }
-        }
-    }
-    buildTypes {"""
+        signing_block = (
+            "    signingConfigs {\n"
+            "        release {\n"
+            '            def ksPath = System.getenv("ANDROID_KEYSTORE_PATH")\n'
+            "            if (ksPath != null && !ksPath.trim().isEmpty()) {\n"
+            "                storeFile file(ksPath.trim())\n"
+            '                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")\n'
+            '                keyAlias System.getenv("ANDROID_KEY_ALIAS")\n'
+            '                keyPassword System.getenv("ANDROID_KEY_PASSWORD")\n'
+            "            }\n"
+            "        }\n"
+            "    }\n"
+            "    buildTypes {"
+        )
         if "    buildTypes {" in txt:
             txt = txt.replace("    buildTypes {", signing_block, 1)
             changed = True
@@ -219,7 +238,6 @@ def configure_android_signing() -> None:
                 txt = txt_new
                 changed = True
 
-        # Strictly search inside buildTypes { ... } so we never match signingConfigs.release
         bt_idx = txt.find("buildTypes {")
         assert bt_idx != -1, "buildTypes block not found in build.gradle"
         m_rel = re.search(r"(?m)^(\s*release\s*\{)", txt[bt_idx:])
@@ -228,19 +246,19 @@ def configure_android_signing() -> None:
         abs_end = bt_idx + m_rel.end()
         insert = (
             m_rel.group(1)
-            + '\n            if (System.getenv("ANDROID_KEYSTORE_PATH")) {\n'
-            + '                signingConfig signingConfigs.release\n'
-            + '            }'
+            + '\n            def _ks = System.getenv("ANDROID_KEYSTORE_PATH")'
+            + '\n            if (_ks != null && !_ks.trim().isEmpty()) {'
+            + '\n                signingConfig signingConfigs.release'
+            + '\n            }'
         )
         txt = txt[:abs_start] + insert + txt[abs_end:]
         changed = True
 
     if changed:
         gradle_path.write_text(txt, encoding="utf-8", newline="\n")
-        print("Configured release signingConfigs & dynamic versionCode/versionName in mobile/android/app/build.gradle.")
+        print("Configured release signingConfigs & Groovy-safe gsrVersionCode/gsrVersionName in mobile/android/app/build.gradle.")
     else:
         print("mobile/android/app/build.gradle already configured for release signing.")
-
 
 if __name__ == "__main__":
     sync_www()
