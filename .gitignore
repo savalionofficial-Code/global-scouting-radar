@@ -15,3 +15,7 @@ build/
 *.spec
 
 .venv/
+mobile/node_modules/
+mobile/www/
+mobile/android/
+release-apk/

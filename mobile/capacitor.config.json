@@ -1,0 +1,19 @@
+{
+  "appId": "com.gsr.scoutingradar",
+  "appName": "Scouting Radar",
+  "webDir": "www",
+  "backgroundColor": "#0d0d14",
+  "server": {
+    "androidScheme": "https",
+    "allowNavigation": [
+      "savalionofficial-code.github.io",
+      "raw.githubusercontent.com"
+    ]
+  },
+  "android": {
+    "backgroundColor": "#0d0d14",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": true
+  }
+}

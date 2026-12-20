@@ -24,7 +24,7 @@
   }
 
   function isDesktopApp() {
-    return Boolean(window.pywebview) || (window.location.hostname === "127.0.0.1" && window.location.port === "18472");
+    return Boolean(window.GSR_IS_ANDROID_APP) || Boolean(window.Capacitor) || Boolean(window.pywebview) || (window.location.hostname === "127.0.0.1" && window.location.port === "18472");
   }
 
   function registerServiceWorker() {
