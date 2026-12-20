@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """
-Global Scouting Radar -- Android Capacitor Asset & Icon Sync
-============================================================
+Global Scouting Radar -- Android Capacitor Asset, Icon & Signing Sync
+=====================================================================
 1. Mirrors frontend/ and required data/ feeds into mobile/www/.
 2. Generates mobile/www/index.html with capacitor-bridge.js injected in <head>.
 3. If mobile/android/ exists, stamps custom adaptive radar launcher icons
    across mipmap-mdpi..xxxhdpi and configures a dark #0d0d14 theme.
+4. Injects env-driven release signingConfig + dynamic versionCode/versionName
+   into mobile/android/app/build.gradle safely for Gradle 8.11 / Groovy.
 """
 from __future__ import annotations
 
@@ -169,7 +171,6 @@ def stamp_android_resources() -> None:
     print("Stamped custom radar adaptive icons & dark #0d0d14 theme into mobile/android/app/src/main/res/.")
 
 
-
 def configure_android_signing() -> None:
     """Injects env-driven release signingConfig + dynamic versionCode/versionName into build.gradle."""
     gradle_path = MOBILE_DIR / "android" / "app" / "build.gradle"
@@ -177,88 +178,96 @@ def configure_android_signing() -> None:
         print("mobile/android/app/build.gradle not found -- skipping signing config.")
         return
 
-    txt = gradle_path.read_text(encoding="utf-8")
+    gtxt = gradle_path.read_text(encoding="utf-8")
     changed = False
 
-    # Compute versionCode & versionName safely BEFORE android { ... }
-    # Eliminates Groovy command-expression bug (`versionCode (expr).toInteger()` -> `Value is null`)
-    header_marker = "// GSR_DYNAMIC_VERSION"
-    if header_marker not in txt:
+    if "// GSR_DYNAMIC_VERSION" not in gtxt:
         version_header = (
             "// GSR_DYNAMIC_VERSION\n"
-            'def _gsrVcRaw = System.getenv("ANDROID_VERSION_CODE")\n'
-            'int gsrVersionCode = (_gsrVcRaw != null && _gsrVcRaw.trim().matches("^[0-9]{1,9}$")) ? Integer.parseInt(_gsrVcRaw.trim()) : 1\n'
-            'if (gsrVersionCode < 1) { gsrVersionCode = 1 }\n'
-            'def _gsrVnRaw = System.getenv("ANDROID_VERSION_NAME")\n'
-            'String gsrVersionName = (_gsrVnRaw != null && !_gsrVnRaw.trim().isEmpty()) ? _gsrVnRaw.trim() : "1.0.0"\n\n'
+            "def _gsrVcRaw = System.getenv('ANDROID_VERSION_CODE')\n"
+            "int gsrVersionCode = 1\n"
+            "if (_gsrVcRaw != null) {\n"
+            "    try {\n"
+            "        int _parsed = Integer.parseInt(_gsrVcRaw.trim())\n"
+            "        if (_parsed >= 1) { gsrVersionCode = _parsed }\n"
+            "    } catch (Exception ignored) {}\n"
+            "}\n"
+            "def _gsrVnRaw = System.getenv('ANDROID_VERSION_NAME')\n"
+            "String gsrVersionName = (_gsrVnRaw != null && !_gsrVnRaw.trim().isEmpty()) ? _gsrVnRaw.trim() : '1.0.0'\n\n"
         )
-        if "android {" in txt:
-            txt = txt.replace("android {", version_header + "android {", 1)
+        if "android {" in gtxt:
+            gtxt = gtxt.replace("android {", version_header + "android {", 1)
         else:
-            txt = version_header + txt
+            gtxt = version_header + gtxt
         changed = True
 
-    txt_new, _ = re.subn(
-        r"(?m)^(\s*)versionCode\b[^\n]*$",
-        r"\1versionCode = gsrVersionCode",
-        txt,
+    gtxt_new, _ = re.subn(
+        r"(?m)^([ \t]*)versionCode\b[^\n]*$",
+        lambda m: m.group(1) + "versionCode = gsrVersionCode",
+        gtxt,
         count=1,
     )
-    txt_new, _ = re.subn(
-        r"(?m)^(\s*)versionName\b[^\n]*$",
-        r"\1versionName = gsrVersionName",
-        txt_new,
+    gtxt_new, _ = re.subn(
+        r"(?m)^([ \t]*)versionName\b[^\n]*$",
+        lambda m: m.group(1) + "versionName = gsrVersionName",
+        gtxt_new,
         count=1,
     )
-    if txt_new != txt:
-        txt = txt_new
+    if gtxt_new != gtxt:
+        gtxt = gtxt_new
         changed = True
 
-    if "ANDROID_KEYSTORE_PATH" not in txt:
+    if "ANDROID_KEYSTORE_PATH" not in gtxt:
         signing_block = (
             "    signingConfigs {\n"
             "        release {\n"
-            '            def ksPath = System.getenv("ANDROID_KEYSTORE_PATH")\n'
+            "            def ksPath = System.getenv('ANDROID_KEYSTORE_PATH')\n"
             "            if (ksPath != null && !ksPath.trim().isEmpty()) {\n"
             "                storeFile file(ksPath.trim())\n"
-            '                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")\n'
-            '                keyAlias System.getenv("ANDROID_KEY_ALIAS")\n'
-            '                keyPassword System.getenv("ANDROID_KEY_PASSWORD")\n'
+            "                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')\n"
+            "                keyAlias System.getenv('ANDROID_KEY_ALIAS')\n"
+            "                keyPassword System.getenv('ANDROID_KEY_PASSWORD')\n"
             "            }\n"
             "        }\n"
             "    }\n"
             "    buildTypes {"
         )
-        if "    buildTypes {" in txt:
-            txt = txt.replace("    buildTypes {", signing_block, 1)
+        if "    buildTypes {" in gtxt:
+            gtxt = gtxt.replace("    buildTypes {", signing_block, 1)
             changed = True
         else:
-            txt_new, n = re.subn(r"(?m)^(\s*)buildTypes\s*\{", signing_block, txt, count=1)
+            gtxt_new, n = re.subn(
+                r"(?m)^[ \t]*buildTypes\s*\{",
+                lambda _: signing_block,
+                gtxt,
+                count=1,
+            )
             if n:
-                txt = txt_new
+                gtxt = gtxt_new
                 changed = True
 
-        bt_idx = txt.find("buildTypes {")
+        bt_idx = gtxt.find("buildTypes {")
         assert bt_idx != -1, "buildTypes block not found in build.gradle"
-        m_rel = re.search(r"(?m)^(\s*release\s*\{)", txt[bt_idx:])
+        m_rel = re.search(r"(?m)^([ \t]*release\s*\{)", gtxt[bt_idx:])
         assert m_rel is not None, "release block inside buildTypes not found in build.gradle"
         abs_start = bt_idx + m_rel.start()
         abs_end = bt_idx + m_rel.end()
         insert = (
             m_rel.group(1)
-            + '\n            def _ks = System.getenv("ANDROID_KEYSTORE_PATH")'
-            + '\n            if (_ks != null && !_ks.trim().isEmpty()) {'
-            + '\n                signingConfig signingConfigs.release'
-            + '\n            }'
+            + "\n            def _ks = System.getenv('ANDROID_KEYSTORE_PATH')"
+            + "\n            if (_ks != null && !_ks.trim().isEmpty()) {"
+            + "\n                signingConfig signingConfigs.release"
+            + "\n            }"
         )
-        txt = txt[:abs_start] + insert + txt[abs_end:]
+        gtxt = gtxt[:abs_start] + insert + gtxt[abs_end:]
         changed = True
 
     if changed:
-        gradle_path.write_text(txt, encoding="utf-8", newline="\n")
+        gradle_path.write_text(gtxt, encoding="utf-8", newline="\n")
         print("Configured release signingConfigs & Groovy-safe gsrVersionCode/gsrVersionName in mobile/android/app/build.gradle.")
     else:
         print("mobile/android/app/build.gradle already configured for release signing.")
+
 
 if __name__ == "__main__":
     sync_www()
