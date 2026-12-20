@@ -3196,6 +3196,12 @@ def main() -> None:
     conn = init_sqlite(args.db)
     lc_stats = persist_run_to_sqlite(conn, batch_id, run_dt, outcomes, classified_by_club, clubs_by_id)
     direct_active = load_active_direct_opportunities(conn)
+    try:
+        import jd_intelligence as _jd_intel
+        _jd_stats = _jd_intel.enrich_opportunity_records(direct_active, conn=conn, fetch_remote=True)
+        print(f"[JD Intelligence] Enriched {_jd_stats['total']} roles (cache={_jd_stats['cache_hits']}, fetched={_jd_stats['fetched']}, high_conf={_jd_stats['high_conf']}, salary={_jd_stats['with_salary']}).")
+    except Exception as _jd_err:
+        print(f"[JD Intelligence WARN] Non-fatal enrichment skip: {_jd_err}")
 
     if args.export_parquet:
         pq = export_yearly_parquet(conn, PROJECT_ROOT / "data" / "archive", run_dt.year)
