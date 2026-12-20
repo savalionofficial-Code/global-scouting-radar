@@ -28,6 +28,10 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Run single-pass direct scraper, Playwright fallback & confidence audit
         run: python registry_tools/direct_scraper.py --playwright-fallback --max-playwright 50 --emit-audit
+
+      - name: Scrape Tier-2 football data vendors, agencies & federations
+        continue-on-error: true
+        run: python registry_tools/ecosystem_scraper.py --merge
       - name: Rebuild coverage summary from fresh scrape telemetry
         run: python registry_tools/coverage_report.py
       - name: Commit & push updated feed, coverage, audit & SQLite archive
