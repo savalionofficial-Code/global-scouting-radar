@@ -10,6 +10,7 @@ Global Scouting Radar -- Android Capacitor Asset & Icon Sync
 from __future__ import annotations
 
 import math
+import re
 import shutil
 from pathlib import Path
 
@@ -168,6 +169,80 @@ def stamp_android_resources() -> None:
     print("Stamped custom radar adaptive icons & dark #0d0d14 theme into mobile/android/app/src/main/res/.")
 
 
+
+def configure_android_signing() -> None:
+    """Injects env-driven release signingConfig + dynamic versionCode/versionName into build.gradle."""
+    gradle_path = MOBILE_DIR / "android" / "app" / "build.gradle"
+    if not gradle_path.exists():
+        print("mobile/android/app/build.gradle not found -- skipping signing config.")
+        return
+
+    txt = gradle_path.read_text(encoding="utf-8")
+    changed = False
+
+    if 'System.getenv("ANDROID_VERSION_CODE")' not in txt:
+        txt_new, n1 = re.subn(
+            r"(?m)^(\s*)versionCode\s+\d+\s*$",
+            r'\1versionCode (System.getenv("ANDROID_VERSION_CODE") ?: "1").toInteger()',
+            txt,
+            count=1,
+        )
+        txt_new, n2 = re.subn(
+            r'(?m)^(\s*)versionName\s+"[^"]*"\s*$',
+            r'\1versionName (System.getenv("ANDROID_VERSION_NAME") ?: "1.0.0")',
+            txt_new,
+            count=1,
+        )
+        if n1 or n2:
+            txt = txt_new
+            changed = True
+
+    if "ANDROID_KEYSTORE_PATH" not in txt:
+        signing_block = """    signingConfigs {
+        release {
+            def ksPath = System.getenv("ANDROID_KEYSTORE_PATH")
+            if (ksPath) {
+                storeFile file(ksPath)
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+    buildTypes {"""
+        if "    buildTypes {" in txt:
+            txt = txt.replace("    buildTypes {", signing_block, 1)
+            changed = True
+        else:
+            txt_new, n = re.subn(r"(?m)^(\s*)buildTypes\s*\{", signing_block, txt, count=1)
+            if n:
+                txt = txt_new
+                changed = True
+
+        # Strictly search inside buildTypes { ... } so we never match signingConfigs.release
+        bt_idx = txt.find("buildTypes {")
+        assert bt_idx != -1, "buildTypes block not found in build.gradle"
+        m_rel = re.search(r"(?m)^(\s*release\s*\{)", txt[bt_idx:])
+        assert m_rel is not None, "release block inside buildTypes not found in build.gradle"
+        abs_start = bt_idx + m_rel.start()
+        abs_end = bt_idx + m_rel.end()
+        insert = (
+            m_rel.group(1)
+            + '\n            if (System.getenv("ANDROID_KEYSTORE_PATH")) {\n'
+            + '                signingConfig signingConfigs.release\n'
+            + '            }'
+        )
+        txt = txt[:abs_start] + insert + txt[abs_end:]
+        changed = True
+
+    if changed:
+        gradle_path.write_text(txt, encoding="utf-8", newline="\n")
+        print("Configured release signingConfigs & dynamic versionCode/versionName in mobile/android/app/build.gradle.")
+    else:
+        print("mobile/android/app/build.gradle already configured for release signing.")
+
+
 if __name__ == "__main__":
     sync_www()
     stamp_android_resources()
+    configure_android_signing()
