@@ -40,6 +40,7 @@ CORE_FRONTEND_MODULES = [
     "commute-radius.js",
     "priority-ranker.js",
     "stack-lang-filter.js",
+    "suitability-gates.js",
     "mobile-pwa.js",
 ]
 
@@ -136,7 +137,7 @@ def test_frontend_cross_module_hooks_are_wired() -> None:
             continue
         all_js += "\n" + js_path.read_text(encoding="utf-8", errors="replace")
 
-    for expected_global in ("GSRPPP", "GSRDecision", "GSRCRM", "GSRCommute", "GSRPWA"):
+    for expected_global in ("GSRPPP", "GSRDecision", "GSRCRM", "GSRCommute", "GSRPWA", "GSRSuitability"):
         defined = re.search(rf"\bwindow\.{expected_global}\s*=", all_js)
         assert defined, f"Expected namespace `window.{expected_global}` is not assigned in any frontend/*.js module."
 
@@ -333,6 +334,8 @@ def test_purchasing_power_geojson_is_valid() -> None:
     "rel_py",
     [
         "registry_tools/direct_scraper.py",
+        "registry_tools/jd_intelligence.py",
+        "registry_tools/ecosystem_scraper.py",
         "scripts/sync_android_assets.py",
         "scripts/dev_server.py",
     ],
