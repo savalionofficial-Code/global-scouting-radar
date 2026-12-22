@@ -1,8 +1,8 @@
 {
   "schema_version": "1.2",
-  "generated_utc": "2026-12-22T00:35:38Z",
-  "batch_id": "20261222T003538Z",
-  "direct_club_roles": 35,
+  "generated_utc": "2026-12-22T12:40:11Z",
+  "batch_id": "20261222T124011Z",
+  "direct_club_roles": 32,
   "curated_pathways": 13,
   "opportunities": [
     {
@@ -72,7 +72,7 @@
         "jd_confidence": "high",
         "jd_char_count": 5413,
         "jd_signal_families": 2,
-        "jd_source": "detail_page"
+        "jd_source": "sqlite_cache"
       },
       "tools_required": [],
       "tools_all": [
@@ -164,7 +164,7 @@
         "jd_confidence": "high",
         "jd_char_count": 6718,
         "jd_signal_families": 3,
-        "jd_source": "detail_page"
+        "jd_source": "sqlite_cache"
       },
       "tools_required": [
         "Wyscout",
@@ -339,7 +339,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-18T12:35:30Z",
-      "days_open": 3,
+      "days_open": 4,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 2,
@@ -503,7 +503,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-17T00:37:09Z",
-      "days_open": 4,
+      "days_open": 5,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -632,86 +632,6 @@
       "jd_confidence": "medium"
     },
     {
-      "id": "dir-nashville_sc-4a61c2564b",
-      "role_fingerprint": "4a61c2564bf8a9ac84018582",
-      "source_type": "direct_club_scrape",
-      "title": "First Team Analyst",
-      "org": "Nashville SC",
-      "location": "Nashville",
-      "continent": "North America",
-      "competition": "Major League Soccer",
-      "lat": 36.1301,
-      "lon": -86.7656,
-      "roleTrack": "paid",
-      "workMode": "On-Site",
-      "discipline": "Data / Quantitative",
-      "status": "Open Now",
-      "deadline": null,
-      "first_seen_utc": "2026-12-12T01:07:56Z",
-      "days_open": 9,
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 1,
-      "club_total_roles_seen": 1,
-      "urgency_tier": "active",
-      "summary": "The First Team Analyst will be responsible for aiding the first team in various forms of technical and tactical analysis and preparation. The successful candidate will possess a versatile set of skills across video and data analysis, a deep tactical understanding of the game and a strong desire to learn. Essential Functions Film and code all first team training sessions, providing live feedback to the coaching staff when necessary. Lead post-trai",
-      "requirements": [
-        "Data / Quantitative",
-        "Major League Soccer"
-      ],
-      "url": "https://www.teamworkonline.com/soccer-jobs/nashville-sc/nashville-sc/first-team-analyst-2203370",
-      "jd_structured": {
-        "tools_required": [
-          "Wyscout",
-          "Hudl",
-          "Sportscode"
-        ],
-        "tools_nice_to_have": [],
-        "tools_all": [
-          "Wyscout",
-          "Hudl",
-          "Sportscode"
-        ],
-        "languages_required": [],
-        "languages_preferred": [],
-        "badges_required": [],
-        "degrees_mentioned": [],
-        "driving_required": false,
-        "safeguarding_dbs_required": false,
-        "salary_min": null,
-        "salary_max": null,
-        "salary_currency": null,
-        "salary_period": null,
-        "salary_annual_min": null,
-        "salary_annual_max": null,
-        "salary_raw": null,
-        "comp_signal": "unlisted",
-        "visa_friction": "unspecified",
-        "visa_sponsorship_stated": false,
-        "visa_signals": [],
-        "jd_confidence": "medium",
-        "jd_char_count": 2564,
-        "jd_signal_families": 1,
-        "jd_source": "sqlite_cache"
-      },
-      "tools_required": [
-        "Wyscout",
-        "Hudl",
-        "Sportscode"
-      ],
-      "tools_all": [
-        "Wyscout",
-        "Hudl",
-        "Sportscode"
-      ],
-      "languages_required": [],
-      "badges_required": [],
-      "driving_required": false,
-      "safeguarding_dbs_required": false,
-      "visa_friction": "unspecified",
-      "jd_confidence": "medium"
-    },
-    {
       "id": "dir-fulham-df199690a5",
       "role_fingerprint": "df199690a50dd9c0b221eb81",
       "source_type": "direct_club_scrape",
@@ -728,7 +648,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-11T01:05:56Z",
-      "days_open": 10,
+      "days_open": 11,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 2,
@@ -792,7 +712,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-10T01:15:22Z",
-      "days_open": 11,
+      "days_open": 12,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 3,
@@ -856,7 +776,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-09T05:02:34Z",
-      "days_open": 12,
+      "days_open": 13,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -920,7 +840,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-09T05:02:34Z",
-      "days_open": 12,
+      "days_open": 13,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -1094,102 +1014,6 @@
       "safeguarding_dbs_required": false,
       "visa_friction": "unspecified",
       "jd_confidence": "medium"
-    },
-    {
-      "id": "dir-kansas_city_current-9ad2eaf61c",
-      "role_fingerprint": "9ad2eaf61cd1894f4abbca72",
-      "source_type": "direct_club_scrape",
-      "title": "Lead Performance Scientist",
-      "org": "Kansas City Current",
-      "location": "Kansas City, MO",
-      "continent": "North America",
-      "competition": "NWSL",
-      "lat": 39.1194,
-      "lon": -94.5736,
-      "roleTrack": "paid",
-      "workMode": "On-Site",
-      "discipline": "Data / Quantitative",
-      "status": "Open Now",
-      "deadline": null,
-      "first_seen_utc": "2026-12-05T14:08:24Z",
-      "days_open": 15,
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 1,
-      "club_total_roles_seen": 1,
-      "urgency_tier": "active",
-      "summary": "Join the Team. At KC Current, everything we do is in service of our fans, partners, community, and players. Our employees are stewards of that responsibility, working together to elevate the game and deepen our connection to Kansas City and beyond. With a best-in-class training facility and one of the first stadiums built specifically for a women’s sports team, KC Current is writing the next chapter with world-class talent and ambition. Our emplo",
-      "requirements": [
-        "Data / Quantitative",
-        "NWSL"
-      ],
-      "url": "https://www.teamworkonline.com/soccer-jobs/kc-current-jobs/kc-woso/lead-performance-scientist-2201883",
-      "jd_structured": {
-        "tools_required": [
-          "Catapult",
-          "Python",
-          "SQL",
-          "Power BI",
-          "Tracking Data",
-          "R"
-        ],
-        "tools_nice_to_have": [],
-        "tools_all": [
-          "Catapult",
-          "Python",
-          "SQL",
-          "Power BI",
-          "Tracking Data",
-          "R"
-        ],
-        "languages_required": [],
-        "languages_preferred": [],
-        "badges_required": [],
-        "degrees_mentioned": [
-          "PhD",
-          "MSc / Master's",
-          "BSc / Bachelor's"
-        ],
-        "driving_required": false,
-        "safeguarding_dbs_required": false,
-        "salary_min": null,
-        "salary_max": null,
-        "salary_currency": null,
-        "salary_period": null,
-        "salary_annual_min": null,
-        "salary_annual_max": null,
-        "salary_raw": null,
-        "comp_signal": "intern_or_stipend",
-        "visa_friction": "unspecified",
-        "visa_sponsorship_stated": false,
-        "visa_signals": [],
-        "jd_confidence": "high",
-        "jd_char_count": 11773,
-        "jd_signal_families": 2,
-        "jd_source": "sqlite_cache"
-      },
-      "tools_required": [
-        "Catapult",
-        "Python",
-        "SQL",
-        "Power BI",
-        "Tracking Data",
-        "R"
-      ],
-      "tools_all": [
-        "Catapult",
-        "Python",
-        "SQL",
-        "Power BI",
-        "Tracking Data",
-        "R"
-      ],
-      "languages_required": [],
-      "badges_required": [],
-      "driving_required": false,
-      "safeguarding_dbs_required": false,
-      "visa_friction": "unspecified",
-      "jd_confidence": "high"
     },
     {
       "id": "dir-aik_fotboll-7c3663e37c",
@@ -1389,76 +1213,6 @@
       "safeguarding_dbs_required": true,
       "visa_friction": "local_only_likely",
       "jd_confidence": "medium"
-    },
-    {
-      "id": "dir-seattle_reign_fc-b72f112632",
-      "role_fingerprint": "b72f112632b337a608c2b76b",
-      "source_type": "direct_club_scrape",
-      "title": "2027 Performance Internship (Educational) - Reign FC",
-      "org": "Seattle Reign FC",
-      "location": "Seattle, WA",
-      "continent": "North America",
-      "competition": "NWSL",
-      "lat": 47.5952,
-      "lon": -122.3316,
-      "roleTrack": "intern",
-      "workMode": "On-Site",
-      "discipline": "Scouting / Talent ID",
-      "status": "Open Now",
-      "deadline": null,
-      "first_seen_utc": "2026-12-05T13:07:09Z",
-      "days_open": 15,
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 1,
-      "club_total_roles_seen": 1,
-      "urgency_tier": "active",
-      "summary": "TITLE: Performance Internship (Educational) CLUB: Seattle Reign FC DEPARTMENT: Reign Performance REPORTS TO: Performance Director TYPE: Internship; eligible for academic credit. DURATION: Preferred commitment of at least 12 weeks. OUR CLUB Seattle Reign FC is a prominent professional women's soccer team competing in the National Women's Soccer League (NWSL). Known for its dynamic play and passionate fan base, Reign FC has made a significant impac",
-      "requirements": [
-        "Scouting / Talent ID",
-        "NWSL"
-      ],
-      "url": "https://www.teamworkonline.com/soccer-jobs/nwslsoccer/reign-fc/2027-performance-internship-educational-reign-fc-2201429",
-      "internType": "unpaid",
-      "jd_structured": {
-        "tools_required": [],
-        "tools_nice_to_have": [],
-        "tools_all": [],
-        "languages_required": [],
-        "languages_preferred": [],
-        "badges_required": [],
-        "degrees_mentioned": [
-          "BSc / Bachelor's"
-        ],
-        "driving_required": false,
-        "safeguarding_dbs_required": false,
-        "salary_min": null,
-        "salary_max": null,
-        "salary_currency": null,
-        "salary_period": null,
-        "salary_annual_min": null,
-        "salary_annual_max": null,
-        "salary_raw": null,
-        "comp_signal": "volunteer_unpaid",
-        "visa_friction": "no_sponsorship",
-        "visa_sponsorship_stated": true,
-        "visa_signals": [
-          "without sponsorship",
-          "eligible to work in the US"
-        ],
-        "jd_confidence": "high",
-        "jd_char_count": 6636,
-        "jd_signal_families": 2,
-        "jd_source": "sqlite_cache"
-      },
-      "tools_required": [],
-      "tools_all": [],
-      "languages_required": [],
-      "badges_required": [],
-      "driving_required": false,
-      "safeguarding_dbs_required": false,
-      "visa_friction": "no_sponsorship",
-      "jd_confidence": "high"
     },
     {
       "id": "dir-seattle_sounders-f3bb20f32a",
@@ -3331,7 +3085,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-22T00:43:59Z",
+      "first_seen_utc": "2026-12-22T12:48:13Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -3421,81 +3175,10 @@
         "annual_max": 75000,
         "raw": "£45,000 — £75,000"
       }
-    },
-    {
-      "id": "eco_1fc144ca309f",
-      "org": "CAA Sports / CAA Base",
-      "title": "AI Data Engineer",
-      "url": "https://caa.wd1.myworkdayjobs.com/Careers/job/Nashville-TN/AI-Data-Engineer_JR9606",
-      "location": "Nashville, TN",
-      "country": "United Kingdom",
-      "lat": 51.5095,
-      "lon": -0.1419,
-      "track": "Data / Quantitative",
-      "source_type": "ecosystem_tier2",
-      "org_tier": "tier2_ecosystem",
-      "org_category": "agency",
-      "summary": "Job Description Who We Are Creative Artists Agency (CAA) is the leading entertainment and sports agency, with global expertise in filmed and live entertainment, digital media, publishing, sponsorship sales and endorsements, media finance, consumer investing, fashion, trademark licensing, and philanthropy. Distinguished by its culture of collaboration and exceptional client service, CAA’s diverse workforce identifies, innovates, and amplifies opportunities for the people and organizations that shape culture and inspire the world. The trailblazer of the agency business, CAA was the first to build a sports business, create an investment bank, la",
-      "first_seen_utc": "2026-12-22T00:43:59Z",
-      "days_open": 0,
-      "repost_count": 0,
-      "is_reposted": false,
-      "urgency_tier": "new_today",
-      "jd_structured": {
-        "tools_required": [
-          "Python"
-        ],
-        "tools_nice_to_have": [],
-        "tools_all": [
-          "Python"
-        ],
-        "languages_required": [],
-        "languages_preferred": [],
-        "badges_required": [],
-        "degrees_mentioned": [],
-        "driving_required": false,
-        "safeguarding_dbs_required": false,
-        "salary_min": 129000,
-        "salary_max": 170000,
-        "salary_currency": "USD",
-        "salary_period": "annual",
-        "salary_annual_min": 129000,
-        "salary_annual_max": 170000,
-        "salary_raw": "$129,000 - $170,000",
-        "comp_signal": "explicit_salary",
-        "visa_friction": "unspecified",
-        "visa_sponsorship_stated": false,
-        "visa_signals": [],
-        "jd_confidence": "high",
-        "jd_char_count": 7851,
-        "jd_signal_families": 2,
-        "jd_source": "sqlite_cache"
-      },
-      "tools_required": [
-        "Python"
-      ],
-      "tools_all": [
-        "Python"
-      ],
-      "languages_required": [],
-      "badges_required": [],
-      "driving_required": false,
-      "safeguarding_dbs_required": false,
-      "visa_friction": "unspecified",
-      "jd_confidence": "high",
-      "salary_extracted": {
-        "min": 129000,
-        "max": 170000,
-        "currency": "USD",
-        "period": "annual",
-        "annual_min": 129000,
-        "annual_max": 170000,
-        "raw": "$129,000 - $170,000"
-      }
     }
   ],
   "metadata": {
-    "ecosystem_tier2_count": 2,
-    "ecosystem_tier2_utc": "2026-12-22T00:44:09Z"
+    "ecosystem_tier2_count": 1,
+    "ecosystem_tier2_utc": "2026-12-22T12:48:21Z"
   }
 }
