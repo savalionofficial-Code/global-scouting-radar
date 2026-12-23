@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
-  "generated_utc": "2026-12-23T00:32:35Z",
-  "batch_id": "20261223T003235Z",
+  "generated_utc": "2026-12-23T12:40:43Z",
+  "batch_id": "20261223T124043Z",
   "direct_club_roles": 32,
   "curated_pathways": 13,
   "opportunities": [
@@ -59,7 +59,7 @@
         "jd_confidence": "medium",
         "jd_char_count": 900,
         "jd_signal_families": 0,
-        "jd_source": "inline_summary"
+        "jd_source": "sqlite_cache"
       },
       "tools_required": [],
       "tools_all": [],
@@ -87,12 +87,12 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-22T00:35:38Z",
-      "days_open": 0,
+      "days_open": 1,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
       "club_total_roles_seen": 1,
-      "urgency_tier": "new_today",
+      "urgency_tier": "fresh",
       "summary": "Head of Recruitment Company Name: Leyton Orient Location: London Vacancy Type: Permanent Position: Club Salary Details: Not Specified Advertising End Date: 01 Jan 2027 Purpose of the Role The Head of Recruitment will lead Leyton Orient's player recruitment strategy, overseeing the identification, assessment and recommendation of players who align with the club's footballing philosophy, financial model and long-term c",
       "requirements": [
         "Scouting / Talent ID",
@@ -173,12 +173,12 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-22T00:35:38Z",
-      "days_open": 0,
+      "days_open": 1,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
       "club_total_roles_seen": 1,
-      "urgency_tier": "new_today",
+      "urgency_tier": "fresh",
       "summary": "Title: Video Analyst, CITY2 Reports To: First Team Lead Analyst Who CITY is: St. Louis CITY is more than just the newest local MLS soccer team; we have quickly become the heartbeat of St. Louis and are leading the frontier of an emerging cultural renaissance. Join our growing family in a fun and fast-paced work environment that provides unmatched potential for new ideas, personal growth, and immediate impact. Who you are: CITY provides a progress",
       "requirements": [
         "Video Analysis",
@@ -340,7 +340,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-19T00:33:40Z",
-      "days_open": 3,
+      "days_open": 4,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 7,
@@ -404,7 +404,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-18T12:35:30Z",
-      "days_open": 4,
+      "days_open": 5,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 2,
@@ -469,7 +469,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-18T00:35:02Z",
-      "days_open": 4,
+      "days_open": 5,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 2,
@@ -568,7 +568,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-17T00:37:09Z",
-      "days_open": 5,
+      "days_open": 6,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -713,7 +713,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-11T01:05:56Z",
-      "days_open": 11,
+      "days_open": 12,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 2,
@@ -777,7 +777,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-10T01:15:22Z",
-      "days_open": 12,
+      "days_open": 13,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 3,
@@ -841,7 +841,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-09T05:02:34Z",
-      "days_open": 13,
+      "days_open": 14,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -905,7 +905,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-09T05:02:34Z",
-      "days_open": 13,
+      "days_open": 14,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -3084,7 +3084,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-23T00:39:20Z",
+      "first_seen_utc": "2026-12-23T12:47:27Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -3124,7 +3124,7 @@
         "jd_confidence": "high",
         "jd_char_count": 5576,
         "jd_signal_families": 3,
-        "jd_source": "inline_summary"
+        "jd_source": "sqlite_cache"
       },
       "tools_required": [
         "Wyscout",
@@ -3169,7 +3169,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-23T00:39:20Z",
+      "first_seen_utc": "2026-12-23T12:47:27Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -3218,7 +3218,7 @@
         "jd_confidence": "high",
         "jd_char_count": 5744,
         "jd_signal_families": 4,
-        "jd_source": "inline_summary"
+        "jd_source": "sqlite_cache"
       },
       "tools_required": [
         "Wyscout",
@@ -3270,7 +3270,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-23T00:39:20Z",
+      "first_seen_utc": "2026-12-23T12:47:27Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -3375,7 +3375,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-23T00:39:20Z",
+      "first_seen_utc": "2026-12-23T12:47:27Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -3417,7 +3417,7 @@
         "jd_confidence": "high",
         "jd_char_count": 5348,
         "jd_signal_families": 3,
-        "jd_source": "inline_summary"
+        "jd_source": "sqlite_cache"
       },
       "tools_required": [
         "Wyscout",
@@ -3453,6 +3453,6 @@
   ],
   "metadata": {
     "ecosystem_tier2_count": 4,
-    "ecosystem_tier2_utc": "2026-12-23T00:39:24Z"
+    "ecosystem_tier2_utc": "2026-12-23T12:47:35Z"
   }
 }
