@@ -1,5 +1,5 @@
 # Direct Club Feed Confidence Audit (Single-Pass v2.1)
-**Generated:** `2026-12-24T00:34:53Z` | **Clubs Audited:** `391` | **Verified Working:** `376/391 (96.2%)` (`376/391 = 96.2%` of mapped clubs) | **Roles Found:** `29` | **Playwright Recovered:** `28`
+**Generated:** `2026-12-24T12:40:54Z` | **Clubs Audited:** `391` | **Verified Working:** `376/391 (96.2%)` (`376/391 = 96.2%` of mapped clubs) | **Roles Found:** `29` | **Playwright Recovered:** `27`
 
 ## 1. Confidence Tier Breakdown
 | Confidence Tier | Clubs | Share | Meaning |
@@ -17,11 +17,11 @@
 | Belgian Pro League | 18 | 4 | 14 | 0 | 0 | 0 | **100.0%** |
 | Brasileirão Série A | 20 | 1 | 18 | 1 | 0 | 0 | **95.0%** |
 | Danish Superliga | 12 | 0 | 11 | 0 | 1 | 0 | **91.7%** |
-| EFL Championship | 24 | 2 | 19 | 2 | 1 | 0 | **87.5%** |
+| EFL Championship | 24 | 2 | 20 | 2 | 0 | 0 | **91.7%** |
 | EFL League One | 24 | 3 | 21 | 0 | 0 | 0 | **100.0%** |
 | Premier League | 20 | 2 | 16 | 2 | 0 | 0 | **90.0%** |
 | La Liga | 20 | 0 | 19 | 0 | 1 | 0 | **95.0%** |
-| Ligue 1 | 18 | 0 | 16 | 1 | 1 | 0 | **88.9%** |
+| Ligue 1 | 18 | 0 | 15 | 1 | 2 | 0 | **83.3%** |
 | Bundesliga | 18 | 1 | 15 | 0 | 2 | 0 | **88.9%** |
 | 2. Bundesliga | 18 | 0 | 18 | 0 | 0 | 0 | **100.0%** |
 | Serie A | 20 | 0 | 20 | 0 | 0 | 0 | **100.0%** |
@@ -30,8 +30,8 @@
 | Liga Portugal | 18 | 0 | 18 | 0 | 0 | 0 | **100.0%** |
 | Scottish Premiership | 12 | 1 | 10 | 0 | 1 | 0 | **91.7%** |
 | Swiss Super League | 12 | 0 | 12 | 0 | 0 | 0 | **100.0%** |
-| Allsvenskan | 16 | 2 | 13 | 0 | 1 | 0 | **93.8%** |
-| Major League Soccer | 30 | 3 | 27 | 0 | 0 | 0 | **100.0%** |
+| Allsvenskan | 16 | 2 | 14 | 0 | 0 | 0 | **100.0%** |
+| Major League Soccer | 30 | 3 | 26 | 0 | 1 | 0 | **96.7%** |
 | NWSL | 16 | 1 | 15 | 0 | 0 | 0 | **100.0%** |
 | USL Championship | 25 | 1 | 24 | 0 | 0 | 0 | **100.0%** |
 
@@ -39,13 +39,13 @@
 | ATS Provider | Clubs | Verified Working | Playwright Recovered | Warn | Fail | Roles Found |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | `custom_club_page` | 128 | 123 | 11 | 3 | 2 | 14 |
-| `club_news_feed` | 106 | 101 | 7 | 0 | 5 | 2 |
+| `club_news_feed` | 106 | 102 | 7 | 0 | 4 | 2 |
 | `teamwork_online` | 67 | 67 | 0 | 0 | 0 | 6 |
 | `efl_irecruit` | 33 | 33 | 0 | 0 | 0 | 4 |
 | `custom_portal_unverified_ats` | 13 | 13 | 2 | 0 | 0 | 1 |
 | `solides` | 7 | 7 | 0 | 0 | 0 | 0 |
 | `teamtailor` | 6 | 6 | 1 | 0 | 0 | 0 |
-| `workday` | 4 | 3 | 1 | 0 | 1 | 0 |
+| `workday` | 4 | 2 | 0 | 0 | 2 | 0 |
 | `gupy` | 3 | 3 | 0 | 0 | 0 | 0 |
 | `sap_successfactors` | 3 | 0 | 0 | 2 | 1 | 0 |
 | `talos_ats` | 3 | 3 | 0 | 0 | 0 | 0 |
@@ -99,15 +99,15 @@
 | Brasileirão Série A | Bahia | `sap_successfactors` | `WARN_SILENT_EMPTY_OR_JS` | 200 | COMPANY_FILTER_DROPPED_ALL | Board had 19 items, 0 matched 'Bahia'. |
 | Danish Superliga | Sønderjyske | `club_news_feed` | `FAIL_BLOCKED_OR_HTTP` | 454 | JS_SPA_SHELL, PLAYWRIGHT_ATTEMPTED | Error (HTTP 454): inspect endpoint or timeout. |
 | EFL Championship | Birmingham City | `custom_club_page` | `WARN_SILENT_EMPTY_OR_JS` | 200 | PLAYWRIGHT_ATTEMPTED | 0 non-boilerplate listings parsed (raw=0). |
-| EFL Championship | Southampton | `workday` | `FAIL_BLOCKED_OR_HTTP` | 429 | PLAYWRIGHT_ATTEMPTED | Blocked (HTTP 429): enable --playwright-fallback or inspect ATS JSON XHR. |
 | EFL Championship | Stoke City | `custom_club_page` | `WARN_SILENT_EMPTY_OR_JS` | 200 | PLAYWRIGHT_ATTEMPTED | 0 non-boilerplate listings parsed (raw=0). |
 | Premier League | Chelsea | `corehr` | `WARN_SILENT_EMPTY_OR_JS` | 200 | PLAYWRIGHT_ATTEMPTED | 0 non-boilerplate listings parsed (raw=0). |
 | Premier League | Ipswich Town | `custom_club_page` | `WARN_SILENT_EMPTY_OR_JS` | 200 | PLAYWRIGHT_ATTEMPTED | 0 non-boilerplate listings parsed (raw=0). |
 | La Liga | Athletic Bilbao | `club_news_feed` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_ATTEMPTED, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
 | Ligue 1 | ES Troyes AC | `sap_successfactors` | `WARN_SILENT_EMPTY_OR_JS` | 200 | COMPANY_FILTER_DROPPED_ALL | Board had 19 items, 0 matched 'Troyes'. |
+| Ligue 1 | Paris Saint-Germain | `workday` | `FAIL_BLOCKED_OR_HTTP` | 429 | PLAYWRIGHT_ATTEMPTED | Blocked (HTTP 429): enable --playwright-fallback or inspect ATS JSON XHR. |
 | Ligue 1 | Stade Rennais | `custom_club_page` | `FAIL_BLOCKED_OR_HTTP` | ERR | PLAYWRIGHT_ATTEMPTED | Error (HTTPSConnectionPool(host='offres-stade-emploi.staderennais.com', port=443): Max retries ex): inspect endpoint or timeout. |
 | Bundesliga | FC Bayern Munich | `sap_successfactors` | `FAIL_BLOCKED_OR_HTTP` | ERR | PLAYWRIGHT_ATTEMPTED | Error (HTTPSConnectionPool(host='careers.fcbayern.com', port=443): Read timed out. (read timeout=): inspect endpoint or timeout. |
 | Bundesliga | TSG Hoffenheim | `custom_club_page` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_ATTEMPTED, VERY_SHORT_BODY | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
 | J1 League | V-Varen Nagasaki | `club_news_feed` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_ATTEMPTED, VERY_SHORT_BODY | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
 | Scottish Premiership | Falkirk | `club_news_feed` | `FAIL_BLOCKED_OR_HTTP` | ERR | PLAYWRIGHT_FAILED | Error (('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'): inspect endpoint or timeout. |
-| Allsvenskan | Mjällby AIF | `club_news_feed` | `FAIL_BLOCKED_OR_HTTP` | ERR | PLAYWRIGHT_FAILED | Error (HTTPSConnectionPool(host='maif.se', port=443): Max retries exceeded with url: /feed/ (Caus): inspect endpoint or timeout. |
+| Major League Soccer | Toronto FC | `workday` | `FAIL_BLOCKED_OR_HTTP` | 429 | PLAYWRIGHT_ATTEMPTED | Blocked (HTTP 429): enable --playwright-fallback or inspect ATS JSON XHR. |
