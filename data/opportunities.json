@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
-  "generated_utc": "2026-12-25T00:34:55Z",
-  "batch_id": "20261225T003455Z",
+  "generated_utc": "2026-12-25T12:35:19Z",
+  "batch_id": "20261225T123519Z",
   "direct_club_roles": 32,
   "curated_pathways": 13,
   "opportunities": [
@@ -87,7 +87,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-22T00:35:38Z",
-      "days_open": 2,
+      "days_open": 3,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -173,7 +173,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-22T00:35:38Z",
-      "days_open": 2,
+      "days_open": 3,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -469,12 +469,12 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-18T00:35:02Z",
-      "days_open": 6,
+      "days_open": 7,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 2,
       "club_total_roles_seen": 2,
-      "urgency_tier": "fresh",
+      "urgency_tier": "active",
       "summary": "NJ/NY Gotham FC (“Gotham FC” or “the Club”) is a National Women’s Soccer League (“NWSL”) team representing New Jersey and New York. The team plays at Sports Illustrated Stadium in Harrison, NJ. At Gotham FC, we don’t just play soccer; we set trends, challenge the status quo, and lead with bold creativity. While our roots are grounded in the tradition of the beautiful game, everything else about us is fiercely original. We’re here to redefine expe",
       "requirements": [
         "Data / Quantitative",
@@ -568,7 +568,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-17T00:37:09Z",
-      "days_open": 7,
+      "days_open": 8,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -713,7 +713,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-11T01:05:56Z",
-      "days_open": 13,
+      "days_open": 14,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 2,
@@ -777,7 +777,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-10T01:15:22Z",
-      "days_open": 14,
+      "days_open": 15,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 3,
@@ -841,7 +841,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-09T05:02:34Z",
-      "days_open": 15,
+      "days_open": 16,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -905,7 +905,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-09T05:02:34Z",
-      "days_open": 15,
+      "days_open": 16,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -3084,7 +3084,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-25T00:42:54Z",
+      "first_seen_utc": "2026-12-25T12:45:17Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -3156,6 +3156,107 @@
       }
     },
     {
+      "id": "eco_b802a052988a",
+      "org": "Hudl (StatsBomb / Wyscout)",
+      "title": "Solutions Consultant II",
+      "url": "https://job-boards.greenhouse.io/hudl/jobs/8493212",
+      "location": "Brazil",
+      "country": "United Kingdom",
+      "lat": 51.5074,
+      "lon": -0.1278,
+      "track": "Video Analysis",
+      "source_type": "ecosystem_tier2",
+      "org_tier": "tier2_ecosystem",
+      "org_category": "data_vendor",
+      "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
+      "first_seen_utc": "2026-12-25T12:45:17Z",
+      "days_open": 0,
+      "repost_count": 0,
+      "is_reposted": false,
+      "urgency_tier": "new_today",
+      "jd_structured": {
+        "tools_required": [
+          "Wyscout",
+          "Hudl",
+          "StatsBomb",
+          "Python",
+          "SQL",
+          "Tableau"
+        ],
+        "tools_nice_to_have": [],
+        "tools_all": [
+          "Wyscout",
+          "Hudl",
+          "StatsBomb",
+          "Python",
+          "SQL",
+          "Tableau"
+        ],
+        "languages_required": [
+          "English",
+          "Spanish",
+          "Portuguese"
+        ],
+        "languages_preferred": [],
+        "badges_required": [],
+        "degrees_mentioned": [
+          "BSc / Bachelor's"
+        ],
+        "driving_required": false,
+        "safeguarding_dbs_required": false,
+        "salary_min": 138000,
+        "salary_max": 138000,
+        "salary_currency": "USD",
+        "salary_period": "annual",
+        "salary_annual_min": 138000,
+        "salary_annual_max": 138000,
+        "salary_raw": "$138.000",
+        "comp_signal": "explicit_salary",
+        "visa_friction": "unspecified",
+        "visa_sponsorship_stated": false,
+        "visa_signals": [],
+        "jd_confidence": "high",
+        "jd_char_count": 5744,
+        "jd_signal_families": 4,
+        "jd_source": "sqlite_cache"
+      },
+      "tools_required": [
+        "Wyscout",
+        "Hudl",
+        "StatsBomb",
+        "Python",
+        "SQL",
+        "Tableau"
+      ],
+      "tools_all": [
+        "Wyscout",
+        "Hudl",
+        "StatsBomb",
+        "Python",
+        "SQL",
+        "Tableau"
+      ],
+      "languages_required": [
+        "English",
+        "Spanish",
+        "Portuguese"
+      ],
+      "badges_required": [],
+      "driving_required": false,
+      "safeguarding_dbs_required": false,
+      "visa_friction": "unspecified",
+      "jd_confidence": "high",
+      "salary_extracted": {
+        "min": 138000,
+        "max": 138000,
+        "currency": "USD",
+        "period": "annual",
+        "annual_min": 138000,
+        "annual_max": 138000,
+        "raw": "$138.000"
+      }
+    },
+    {
       "id": "eco_cf9c18e5979c",
       "org": "Hudl (StatsBomb / Wyscout)",
       "title": "Solutions Consultant II",
@@ -3169,7 +3270,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-25T00:42:54Z",
+      "first_seen_utc": "2026-12-25T12:45:17Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -3261,107 +3362,6 @@
       }
     },
     {
-      "id": "eco_b802a052988a",
-      "org": "Hudl (StatsBomb / Wyscout)",
-      "title": "Solutions Consultant II",
-      "url": "https://job-boards.greenhouse.io/hudl/jobs/8493212",
-      "location": "Brazil",
-      "country": "United Kingdom",
-      "lat": 51.5074,
-      "lon": -0.1278,
-      "track": "Video Analysis",
-      "source_type": "ecosystem_tier2",
-      "org_tier": "tier2_ecosystem",
-      "org_category": "data_vendor",
-      "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-25T00:42:54Z",
-      "days_open": 0,
-      "repost_count": 0,
-      "is_reposted": false,
-      "urgency_tier": "new_today",
-      "jd_structured": {
-        "tools_required": [
-          "Wyscout",
-          "Hudl",
-          "StatsBomb",
-          "Python",
-          "SQL",
-          "Tableau"
-        ],
-        "tools_nice_to_have": [],
-        "tools_all": [
-          "Wyscout",
-          "Hudl",
-          "StatsBomb",
-          "Python",
-          "SQL",
-          "Tableau"
-        ],
-        "languages_required": [
-          "English",
-          "Spanish",
-          "Portuguese"
-        ],
-        "languages_preferred": [],
-        "badges_required": [],
-        "degrees_mentioned": [
-          "BSc / Bachelor's"
-        ],
-        "driving_required": false,
-        "safeguarding_dbs_required": false,
-        "salary_min": 138000,
-        "salary_max": 138000,
-        "salary_currency": "USD",
-        "salary_period": "annual",
-        "salary_annual_min": 138000,
-        "salary_annual_max": 138000,
-        "salary_raw": "$138.000",
-        "comp_signal": "explicit_salary",
-        "visa_friction": "unspecified",
-        "visa_sponsorship_stated": false,
-        "visa_signals": [],
-        "jd_confidence": "high",
-        "jd_char_count": 5744,
-        "jd_signal_families": 4,
-        "jd_source": "sqlite_cache"
-      },
-      "tools_required": [
-        "Wyscout",
-        "Hudl",
-        "StatsBomb",
-        "Python",
-        "SQL",
-        "Tableau"
-      ],
-      "tools_all": [
-        "Wyscout",
-        "Hudl",
-        "StatsBomb",
-        "Python",
-        "SQL",
-        "Tableau"
-      ],
-      "languages_required": [
-        "English",
-        "Spanish",
-        "Portuguese"
-      ],
-      "badges_required": [],
-      "driving_required": false,
-      "safeguarding_dbs_required": false,
-      "visa_friction": "unspecified",
-      "jd_confidence": "high",
-      "salary_extracted": {
-        "min": 138000,
-        "max": 138000,
-        "currency": "USD",
-        "period": "annual",
-        "annual_min": 138000,
-        "annual_max": 138000,
-        "raw": "$138.000"
-      }
-    },
-    {
       "id": "eco_b6c5a86c943c",
       "org": "Hudl (StatsBomb / Wyscout)",
       "title": "Solutions Consultant II",
@@ -3375,7 +3375,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-25T00:42:54Z",
+      "first_seen_utc": "2026-12-25T12:45:17Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -3453,6 +3453,6 @@
   ],
   "metadata": {
     "ecosystem_tier2_count": 4,
-    "ecosystem_tier2_utc": "2026-12-25T00:43:03Z"
+    "ecosystem_tier2_utc": "2026-12-25T12:45:24Z"
   }
 }
