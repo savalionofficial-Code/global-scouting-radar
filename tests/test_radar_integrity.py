@@ -41,6 +41,7 @@ CORE_FRONTEND_MODULES = [
     "priority-ranker.js",
     "stack-lang-filter.js",
     "suitability-gates.js",
+    "prep-dossier.js",
     "mobile-pwa.js",
 ]
 
@@ -137,7 +138,7 @@ def test_frontend_cross_module_hooks_are_wired() -> None:
             continue
         all_js += "\n" + js_path.read_text(encoding="utf-8", errors="replace")
 
-    for expected_global in ("GSRPPP", "GSRDecision", "GSRCRM", "GSRCommute", "GSRPWA", "GSRSuitability"):
+    for expected_global in ("GSRPPP", "GSRDecision", "GSRCRM", "GSRCommute", "GSRPWA", "GSRSuitability", "GSRPrepDossier"):
         defined = re.search(rf"\bwindow\.{expected_global}\s*=", all_js)
         assert defined, f"Expected namespace `window.{expected_global}` is not assigned in any frontend/*.js module."
 
@@ -336,6 +337,7 @@ def test_purchasing_power_geojson_is_valid() -> None:
         "registry_tools/direct_scraper.py",
         "registry_tools/jd_intelligence.py",
         "registry_tools/ecosystem_scraper.py",
+        "registry_tools/export_market_telemetry.py",
         "scripts/sync_android_assets.py",
         "scripts/dev_server.py",
     ],
@@ -357,3 +359,14 @@ def test_direct_scraper_imports_timedelta_if_used() -> None:
         assert re.search(r"\bimport\b[^\n]*\btimedelta\b", txt), (
             "registry_tools/direct_scraper.py calls timedelta() without importing it."
         )
+
+
+def test_market_telemetry_json_is_valid() -> None:
+    tel_path = DATA_DIR / "market_telemetry.json"
+    if not tel_path.exists():
+        pytest.skip("data/market_telemetry.json not generated yet.")
+    tel = json.loads(tel_path.read_text(encoding="utf-8"))
+    assert isinstance(tel.get("live"), dict) and isinstance(tel.get("all_time"), dict)
+    assert isinstance(tel["live"].get("tools_top"), list)
+    assert isinstance(tel["live"].get("badges_top"), list)
+    assert isinstance(tel["live"].get("salary_summary"), dict)

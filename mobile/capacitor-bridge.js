@@ -59,7 +59,9 @@
         ? "opportunities.json"
         : lower.includes("coverage_health.json")
           ? "coverage_health.json"
-          : null;
+          : lower.includes("market_telemetry.json")
+            ? "market_telemetry.json"
+            : null;
 
       if (liveTarget && (!init || !init.method || String(init.method).toUpperCase() === "GET")) {
         const remoteUrl = `${PAGES_BASE}/${liveTarget}?t=${Date.now()}`;
@@ -96,6 +98,16 @@
     if (!capApp || typeof capApp.addListener !== "function") return;
 
     capApp.addListener("backButton", () => {
+      const dos = document.getElementById("gsrDossierBackdrop");
+      if (dos && dos.classList.contains("open") && window.GSRPrepDossier && window.GSRPrepDossier.closeDossier) {
+        window.GSRPrepDossier.closeDossier();
+        return;
+      }
+      const tel = document.getElementById("gsrTelemetryBackdrop");
+      if (tel && tel.classList.contains("open") && window.GSRPrepDossier && window.GSRPrepDossier.closeTelemetry) {
+        window.GSRPrepDossier.closeTelemetry();
+        return;
+      }
       const crm = document.getElementById("gsrCrmBackdrop");
       if (crm && crm.classList.contains("open") && window.GSRCRM && window.GSRCRM.closeModal) {
         window.GSRCRM.closeModal();

@@ -32,6 +32,10 @@ jobs:
       - name: Scrape Tier-2 football data vendors, agencies & federations
         continue-on-error: true
         run: python registry_tools/ecosystem_scraper.py --merge
+
+      - name: Export live skill, badge & salary market telemetry
+        continue-on-error: true
+        run: python registry_tools/export_market_telemetry.py
       - name: Rebuild coverage summary from fresh scrape telemetry
         run: python registry_tools/coverage_report.py
       - name: Commit & push updated feed, coverage, audit & SQLite archive
