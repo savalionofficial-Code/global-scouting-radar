@@ -1,5 +1,5 @@
 # Direct Club Feed Confidence Audit (Single-Pass v2.1)
-**Generated:** `2026-12-25T12:35:19Z` | **Clubs Audited:** `391` | **Verified Working:** `378/391 (96.7%)` (`378/391 = 96.7%` of mapped clubs) | **Roles Found:** `29` | **Playwright Recovered:** `29`
+**Generated:** `2026-12-26T00:34:39Z` | **Clubs Audited:** `391` | **Verified Working:** `378/391 (96.7%)` (`378/391 = 96.7%` of mapped clubs) | **Roles Found:** `29` | **Playwright Recovered:** `29`
 
 ## 1. Confidence Tier Breakdown
 | Confidence Tier | Clubs | Share | Meaning |
