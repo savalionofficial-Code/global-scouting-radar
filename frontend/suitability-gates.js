@@ -15,7 +15,7 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "gsr_suitability_gates_v1";
+  const STORAGE_KEY = "gsr_suitability_gates_v2";
 
   const DEFAULT_GATES = {
     rtwRegion: "UK",
@@ -24,7 +24,7 @@
     langGate: "all",
     logisticsGate: "all",
     minConfidence: "all",
-    panelCollapsed: false
+    panelCollapsed: true
   };
 
   const state = {
@@ -168,7 +168,10 @@
     const cRaw = String(opp.country || "").toLowerCase().trim();
     if (COUNTRY_META[cRaw]) return { key: cRaw, meta: COUNTRY_META[cRaw] };
 
-    const loc = (String(opp.location || "") + " " + String(opp.org || "") + " " + String(opp.league || "")).toLowerCase();
+    const loc = (String(opp.location || "") + " " + String(opp.org || "") + " " + String(opp.league || "") + " " + String(opp.competition || "")).toLowerCase();
+    if (/\b(leeds|london|manchester|liverpool|birmingham|newcastle|sunderland|wolverhampton|bolton|burton|lincoln|wycombe|leyton|stoke|ipswich|fulham|chelsea|hearts|midlothian|glasgow|edinburgh|cardiff|swansea|southampton|brighton|watford|norwich|coventry|sheffield|nottingham|bristol|preston|burnley|blackburn|hull|derby|middlesbrough)\b/.test(loc)) {
+      return { key: "united kingdom", meta: COUNTRY_META["united kingdom"] };
+    }
     if (/\b(eng_|uk\b|england|britain|scotland|wales|premier league|championship|league one|efl)\b/.test(loc)) {
       return { key: "united kingdom", meta: COUNTRY_META["united kingdom"] };
     }
@@ -185,6 +188,10 @@
     if (/\b(por_|portugal)\b/.test(loc)) return { key: "portugal", meta: COUNTRY_META["portugal"] };
     if (/\b(bra_|brazil)\b/.test(loc)) return { key: "brazil", meta: COUNTRY_META["brazil"] };
     if (/\b(jpn_|japan)\b/.test(loc)) return { key: "japan", meta: COUNTRY_META["japan"] };
+    const latN = Number(opp.lat), lonN = Number(opp.lon != null ? opp.lon : opp.lng);
+    if (Number.isFinite(latN) && Number.isFinite(lonN) && latN >= 49.8 && latN <= 60.9 && lonN >= -8.2 && lonN <= 1.8 && !(latN < 51.2 && lonN > 1.4)) {
+      return { key: "united kingdom", meta: COUNTRY_META["united kingdom"] };
+    }
     return { key: "other", meta: { rtw: "OTHER", effTax: 0.27, defaultCostGbp: 1400, currency: "GBP", bandGbp: 32000 } };
   }
 
@@ -469,7 +476,7 @@
       '<span class="gsr-sb-pill gsr-surplus-' + surplus.status + '" title="' + escHtml(surplus.detailNote) + '">' +
       escHtml(surplus.shortLabel) + "</span>"
     );
-    if (jd.visa_friction !== "unspecified" || !gate.rtwMatch) {
+    if (jd.visa_friction !== "unspecified") {
       pills.push('<span class="gsr-sb-pill gsr-visa-' + visa.cls + '">' + escHtml(visa.label) + "</span>");
     }
     if (opp.source_type === "ecosystem_tier2") {
@@ -482,7 +489,7 @@
       pills.push('<span class="gsr-sb-pill gsr-badge">' + escHtml(jd.badges_required[0]) + "</span>");
     }
 
-    return '<div class="gsr-suit-strip">' + pills.join("") + "</div>";
+    return '<div class="gsr-suit-strip">' + pills.slice(0, 3).join("") + "</div>";
   }
 
   function buildPopupSuitabilityHtml(opp) {
@@ -552,7 +559,32 @@
     const style = document.createElement("style");
     style.id = "gsrSuitabilityStyles";
     style.textContent = `
+      /* GSR_POPUP_POLISH_V2 */
+      .leaflet-popup-content-wrapper {
+        background: #0d0d14 !important;
+        color: #e2e8f0 !important;
+        border: 1px solid rgba(124, 58, 237, 0.55) !important;
+        border-radius: 12px !important;
+        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.78) !important;
+      }
+      .leaflet-popup-tip {
+        background: #0d0d14 !important;
+        border: 1px solid rgba(124, 58, 237, 0.45) !important;
+      }
+      .leaflet-popup-close-button { color: #94a3b8 !important; }
+      .leaflet-popup-close-button:hover { color: #ffffff !important; }
+      .leaflet-popup-content {
+        color: #e2e8f0 !important;
+        max-height: min(62vh, 430px) !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        margin: 11px 13px !important;
+        padding-right: 4px !important;
+        scrollbar-width: thin;
+      }
+      .leaflet-popup-content a { color: #c4b5fd; }
       #gsrHardGatesPanel {
+        width: calc(100% - 20px); box-sizing: border-box; flex: 0 0 auto;
         margin: 8px 10px; padding: 9px 10px; border-radius: 10px;
         background: rgba(124, 58, 237, 0.08); border: 1px solid rgba(124, 58, 237, 0.34);
         color: #e2e8f0; font-size: 11px;
@@ -665,7 +697,11 @@
       panel.setAttribute("aria-label", "Hard-Gate Eligibility Filters");
 
       const rc = document.getElementById("resultCount");
-      if (rc && rc.parentNode) rc.parentNode.insertBefore(panel, rc);
+      let anchor = rc;
+      while (anchor && anchor.parentNode && anchor.parentNode !== sb) {
+        anchor = anchor.parentNode;
+      }
+      if (anchor && anchor.parentNode === sb) sb.insertBefore(panel, anchor);
       else sb.insertBefore(panel, sb.firstChild);
     }
 
@@ -836,6 +872,18 @@
       }
       el.textContent = passN + " / " + state.oppsList.length + " eligible";
       el.classList.toggle("filtered", hasActiveGates());
+      const rc = document.getElementById("resultCount");
+      if (rc && totalCards > 0) {
+        if (!rc.dataset.gsrCoreText || !String(rc.textContent || "").includes("gated")) {
+          rc.dataset.gsrCoreText = String(rc.textContent || "").trim();
+        }
+        if (hasActiveGates()) {
+          const hiddenN = Math.max(0, totalCards - passedCards);
+          rc.textContent = "Showing " + passedCards + " of " + totalCards + " roles (" + hiddenN + " gated)";
+        } else if (rc.dataset.gsrCoreText) {
+          rc.textContent = rc.dataset.gsrCoreText;
+        }
+      }
     } else if (totalCards > 0) {
       el.textContent = passedCards + " / " + totalCards + " eligible";
     } else {
@@ -891,7 +939,29 @@
     });
   }
 
+  function keepPopupInViewport() {
+    const map = window.GSR_MAP;
+    const popEl = document.querySelector(".leaflet-popup");
+    if (!map || !popEl) return;
+    if (map._popup && typeof map._popup.update === "function") {
+      try { map._popup.update(); } catch (_) {}
+    }
+    requestAnimationFrame(() => {
+      const r = popEl.getBoundingClientRect();
+      const tb = document.querySelector(".topbar");
+      const minTop = (tb ? tb.getBoundingClientRect().bottom : 54) + 12;
+      const maxBottom = window.innerHeight - 16;
+      let dy = 0;
+      if (r.top < minTop) dy = r.top - minTop;
+      else if (r.bottom > maxBottom) dy = r.bottom - maxBottom;
+      if (Math.abs(dy) > 4 && typeof map.panBy === "function") {
+        map.panBy([0, Math.round(dy)], { animate: false });
+      }
+    });
+  }
+
   function decorateOpenPopups() {
+    let mutated = false;
     document.querySelectorAll(".leaflet-popup-content").forEach((node) => {
       const opp = resolveOppFromElement(node);
       if (!opp) return;
@@ -899,18 +969,40 @@
       const existing = node.querySelector(".gsr-popup-suit");
       if (!existing) {
         node.insertAdjacentHTML("beforeend", html);
+        mutated = true;
       } else if (existing.outerHTML !== html) {
         existing.outerHTML = html;
+        mutated = true;
       }
     });
+    if (mutated) setTimeout(keepPopupInViewport, 75);
   }
 
   function hookMapEvents() {
     if (state.mapHooked || !window.GSR_MAP || typeof window.GSR_MAP.on !== "function") return;
     state.mapHooked = true;
-    window.GSR_MAP.on("popupopen", () => {
-      setTimeout(decorateOpenPopups, 30);
+    const onPop = () => {
+      setTimeout(() => { decorateOpenPopups(); keepPopupInViewport(); }, 40);
+      setTimeout(() => { decorateOpenPopups(); keepPopupInViewport(); }, 320);
+      setTimeout(() => { decorateOpenPopups(); keepPopupInViewport(); }, 750);
+    };
+    window.GSR_MAP.on("popupopen", onPop);
+    window.GSR_MAP.on("moveend", () => {
+      if (document.querySelector(".leaflet-popup")) {
+        decorateOpenPopups();
+        keepPopupInViewport();
+      }
     });
+    const pane = document.querySelector(".leaflet-popup-pane");
+    if (pane && typeof MutationObserver !== "undefined" && !pane.__gsrSuitObs) {
+      pane.__gsrSuitObs = true;
+      const obs = new MutationObserver(() => {
+        if (document.querySelector(".leaflet-popup-content")) {
+          setTimeout(() => { decorateOpenPopups(); keepPopupInViewport(); }, 50);
+        }
+      });
+      obs.observe(pane, { childList: true, subtree: true });
+    }
   }
 
   function applyAll() {

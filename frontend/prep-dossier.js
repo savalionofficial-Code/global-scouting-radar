@@ -358,7 +358,7 @@
       }
 
       .gsr-modal-bd {
-        position: fixed; inset: 0; z-index: 1320;
+        position: fixed; inset: 0; z-index: 9999;
         background: rgba(5, 6, 12, 0.78); backdrop-filter: blur(5px);
         display: none; align-items: center; justify-content: center; padding: 18px;
       }
@@ -473,7 +473,21 @@
     } catch (_) {}
   }
 
-  function downloadMarkdown(filename, content) {
+  function downloadMarkdown(filename, content, btn) {
+    const flash = (msg) => {
+      if (!btn) return;
+      const orig = btn.textContent;
+      btn.textContent = msg;
+      setTimeout(() => { btn.textContent = orig; }, 1800);
+    };
+    if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.save_text_file === "function") {
+      window.pywebview.api.save_text_file(filename, content).then((res) => {
+        if (res && res.saved) flash("Saved!");
+        else if (res && res.cancelled) flash("Cancelled");
+        else flash("Save failed");
+      }).catch(() => flash("Save failed"));
+      return;
+    }
     try {
       const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
       const url = URL.createObjectURL(blob);
@@ -484,7 +498,10 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (_) {}
+      flash("Downloaded!");
+    } catch (_) {
+      copyToClipboard(content, btn);
+    }
   }
 
   function ensureDossierModal() {
@@ -579,8 +596,8 @@
 
     document.getElementById("gsrDosCloseBtn").addEventListener("click", closeDossierModal);
     document.getElementById("gsrDosCopyBtn").addEventListener("click", (ev) => copyToClipboard(state.currentMarkdown, ev.currentTarget));
-    document.getElementById("gsrDosDlBtn").addEventListener("click", () => {
-      downloadMarkdown("prep-dossier-" + slugify(m.org) + "-" + slugify(m.title) + ".md", state.currentMarkdown);
+    document.getElementById("gsrDosDlBtn").addEventListener("click", (ev) => {
+      downloadMarkdown("prep-dossier-" + slugify(m.org) + "-" + slugify(m.title) + ".md", state.currentMarkdown, ev.currentTarget);
     });
     box.querySelectorAll(".gsr-prof-chip").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -623,13 +640,21 @@
       return '<div style="color:#94a3b8;font-size:11px">' + escHtml(emptyMsg) + "</div>";
     }
     const ceiling = Math.max(10, maxPct || Math.max.apply(null, items.map((x) => Number(x.pct || 0))));
+    const mySet = new Set(state.profileSkills.map((s) => String(s).toLowerCase()));
     return '<div class="gsr-bar-list">' + items.slice(0, 12).map((it) => {
       const w = Math.max(4, Math.min(100, Math.round((Number(it.pct || 0) / ceiling) * 100)));
+      const hasSkill = mySet.has(String(it.name || "").toLowerCase());
+      const fillStyle = hasSkill
+        ? "width:" + w + "%;background:linear-gradient(90deg,#059669,#34d399)"
+        : "width:" + w + "%;background:linear-gradient(90deg,#7c3aed,#f59e0b)";
+      const tag = hasSkill
+        ? '<span style="color:#34d399;margin-right:4px" title="In your saved profile">✓</span>'
+        : '<span style="color:#fbbf24;margin-right:4px" title="Skill gap vs market demand">○</span>';
       return (
         '<div class="gsr-bar-row">' +
-          '<span class="gsr-bar-name" title="' + escHtml(it.name) + '">' + escHtml(it.name) + "</span>" +
-          '<div class="gsr-bar-track"><div class="gsr-bar-fill" style="width:' + w + '%"></div></div>' +
-          '<span class="gsr-bar-val">' + escHtml(it.pct) + "% (" + escHtml(it.count) + ")</span>" +
+          '<span class="gsr-bar-name" title="' + escHtml(it.name) + (hasSkill ? " (In your profile)" : " (Gap vs market)") + '">' + tag + escHtml(it.name) + "</span>" +
+          '<div class="gsr-bar-track"><div class="gsr-bar-fill" style="' + fillStyle + '"></div></div>' +
+          '<span class="gsr-bar-val" style="color:' + (hasSkill ? "#6ee7b7" : "#fde68a") + '">' + escHtml(it.pct) + "% (" + escHtml(it.count) + ")</span>" +
         "</div>"
       );
     }).join("") + "</div>";
@@ -782,9 +807,22 @@
   function hookMap() {
     if (state.mapHooked || !window.GSR_MAP || typeof window.GSR_MAP.on !== "function") return;
     state.mapHooked = true;
-    window.GSR_MAP.on("popupopen", () => {
-      setTimeout(injectPopupButtons, 55);
-    });
+    const onPop = () => {
+      setTimeout(injectPopupButtons, 65);
+      setTimeout(injectPopupButtons, 360);
+      setTimeout(injectPopupButtons, 780);
+    };
+    window.GSR_MAP.on("popupopen", onPop);
+    const pane = document.querySelector(".leaflet-popup-pane");
+    if (pane && typeof MutationObserver !== "undefined" && !pane.__gsrDosObs) {
+      pane.__gsrDosObs = true;
+      const obs = new MutationObserver(() => {
+        if (document.querySelector(".leaflet-popup-content")) {
+          setTimeout(injectPopupButtons, 70);
+        }
+      });
+      obs.observe(pane, { childList: true, subtree: true });
+    }
   }
 
   function hydrateFromGlobal() {

@@ -258,6 +258,8 @@ def _load_live_opps_fallback(opps_path: Path, existing_urls: set[str]) -> list[d
     for o in items:
         if not isinstance(o, dict):
             continue
+        if str(o.get("source_type") or "") == "curated_pathway" or str(o.get("status") or "") in ("Ongoing Pathway", "Benchmark / Target"):
+            continue
         url = str(o.get("url") or o.get("apply_url") or "").strip()
         if url and url in existing_urls:
             continue
@@ -266,7 +268,7 @@ def _load_live_opps_fallback(opps_path: Path, existing_urls: set[str]) -> list[d
             dt = today_dt
         wk = min(52, int(dt.isocalendar().week))
         src_type = str(o.get("source_type") or "direct_club_scrape")
-        l_code, l_label, l_cal = _normalize_league(o.get("league_id") or o.get("league") or o.get("league_code"), src_type)
+        l_code, l_label, l_cal = _normalize_league(o.get("league_id") or o.get("league") or o.get("league_code") or o.get("competition"), src_type)
         cal_type = _normalize_calendar_type(o.get("league_calendar_type"), l_cal)
         title = str(o.get("title") or "").strip()
         added.append({

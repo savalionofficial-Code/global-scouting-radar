@@ -35,6 +35,7 @@ import functools
 import http.server
 import json
 import os
+import re
 import posixpath
 import socketserver
 import subprocess
@@ -112,11 +113,19 @@ def get_project_dirs() -> tuple[Path, Path]:
             frontend_dir = folder
             break
 
-    data_candidates = [
+    data_candidates: list[Path] = []
+    if getattr(sys, "frozen", False):
+        exe_dir = Path(sys.executable).resolve().parent
+        data_candidates.extend([
+            Path.cwd() / "data",
+            exe_dir / "data",
+            exe_dir.parent / "data",
+        ])
+    data_candidates.extend([
         frontend_dir.parent / "data",
         script_dir.parent / "data",
         frontend_dir / "data",
-    ]
+    ])
     data_dir = data_candidates[0]
     for d in data_candidates:
         if d.exists():
@@ -657,6 +666,48 @@ class DesktopJSBridge:
     def check_now(self) -> dict[str, bool]:
         self._ctrl.trigger_manual_check()
         return {"ok": True}
+
+    def save_text_file(self, filename: str, content: str) -> dict[str, Any]:
+        """Open a native Windows Save As dialog via pywebview for .md Dossiers & JSON backups."""
+        safe_name = re.sub(r'[<>:"/\\|?*]+', "-", str(filename or "prep-dossier.md")).strip() or "prep-dossier.md"
+        win = self._ctrl.full_window or self._ctrl.widget_window
+        if win is None:
+            return {"saved": False, "error": "No active window"}
+
+        ext = Path(safe_name).suffix.lower()
+        if ext == ".json":
+            file_types = ("JSON Files (*.json)", "All files (*.*)")
+        else:
+            file_types = ("Markdown Files (*.md)", "Text Files (*.txt)", "All files (*.*)")
+
+        default_dir = str(Path.home() / "Downloads")
+        if not Path(default_dir).exists():
+            default_dir = str(Path.home())
+
+        dialog_type = getattr(getattr(webview, "FileDialog", None), "SAVE", None)
+        if dialog_type is None:
+            dialog_type = getattr(webview, "SAVE_DIALOG", 20)
+
+        try:
+            chosen = win.create_file_dialog(
+                dialog_type,
+                directory=default_dir,
+                save_filename=safe_name,
+                file_types=file_types,
+            )
+        except Exception as exc:
+            return {"saved": False, "error": str(exc)}
+
+        if not chosen:
+            return {"saved": False, "cancelled": True}
+
+        target = Path(chosen[0] if isinstance(chosen, (list, tuple)) else str(chosen))
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(str(content or ""), encoding="utf-8", newline="\n")
+            return {"saved": True, "path": str(target)}
+        except Exception as exc:
+            return {"saved": False, "error": str(exc)}
 
 
 def build_tray(controller: ScoutingRadarController, icon_img: Image.Image) -> pystray.Icon:
