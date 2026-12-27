@@ -125,11 +125,24 @@
     window.fetch = wrapped;
   }
 
+  function normText(s) {
+    return String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
+  }
+
+  function normUrl(u) {
+    return String(u || "").trim().replace(/\/+$/, "");
+  }
+
   function hydrateFromGlobal() {
     const st = window.GSR_STATE;
     if (!st || typeof st !== "object") return;
     const list = st.opportunities || st.allOpportunities || st.rawOpportunities || st.items;
-    if (Array.isArray(list) && list.length && list !== state.oppsList) {
+    if (!Array.isArray(list) || !list.length) return;
+    const firstId = list[0] ? String(list[0].id || "") : "";
+    const lastId = list[list.length - 1] ? String(list[list.length - 1].id || "") : "";
+    const sig = list.length + "|" + firstId + "|" + lastId;
+    if (list !== state.oppsList || sig !== state.oppsSig) {
+      state.oppsSig = sig;
       indexOpportunities(list);
     }
   }
@@ -147,33 +160,41 @@
     hydrateFromGlobal();
     if (!el) return null;
 
-    const idAttr = el.getAttribute("data-id") || el.getAttribute("data-opp-id") || el.getAttribute("data-opportunity-id");
-    if (idAttr) {
-      const byId = resolveOppById(idAttr);
-      if (byId) return byId;
+    const cardEl = el.closest ? el.closest(".card[data-id], .opp-card, .role-card, .job-card, .list-item") : null;
+    for (const target of [el, cardEl]) {
+      if (!target || !target.getAttribute) continue;
+      const idAttr = target.getAttribute("data-id") || target.getAttribute("data-opp-id") || target.getAttribute("data-opportunity-id");
+      if (idAttr) {
+        const byId = resolveOppById(idAttr);
+        if (byId) return byId;
+      }
     }
 
     const links = el.querySelectorAll ? el.querySelectorAll("a[href]") : [];
     for (const a of links) {
-      const href = String(a.getAttribute("href") || "").trim();
-      if (href && state.oppsByUrl.has(href)) return state.oppsByUrl.get(href);
+      const href = normUrl(a.getAttribute("href"));
+      if (!href) continue;
+      if (state.oppsByUrl.has(href)) return state.oppsByUrl.get(href);
+      const hit = state.oppsList.find((o) => o && normUrl(o.url || o.apply_url) === href);
+      if (hit) return hit;
     }
 
-    const txt = (el.textContent || "").toLowerCase();
-    if (txt.length >= 6) {
+    const txt = normText(el.textContent);
+    if (txt.length >= 5) {
       for (const o of state.oppsList) {
-        const t = String(o.title || "").trim().toLowerCase();
-        const org = String(o.org || o.club || "").trim().toLowerCase();
-        if (t.length >= 5 && txt.includes(t) && (!org || txt.includes(org))) return o;
+        const t = normText(o.title);
+        const org = normText(o.org || o.club);
+        if (t.length >= 4 && txt.includes(t) && (!org || txt.includes(org))) return o;
+      }
+      for (const o of state.oppsList) {
+        const t = normText(o.title);
+        if (t.length >= 6 && txt.includes(t)) return o;
       }
     }
 
     if (window.GSR_STATE && window.GSR_STATE.selectedId) {
       const bySel = resolveOppById(window.GSR_STATE.selectedId);
-      if (bySel) {
-        const t = String(bySel.title || "").trim().toLowerCase();
-        if (!txt || !t || txt.includes(t)) return bySel;
-      }
+      if (bySel) return bySel;
     }
     return null;
   }
@@ -803,34 +824,55 @@
   }
 
   function hookMapAndSidebar() {
-    if (!state.mapHooked && window.GSR_MAP && typeof window.GSR_MAP.on === "function") {
+    if (window.GSR_MAP && typeof window.GSR_MAP.on === "function" && state.hookedMapInstance !== window.GSR_MAP) {
+      state.hookedMapInstance = window.GSR_MAP;
       state.mapHooked = true;
       window.GSR_MAP.on("popupopen", (ev) => {
         setTimeout(() => openFromOpenPopup(ev), 45);
+        setTimeout(() => openFromOpenPopup(ev), 220);
       });
     }
 
+    const mapEl = document.getElementById("map") || document.querySelector(".leaflet-container");
+    if (mapEl && !mapEl.__gsrNodeClickBound) {
+      mapEl.__gsrNodeClickBound = true;
+      mapEl.addEventListener("click", (ev) => {
+        if (!ev.target || !ev.target.closest) return;
+        const node = ev.target.closest(".leaflet-interactive, .leaflet-marker-icon");
+        if (!node) return;
+        setTimeout(() => openFromOpenPopup(null), 85);
+        setTimeout(() => openFromOpenPopup(null), 280);
+      }, true);
+    }
+
     const pane = document.querySelector(".leaflet-popup-pane");
-    if (pane && typeof MutationObserver !== "undefined" && !pane.__gsrInspectorObs) {
-      pane.__gsrInspectorObs = true;
+    if (pane && typeof MutationObserver !== "undefined" && !pane.__gsrInspectorObsV2) {
+      pane.__gsrInspectorObsV2 = true;
+      let lastPopSig = "";
       const pObs = new MutationObserver(() => {
         const pop = pane.querySelector(".leaflet-popup-content");
-        if (!pop || pop.__gsrInspSeen) return;
-        pop.__gsrInspSeen = true;
-        setTimeout(() => openFromOpenPopup(null), 55);
+        if (!pop) {
+          lastPopSig = "";
+          return;
+        }
+        const sig = normText(pop.textContent).slice(0, 140);
+        if (!sig || sig === lastPopSig) return;
+        lastPopSig = sig;
+        setTimeout(() => openFromOpenPopup(null), 50);
       });
-      pObs.observe(pane, { childList: true, subtree: true });
+      pObs.observe(pane, { childList: true, subtree: true, characterData: true });
     }
 
     const sb = document.getElementById("sidebar");
     if (sb && !state.sidebarHooked) {
       state.sidebarHooked = true;
-      // Capture phase (true) catches the exact card BEFORE core app re-renders & detaches DOM
       sb.addEventListener("click", (ev) => {
         if (!ev.target || !ev.target.closest) return;
-        if (ev.target.closest("#gsrHardGatesPanel, button, a, input, select")) return;
-        const card = ev.target.closest(".opp-card, .role-card, .job-card, .card[data-id], .list-item, [data-id], [data-opp-id]");
+        if (ev.target.closest("#gsrHardGatesPanel, a, input, select")) return;
+        const clickedBtn = ev.target.closest("button");
+        const card = ev.target.closest(".card[data-id], .opp-card, .role-card, .job-card, .list-item");
         if (!card || !sb.contains(card) || card.closest("#gsrHardGatesPanel")) return;
+        if (clickedBtn && clickedBtn !== card) return;
         const opp = resolveOppFromElement(card);
         if (opp) renderInspector(opp);
       }, true);
