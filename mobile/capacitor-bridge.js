@@ -105,6 +105,11 @@
         window.GSRPrepDossier.closeDossier();
         return;
       }
+      const insp = document.getElementById("gsrRoleInspector");
+      if (insp && insp.classList.contains("open") && window.GSRInspector && window.GSRInspector.close) {
+        window.GSRInspector.close();
+        return;
+      }
       const tel = document.getElementById("gsrTelemetryBackdrop");
       if (tel && tel.classList.contains("open") && window.GSRPrepDossier && window.GSRPrepDossier.closeTelemetry) {
         window.GSRPrepDossier.closeTelemetry();

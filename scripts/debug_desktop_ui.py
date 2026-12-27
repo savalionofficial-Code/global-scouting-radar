@@ -284,7 +284,7 @@ def run_browser_audit(port: int, headed: bool = False) -> dict[str, Any]:
                     page.screenshot(path=str(ARTIFACTS_DIR / "02_laptop_popup_open.png"), full_page=False)
 
                     # C) Click "Generate Prep Dossier (.md)" inside Popup
-                    dos_btn = page.locator(".gsr-pop-dossier-btn").first
+                    dos_btn = page.locator("#gsrRiDossierBtn, .gsr-pop-dossier-btn").first
                     if dos_btn.count() > 0:
                         dos_btn.click(force=True)
                         page.wait_for_timeout(450)
@@ -391,6 +391,41 @@ def run_browser_audit(port: int, headed: bool = False) -> dict[str, Any]:
                     inter["phase_a_regression"] = pa
                 except Exception as exc:
                     inter["phase_a_regression"] = {"error": str(exc)}
+
+                # F) Phase B Verification: Role Inspector Drawer geometry, Next/Prev stepping & 1-click Actionable preset
+                try:
+                    page.set_viewport_size({"width": 1536, "height": 864})
+                    page.wait_for_timeout(300)
+                    pb = {}
+                    act_btn = page.locator("#gsrActionablePresetBtn")
+                    if act_btn.count() > 0:
+                        act_btn.click()
+                        page.wait_for_timeout(300)
+                        pb["actionable_preset_on"] = page.evaluate(
+                            "() => ({ active: Boolean(document.getElementById('gsrActionablePresetBtn') && document.getElementById('gsrActionablePresetBtn').classList.contains('active')), badge: (document.getElementById('gsrHgPassCount') || {}).textContent || '', counter: (document.getElementById('resultCount') || {}).textContent || '' })"
+                        )
+                        act_btn.click()
+                        page.wait_for_timeout(250)
+                    card_sel = metrics["sidebar"]["matchedCardSelector"]
+                    if card_sel:
+                        page.locator(f"#sidebar {card_sel}").first.click()
+                        page.wait_for_timeout(500)
+                        first_title = page.evaluate("() => (document.querySelector('#gsrRoleInspector .gsr-ri-title') || {}).textContent || ''")
+                        page.screenshot(path=str(ARTIFACTS_DIR / "07_phase_b_role_inspector.png"), full_page=False)
+                        nxt = page.locator("#gsrRiNextBtn")
+                        if nxt.count() > 0:
+                            nxt.click()
+                            page.wait_for_timeout(350)
+                        second_title = page.evaluate("() => (document.querySelector('#gsrRoleInspector .gsr-ri-title') || {}).textContent || ''")
+                        pb["inspector"] = page.evaluate(
+                            "() => { const d = document.getElementById('gsrRoleInspector'); const r = d ? d.getBoundingClientRect() : null; const pop = document.querySelector('.leaflet-popup'); const pr = pop ? pop.getBoundingClientRect() : null; return { open: Boolean(d && d.classList.contains('open')), width: r ? Math.round(r.width) : 0, top: r ? Math.round(r.top) : 0, bottom: r ? Math.round(r.bottom) : 0, fitsViewport: Boolean(r && r.top >= 54 && r.bottom <= window.innerHeight + 2 && r.right <= window.innerWidth + 2), hasDossierBtn: Boolean(document.getElementById('gsrRiDossierBtn')), slimPopupHeight: pr ? Math.round(pr.height) : 0 }; }"
+                        )
+                        pb["stepped_next_role"] = bool(first_title and second_title and first_title != second_title)
+                        page.locator("#gsrRiCloseBtn").click()
+                        page.wait_for_timeout(200)
+                    inter["phase_b_inspector"] = pb
+                except Exception as exc:
+                    inter["phase_b_inspector"] = {"error": str(exc)}
 
                 results["interactions"] = inter
                 results["console_errors"] = vp_console_err

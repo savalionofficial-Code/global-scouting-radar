@@ -1,0 +1,856 @@
+/* ============================================================================
+ * Global Scouting Radar -- Phase B: Docked Right-Hand Role Inspector Drawer
+ * & Actionable-Today 1-Click Triage Preset
+ * ============================================================================
+ * Eliminates Leaflet popup clutter and micro-scrolling by promoting role
+ * inspection into a permanent, scrollable Right-Hand Drawer (396px on desktop,
+ * bottom sheet on mobile <= 900px):
+ *   1. Full Suitability & Net Monthly Surplus stress-test (via GSRSuitability)
+ *   2. Required vs Nice-to-Have Stack & Badges color-coded against saved profile
+ *   3. Multi-Club Ownership (MCO) network & 90-day Hiring Cadence context
+ *   4. Unified Action Bar: Open JD, Generate Prep Dossier (.md), CRM Stage
+ *      handoff (Shortlist / Applied / Interviewing), and Compare toggle
+ *   5. Fast Prev/Next role stepping (buttons + J/K keys + Esc to close)
+ *   6. Slims Leaflet popups to a compact preview bubble & adds 1-click
+ *      "Actionable" triage preset right on the collapsed Hard-Gate bar.
+ * ============================================================================ */
+(function () {
+  "use strict";
+
+  const PROFILE_KEY = "gsr_candidate_profile_v1";
+  const HOME_LAT = 54.9981;
+  const HOME_LON = -1.4322;
+
+  const DEFAULT_SKILLS = [
+    "Python", "SQL", "PyTorch", "scikit-learn", "Pandas", "Git",
+    "StatsBomb", "Metrica Sports", "Tracking Data", "Computer Vision",
+    "PFSA Scouting", "MSc / Master's"
+  ];
+
+  const MCO_GROUPS = [
+    { group: "City Football Group", clubs: ["manchester city", "girona", "palermo", "troyes", "lommel", "new york city", "melbourne city", "bahia", "yokohama"] },
+    { group: "Red Bull Global Soccer", clubs: ["rb leipzig", "red bull salzburg", "new york red bulls", "red bull bragantino", "paris fc", "leeds united"] },
+    { group: "BlueCo", clubs: ["chelsea", "strasbourg", "rc strasbourg"] },
+    { group: "Eagle Football Group", clubs: ["olympique lyonnais", "lyon", "botafogo", "rwd molenbeek", "crystal palace"] },
+    { group: "INEOS Sport", clubs: ["manchester united", "ogc nice", "nice", "lausanne"] },
+    { group: "Tony Bloom / Starlizard Network", clubs: ["brighton", "royale union saint-gilloise", "union saint-gilloise", "hearts"] },
+    { group: "49ers Enterprises", clubs: ["leeds united", "rangers"] },
+    { group: "Black Knight Football Club", clubs: ["bournemouth", "lorient", "hibernian", "auckland"] },
+    { group: "Friedkin Group", clubs: ["as roma", "roma", "everton", "cannes"] },
+    { group: "Sport Republic", clubs: ["southampton", "valenciennes", "goztepe"] },
+    { group: "V Sports", clubs: ["aston villa", "vitoria"] },
+    { group: "Right to Dream", clubs: ["fc nordsjaelland", "nordsj", "san diego fc"] },
+    { group: "Fosun / Wolves Network", clubs: ["wolverhampton", "wolves", "grasshopper"] }
+  ];
+
+  const state = {
+    oppsList: [],
+    oppsById: new Map(),
+    oppsByUrl: new Map(),
+    currentOpp: null,
+    isOpen: false,
+    actionableActive: false,
+    mapHooked: false,
+    sidebarHooked: false,
+    presetObserver: null,
+    toastTimer: null
+  };
+
+  function escHtml(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function loadProfileSet() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(PROFILE_KEY) || "null");
+      if (Array.isArray(saved)) return new Set(saved.map((x) => String(x).toLowerCase()));
+    } catch (_) {}
+    return new Set(DEFAULT_SKILLS.map((x) => x.toLowerCase()));
+  }
+
+  function haversineMiles(lat1, lon1, lat2, lon2) {
+    const r = 3958.7613;
+    const rad = Math.PI / 180;
+    const p1 = lat1 * rad, p2 = lat2 * rad;
+    const dp = (lat2 - lat1) * rad;
+    const dl = (lon2 - lon1) * rad;
+    const a = Math.sin(dp / 2) * Math.sin(dp / 2) + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2);
+    return 2 * r * Math.asin(Math.min(1, Math.sqrt(a)));
+  }
+
+  function detectMco(orgName) {
+    const low = String(orgName || "").toLowerCase();
+    if (!low) return null;
+    for (const m of MCO_GROUPS) {
+      if (m.clubs.some((c) => low.includes(c))) return m;
+    }
+    return null;
+  }
+
+  function indexOpportunities(items) {
+    if (!Array.isArray(items) || !items.length) return;
+    state.oppsList = items;
+    state.oppsById.clear();
+    state.oppsByUrl.clear();
+    for (const o of items) {
+      if (!o || typeof o !== "object") continue;
+      if (o.id != null) state.oppsById.set(String(o.id), o);
+      const u = String(o.url || o.apply_url || "").trim();
+      if (u) state.oppsByUrl.set(u, o);
+    }
+  }
+
+  function interceptFetch() {
+    if (!window.fetch || window.fetch.__gsrInspWrapped) return;
+    const prevFetch = window.fetch.bind(window);
+    const wrapped = function (input, init) {
+      const urlStr = typeof input === "string" ? input : (input && input.url ? input.url : "");
+      const p = prevFetch(input, init);
+      if (urlStr.toLowerCase().includes("opportunities.json")) {
+        p.then((resp) => {
+          if (!resp || !resp.ok) return;
+          resp.clone().json().then((payload) => {
+            const list = Array.isArray(payload) ? payload : (payload && Array.isArray(payload.opportunities) ? payload.opportunities : []);
+            if (list.length) indexOpportunities(list);
+          }).catch(() => {});
+        }).catch(() => {});
+      }
+      return p;
+    };
+    wrapped.__gsrInspWrapped = true;
+    window.fetch = wrapped;
+  }
+
+  function hydrateFromGlobal() {
+    const st = window.GSR_STATE;
+    if (!st || typeof st !== "object") return;
+    const list = st.opportunities || st.allOpportunities || st.rawOpportunities || st.items;
+    if (Array.isArray(list) && list.length) indexOpportunities(list);
+  }
+
+  function resolveOppFromElement(el) {
+    if (!el) return null;
+    const idAttr = el.getAttribute("data-id") || el.getAttribute("data-opp-id") || el.getAttribute("data-opportunity-id");
+    if (idAttr && state.oppsById.has(idAttr)) return state.oppsById.get(idAttr);
+
+    const links = el.querySelectorAll("a[href]");
+    for (const a of links) {
+      const href = String(a.getAttribute("href") || "").trim();
+      if (href && state.oppsByUrl.has(href)) return state.oppsByUrl.get(href);
+    }
+
+    const txt = (el.textContent || "").toLowerCase();
+    if (txt.length >= 6) {
+      for (const o of state.oppsList) {
+        const t = String(o.title || "").trim().toLowerCase();
+        const org = String(o.org || o.club || "").trim().toLowerCase();
+        if (t.length >= 5 && txt.includes(t) && (!org || txt.includes(org))) return o;
+      }
+    }
+    return null;
+  }
+
+  function getVisibleSidebarCards() {
+    const sb = document.getElementById("sidebar");
+    if (!sb) return [];
+    const selectors = [
+      ".opp-card", ".role-card", ".job-card", ".card[data-id]", ".list-item",
+      "#oppList > div", "#roleList > div", "#resultsList > div", "#list > div"
+    ];
+    for (const sel of selectors) {
+      const found = Array.from(sb.querySelectorAll(sel)).filter((el) => {
+        if (el.closest("#gsrHardGatesPanel")) return false;
+        if (el.getAttribute("data-gsr-gate-hidden") === "1") return false;
+        return el.offsetParent !== null;
+      });
+      if (found.length > 0) return found;
+    }
+    return [];
+  }
+
+  function getNavigableOpps() {
+    const cards = getVisibleSidebarCards();
+    const out = [];
+    const seen = new Set();
+    for (const c of cards) {
+      const o = resolveOppFromElement(c);
+      if (o && !seen.has(o)) {
+        seen.add(o);
+        out.push(o);
+      }
+    }
+    return out.length ? out : state.oppsList;
+  }
+
+  function getCrmStage(opp) {
+    if (!opp) return "";
+    const id = String(opp.id || "");
+    if (window.GSRCRM) {
+      try {
+        if (typeof window.GSRCRM.getStage === "function") return String(window.GSRCRM.getStage(id) || "");
+        if (typeof window.GSRCRM.getStatus === "function") return String(window.GSRCRM.getStatus(id) || "");
+        if (typeof window.GSRCRM.get === "function") {
+          const entry = window.GSRCRM.get(id);
+          return entry && (entry.stage || entry.status) ? String(entry.stage || entry.status) : "";
+        }
+      } catch (_) {}
+    }
+    const popBtns = document.querySelectorAll(".leaflet-popup-content button");
+    for (const b of popBtns) {
+      const cls = (b.className || "").toLowerCase();
+      if (cls.includes("active") || cls.includes("selected")) {
+        const t = (b.textContent || "").toLowerCase();
+        if (t.includes("shortlist")) return "shortlisted";
+        if (t.includes("applied")) return "applied";
+        if (t.includes("interview")) return "interviewing";
+      }
+    }
+    return "";
+  }
+
+  function triggerCrmStage(opp, stageLabel, stageKey) {
+    const id = String((opp && opp.id) || "");
+    let handled = false;
+
+    if (window.GSRCRM) {
+      try {
+        if (typeof window.GSRCRM.setStage === "function") {
+          window.GSRCRM.setStage(id, stageKey, opp);
+          handled = true;
+        } else if (typeof window.GSRCRM.setStatus === "function") {
+          window.GSRCRM.setStatus(id, stageKey, opp);
+          handled = true;
+        } else if (typeof window.GSRCRM.toggleStage === "function") {
+          window.GSRCRM.toggleStage(id, stageKey, opp);
+          handled = true;
+        }
+      } catch (_) {}
+    }
+
+    if (!handled) {
+      const popBtns = Array.from(document.querySelectorAll(".leaflet-popup-content button"));
+      const hit = popBtns.find((b) => (b.textContent || "").toLowerCase().includes(stageLabel.toLowerCase()));
+      if (hit) {
+        hit.click();
+        handled = true;
+      }
+    }
+
+    if (handled) {
+      showInspectorToast("CRM updated: " + stageLabel);
+      setTimeout(() => { if (state.isOpen && state.currentOpp) renderInspector(state.currentOpp); }, 140);
+    } else if (window.GSRCRM && typeof window.GSRCRM.open === "function") {
+      window.GSRCRM.open();
+    } else {
+      showInspectorToast("Click the role pin to sync CRM stage");
+    }
+  }
+
+  function triggerCompareToggle(opp) {
+    const id = String((opp && opp.id) || "");
+    let handled = false;
+    if (window.GSRDecision) {
+      try {
+        if (typeof window.GSRDecision.toggleCompare === "function") {
+          window.GSRDecision.toggleCompare(id, opp);
+          handled = true;
+        } else if (typeof window.GSRDecision.addToCompare === "function") {
+          window.GSRDecision.addToCompare(id, opp);
+          handled = true;
+        }
+      } catch (_) {}
+    }
+    if (!handled) {
+      const popBtns = Array.from(document.querySelectorAll(".leaflet-popup-content button"));
+      const hit = popBtns.find((b) => (b.textContent || "").toLowerCase().includes("compare"));
+      if (hit) {
+        hit.click();
+        handled = true;
+      }
+    }
+    showInspectorToast(handled ? "Compare queue updated" : "Open Compare from topbar");
+  }
+
+  function injectStyles() {
+    if (document.getElementById("gsrRoleInspectorStyles")) return;
+    const style = document.createElement("style");
+    style.id = "gsrRoleInspectorStyles";
+    style.textContent = `
+      body.gsr-inspector-enabled .leaflet-popup-content .gsr-popup-suit,
+      body.gsr-inspector-enabled .leaflet-popup-content .gsr-pop-dossier-btn {
+        display: none !important;
+      }
+      body.gsr-inspector-enabled .leaflet-popup-content {
+        max-height: 220px !important;
+      }
+      .gsr-pop-inspect-btn {
+        margin-top: 6px; width: 100%; padding: 5px 9px; border-radius: 7px;
+        background: rgba(124, 58, 237, 0.24); border: 1px solid rgba(167, 139, 250, 0.55);
+        color: #ede9fe; font-size: 11px; font-weight: 800; cursor: pointer;
+      }
+      .gsr-pop-inspect-btn:hover { background: #7c3aed; color: #fff; }
+
+      @media (min-width: 901px) {
+        body.gsr-inspector-open #gsrHealthPill,
+        body.gsr-inspector-open .gsr-health-pill,
+        body.gsr-inspector-open #coverageHealthBtn,
+        body.gsr-inspector-open .coverage-health-pill,
+        body.gsr-inspector-open [data-gsr-health-pill="1"] {
+          transform: translateX(-406px) !important;
+          transition: transform 0.22s ease !important;
+        }
+      }
+
+      #gsrRoleInspector {
+        position: fixed;
+        top: 56px;
+        right: 0;
+        bottom: 0;
+        width: 396px;
+        max-width: 100vw;
+        z-index: 1080;
+        background: #0d0d14;
+        border-left: 1px solid rgba(124, 58, 237, 0.48);
+        box-shadow: -14px 0 38px rgba(0, 0, 0, 0.72);
+        color: #e2e8f0;
+        display: flex;
+        flex-direction: column;
+        transform: translateX(104%);
+        transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        font-family: system-ui, -apple-system, sans-serif;
+      }
+      #gsrRoleInspector.open {
+        transform: translateX(0);
+      }
+      .gsr-ri-top {
+        padding: 10px 13px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(124, 58, 237, 0.12);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+      .gsr-ri-nav { display: flex; align-items: center; gap: 5px; }
+      .gsr-ri-icon-btn {
+        background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.16);
+        color: #f8fafc; border-radius: 7px; padding: 4px 8px; font-size: 11px;
+        font-weight: 800; cursor: pointer; line-height: 1.2;
+      }
+      .gsr-ri-icon-btn:hover { border-color: #a78bfa; background: rgba(124,58,237,0.28); }
+      .gsr-ri-pos { font-size: 10.5px; color: #94a3b8; font-weight: 700; min-width: 50px; text-align: center; }
+
+      .gsr-ri-body {
+        flex: 1;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        padding: 13px 14px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+        font-size: 12px;
+      }
+      .gsr-ri-org { font-size: 11.5px; font-weight: 800; color: #a78bfa; text-transform: uppercase; letter-spacing: 0.04em; }
+      .gsr-ri-title { margin: 2px 0 4px; font-size: 16px; font-weight: 800; color: #ffffff; line-height: 1.28; }
+      .gsr-ri-sub { font-size: 11.5px; color: #94a3b8; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+      .gsr-ri-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .gsr-ri-cta {
+        padding: 8px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 800;
+        cursor: pointer; text-decoration: none; text-align: center;
+        display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      }
+      .gsr-ri-cta.primary {
+        background: linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%);
+        border: 1px solid rgba(196, 181, 253, 0.5); color: #ffffff;
+      }
+      .gsr-ri-cta.secondary {
+        background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(52, 211, 153, 0.45); color: #d1fae5;
+      }
+      .gsr-ri-cta:hover { filter: brightness(1.09); }
+
+      .gsr-ri-crm-row {
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
+      }
+      .gsr-ri-stage-btn {
+        padding: 6px 4px; border-radius: 7px; font-size: 10.5px; font-weight: 800;
+        background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.14);
+        color: #cbd5e1; cursor: pointer; text-align: center;
+      }
+      .gsr-ri-stage-btn:hover { border-color: #a78bfa; color: #fff; }
+      .gsr-ri-stage-btn.active { background: rgba(16,185,129,0.22); border-color: #34d399; color: #a7f3d0; }
+
+      .gsr-ri-sec {
+        background: rgba(255, 255, 255, 0.032);
+        border: 1px solid rgba(255, 255, 255, 0.085);
+        border-radius: 10px;
+        padding: 10px 11px;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+      .gsr-ri-sec h4 {
+        margin: 0; font-size: 10px; font-weight: 800; text-transform: uppercase;
+        letter-spacing: 0.05em; color: #c4b5fd; display: flex; justify-content: space-between; align-items: center;
+      }
+      .gsr-ri-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+      .gsr-ri-chip { padding: 2.5px 7px; border-radius: 6px; font-size: 10.5px; font-weight: 700; }
+      .gsr-ri-chip.match { background: rgba(16,185,129,0.18); color: #a7f3d0; border: 1px solid rgba(52,211,153,0.45); }
+      .gsr-ri-chip.gap   { background: rgba(245,158,11,0.16); color: #fde68a; border: 1px solid rgba(251,191,36,0.42); }
+      .gsr-ri-chip.info  { background: rgba(56,189,248,0.14); color: #bae6fd; border: 1px solid rgba(56,189,248,0.34); }
+      .gsr-ri-chip.warn  { background: rgba(248,113,113,0.16); color: #fecaca; border: 1px solid rgba(248,113,113,0.42); }
+      .gsr-ri-chip.muted { background: rgba(148,163,184,0.14); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.28); }
+
+      .gsr-ri-summary {
+        margin: 0; font-size: 11.5px; line-height: 1.5; color: #cbd5e1; white-space: pre-line;
+      }
+      .gsr-ri-toast {
+        position: sticky; bottom: 0; margin-top: auto;
+        padding: 6px 10px; border-radius: 7px; text-align: center;
+        background: rgba(16, 185, 129, 0.22); border: 1px solid #34d399;
+        color: #d1fae5; font-size: 11px; font-weight: 800;
+        display: none;
+      }
+      .gsr-ri-toast.show { display: block; }
+
+      [data-gsr-insp-selected="1"] {
+        outline: 1.5px solid #a78bfa !important;
+        background: rgba(124, 58, 237, 0.14) !important;
+      }
+
+      #gsrActionablePresetBtn {
+        margin-left: auto;
+        margin-right: 4px;
+        background: rgba(16, 185, 129, 0.14);
+        border: 1px solid rgba(52, 211, 153, 0.42);
+        color: #a7f3d0;
+        border-radius: 999px;
+        padding: 2px 8px;
+        font-size: 10px;
+        font-weight: 800;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      #gsrActionablePresetBtn:hover { background: rgba(16, 185, 129, 0.28); color: #ffffff; }
+      #gsrActionablePresetBtn.active {
+        background: #10b981; border-color: #6ee7b7; color: #052e16;
+      }
+
+      @media (max-width: 900px) {
+        #gsrRoleInspector {
+          top: auto; left: 0; right: 0; bottom: 0;
+          width: 100vw; height: 78vh;
+          border-left: none; border-top: 1px solid rgba(124, 58, 237, 0.55);
+          border-radius: 16px 16px 0 0;
+          transform: translateY(105%);
+          padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        #gsrRoleInspector.open { transform: translateY(0); }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function ensureDrawer() {
+    let drawer = document.getElementById("gsrRoleInspector");
+    if (drawer) return drawer;
+    drawer = document.createElement("aside");
+    drawer.id = "gsrRoleInspector";
+    drawer.setAttribute("aria-label", "Role Inspector");
+    document.body.appendChild(drawer);
+    return drawer;
+  }
+
+  function showInspectorToast(msg) {
+    const el = document.getElementById("gsrRiToast");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add("show");
+    if (state.toastTimer) clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
+  }
+
+  function tagHealthPillForShift() {
+    const candidates = document.querySelectorAll("button, div");
+    for (const el of candidates) {
+      if (el.children.length > 3) continue;
+      if ((el.textContent || "").trim().startsWith("Coverage & Health")) {
+        el.setAttribute("data-gsr-health-pill", "1");
+        if (el.parentElement && el.parentElement !== document.body && getComputedStyle(el.parentElement).position === "fixed") {
+          el.parentElement.setAttribute("data-gsr-health-pill", "1");
+        }
+      }
+    }
+  }
+
+  function highlightSelectedCard(opp) {
+    document.querySelectorAll('[data-gsr-insp-selected="1"]').forEach((el) => {
+      el.removeAttribute("data-gsr-insp-selected");
+    });
+    if (!opp) return;
+    const cards = getVisibleSidebarCards();
+    for (const c of cards) {
+      if (resolveOppFromElement(c) === opp) {
+        c.setAttribute("data-gsr-insp-selected", "1");
+        break;
+      }
+    }
+  }
+
+  function renderInspector(opp) {
+    if (!opp) return;
+    state.currentOpp = opp;
+    const drawer = ensureDrawer();
+
+    const jd = (window.GSRSuitability && window.GSRSuitability.getStructured)
+      ? window.GSRSuitability.getStructured(opp)
+      : (opp.jd_structured || {});
+    const surplus = (window.GSRSuitability && window.GSRSuitability.computeNetSurplus)
+      ? window.GSRSuitability.computeNetSurplus(opp)
+      : null;
+    const gate = (window.GSRSuitability && window.GSRSuitability.evaluateHardGates)
+      ? window.GSRSuitability.evaluateHardGates(opp)
+      : { pass: true, reasons: [], rtwMatch: true };
+
+    const navList = getNavigableOpps();
+    const curIdx = navList.indexOf(opp);
+    const posTxt = curIdx >= 0 ? ((curIdx + 1) + " / " + navList.length) : ("1 / " + Math.max(1, navList.length));
+
+    const org = String(opp.org || opp.club || "Organization").trim();
+    const title = String(opp.title || "Role").trim();
+    const loc = String(opp.location || opp.country || "Global").trim();
+    const comp = String(opp.competition || opp.league || "").trim();
+    const url = String(opp.url || opp.apply_url || "").trim();
+    const mco = detectMco(org);
+    const mySkills = loadProfileSet();
+
+    const lat = Number(opp.lat), lon = Number(opp.lon != null ? opp.lon : opp.lng);
+    let distTxt = "";
+    if (Number.isFinite(lat) && Number.isFinite(lon)) {
+      const mi = Math.round(haversineMiles(HOME_LAT, HOME_LON, lat, lon));
+      distTxt = mi <= 60 ? (mi + " mi (Commutable)") : (mi.toLocaleString() + " mi away");
+    }
+
+    const netTxt = surplus && surplus.monthlyNetGbp != null ? ("\u00a3" + surplus.monthlyNetGbp.toLocaleString()) : "Variable";
+    const costTxt = surplus ? ("\u00a3" + surplus.monthlyCostGbp.toLocaleString()) : "--";
+    const surpTxt = surplus
+      ? (surplus.monthlySurplusGbp != null
+        ? ((surplus.monthlySurplusGbp >= 0 ? "+" : "-") + "\u00a3" + Math.abs(surplus.monthlySurplusGbp).toLocaleString())
+        : surplus.shortLabel)
+      : "--";
+    const surpCls = surplus ? surplus.status : "tight";
+
+    const reqTools = Array.isArray(jd.tools_required) ? jd.tools_required : [];
+    const niceTools = Array.isArray(jd.tools_nice_to_have) ? jd.tools_nice_to_have : [];
+    const badges = Array.isArray(jd.badges_required) ? jd.badges_required : [];
+    const degrees = Array.isArray(jd.degrees_mentioned) ? jd.degrees_mentioned : [];
+    const reqLangs = Array.isArray(jd.languages_required) ? jd.languages_required : [];
+    const prefLangs = Array.isArray(jd.languages_preferred) ? jd.languages_preferred : [];
+
+    const renderSkillChip = (name, isBonus) => {
+      const has = mySkills.has(String(name).toLowerCase());
+      const cls = has ? "match" : (isBonus ? "muted" : "gap");
+      const icon = has ? "\u2713 " : (isBonus ? "+ " : "\u25cb ");
+      return '<span class="gsr-ri-chip ' + cls + '" title="' + (has ? "In your saved profile" : (isBonus ? "Nice-to-have" : "Required gap")) + '">' + icon + escHtml(name) + "</span>";
+    };
+
+    const stackChips = reqTools.map((t) => renderSkillChip(t, false)).concat(niceTools.map((t) => renderSkillChip(t, true)));
+    const credChips = badges.concat(degrees).map((b) => renderSkillChip(b, false));
+    const langChips = reqLangs.map((l) => '<span class="gsr-ri-chip info">' + escHtml(l) + "</span>")
+      .concat(prefLangs.map((l) => '<span class="gsr-ri-chip muted">' + escHtml(l) + " (pref)</span>"));
+
+    const gateChips = [];
+    gateChips.push(
+      gate.pass
+        ? '<span class="gsr-ri-chip match">\u2713 Eligible</span>'
+        : '<span class="gsr-ri-chip warn">Blocked: ' + escHtml(gate.reasons[0] || "Gate") + "</span>"
+    );
+    gateChips.push('<span class="gsr-ri-chip muted">' + escHtml(String(jd.jd_confidence || "low").toUpperCase()) + " JD</span>");
+    if (jd.visa_friction && jd.visa_friction !== "unspecified") {
+      gateChips.push('<span class="gsr-ri-chip ' + (jd.visa_friction === "sponsorship_available" ? "match" : (gate.rtwMatch ? "info" : "warn")) + '">' + escHtml(jd.visa_friction.replace(/_/g, " ")) + "</span>");
+    } else if (gate.rtwMatch) {
+      gateChips.push('<span class="gsr-ri-chip info">Domestic RTW</span>');
+    }
+    if (jd.driving_required) gateChips.push('<span class="gsr-ri-chip warn">Driving Licence</span>');
+    if (jd.safeguarding_dbs_required) gateChips.push('<span class="gsr-ri-chip warn">Enhanced DBS</span>');
+
+    const daysOpen = opp.days_open != null ? Number(opp.days_open) : null;
+    const cad90 = Number(opp.club_hiring_cadence_90d || 0);
+    const timingChips = [];
+    if (opp.is_reposted || Number(opp.repost_count || 0) > 0) {
+      timingChips.push('<span class="gsr-ri-chip warn">Reposted (' + Math.max(1, Number(opp.repost_count || 1)) + "x)</span>");
+    } else if (daysOpen !== null && daysOpen < 1) {
+      timingChips.push('<span class="gsr-ri-chip match">New Today</span>');
+    } else if (daysOpen !== null) {
+      timingChips.push('<span class="gsr-ri-chip muted">Open ' + daysOpen + "d</span>");
+    }
+    if (cad90 >= 2) timingChips.push('<span class="gsr-ri-chip info">Active Hirer (' + cad90 + "/90d)</span>");
+    if (mco) timingChips.push('<span class="gsr-ri-chip info">MCO: ' + escHtml(mco.group) + "</span>");
+    if (opp.source_type === "ecosystem_tier2") {
+      timingChips.push('<span class="gsr-ri-chip info">Tier-2 ' + escHtml(String(opp.org_category || "Vendor").replace(/_/g, " ")) + "</span>");
+    }
+
+    const curStage = getCrmStage(opp).toLowerCase();
+    const summaryTxt = String(opp.summary || "").trim();
+
+    drawer.innerHTML =
+      '<div class="gsr-ri-top">' +
+        '<div class="gsr-ri-nav">' +
+          '<button type="button" class="gsr-ri-icon-btn" id="gsrRiPrevBtn" title="Previous role (K)">\u2190 Prev</button>' +
+          '<span class="gsr-ri-pos">' + escHtml(posTxt) + "</span>" +
+          '<button type="button" class="gsr-ri-icon-btn" id="gsrRiNextBtn" title="Next role (J)">Next \u2192</button>' +
+        "</div>" +
+        '<button type="button" class="gsr-ri-icon-btn" id="gsrRiCloseBtn" title="Close Inspector (Esc)">\u00d7</button>' +
+      "</div>" +
+      '<div class="gsr-ri-body">' +
+        '<div>' +
+          '<div class="gsr-ri-org">' + escHtml(org) + (comp ? " \u00b7 " + escHtml(comp) : "") + "</div>" +
+          '<h3 class="gsr-ri-title">' + escHtml(title) + "</h3>" +
+          '<div class="gsr-ri-sub">' +
+            '<span>' + escHtml(loc) + "</span>" +
+            (distTxt ? '<span>\u00b7 ' + escHtml(distTxt) + "</span>" : "") +
+          "</div>" +
+        "</div>" +
+        '<div class="gsr-ri-actions">' +
+          '<button type="button" class="gsr-ri-cta primary" id="gsrRiDossierBtn">Prep Dossier (.md)</button>' +
+          (url
+            ? '<a class="gsr-ri-cta secondary" href="' + escHtml(url) + '" target="_blank" rel="noopener noreferrer">Open JD \u2197</a>'
+            : '<button type="button" class="gsr-ri-cta secondary" disabled>No URL</button>') +
+        "</div>" +
+        '<div class="gsr-ri-crm-row">' +
+          '<button type="button" class="gsr-ri-stage-btn' + (curStage.includes("short") ? " active" : "") + '" data-ri-crm="Shortlist" data-ri-key="shortlisted">Shortlist</button>' +
+          '<button type="button" class="gsr-ri-stage-btn' + (curStage.includes("appl") ? " active" : "") + '" data-ri-crm="Applied" data-ri-key="applied">Applied</button>' +
+          '<button type="button" class="gsr-ri-stage-btn' + (curStage.includes("inter") ? " active" : "") + '" data-ri-crm="Interview" data-ri-key="interviewing">Interview</button>' +
+          '<button type="button" class="gsr-ri-stage-btn" id="gsrRiCompareBtn">+ Compare</button>' +
+        "</div>" +
+        '<div class="gsr-ri-sec">' +
+          '<h4><span>Net Monthly Surplus</span><span style="color:#94a3b8;text-transform:none">' + escHtml(surplus ? surplus.basis : "Unlisted") + "</span></h4>" +
+          '<div class="gsr-surplus-grid">' +
+            '<div class="gsr-sg-cell"><span class="lbl">Est. Net / mo</span><span class="val">' + escHtml(netTxt) + "</span></div>" +
+            '<div class="gsr-sg-cell"><span class="lbl">1-Bed + Living</span><span class="val">' + escHtml(costTxt) + "</span></div>" +
+            '<div class="gsr-sg-cell gsr-sg-' + surpCls + '"><span class="lbl">Net Surplus</span><span class="val">' + escHtml(surpTxt) + "</span></div>" +
+          "</div>" +
+          (surplus && surplus.detailNote ? '<div style="font-size:10.5px;color:#94a3b8;line-height:1.35">' + escHtml(surplus.detailNote) + "</div>" : "") +
+        "</div>" +
+        '<div class="gsr-ri-sec">' +
+          '<h4>Eligibility &amp; Timing</h4>' +
+          '<div class="gsr-ri-chips">' + gateChips.join("") + timingChips.join("") + "</div>" +
+        "</div>" +
+        '<div class="gsr-ri-sec">' +
+          '<h4><span>Stack, Badges &amp; Languages</span><span style="color:#94a3b8;text-transform:none">\u2713 Match \u00b7 \u25cb Gap</span></h4>' +
+          (stackChips.length ? '<div class="gsr-ri-chips">' + stackChips.join("") + "</div>" : '<div style="font-size:11px;color:#94a3b8">No specific tech stack detected in JD text.</div>') +
+          (credChips.length ? '<div class="gsr-ri-chips">' + credChips.join("") + "</div>" : "") +
+          (langChips.length ? '<div class="gsr-ri-chips">' + langChips.join("") + "</div>" : "") +
+        "</div>" +
+        (summaryTxt
+          ? '<div class="gsr-ri-sec"><h4>Extracted JD Summary</h4><p class="gsr-ri-summary">' + escHtml(summaryTxt) + "</p></div>"
+          : "") +
+        '<div class="gsr-ri-toast" id="gsrRiToast"></div>' +
+      "</div>";
+
+    document.getElementById("gsrRiCloseBtn").addEventListener("click", closeInspector);
+    document.getElementById("gsrRiPrevBtn").addEventListener("click", () => stepRole(-1));
+    document.getElementById("gsrRiNextBtn").addEventListener("click", () => stepRole(1));
+    document.getElementById("gsrRiDossierBtn").addEventListener("click", () => {
+      if (window.GSRPrepDossier && typeof window.GSRPrepDossier.openDossier === "function") {
+        window.GSRPrepDossier.openDossier(opp);
+      }
+    });
+    document.getElementById("gsrRiCompareBtn").addEventListener("click", () => triggerCompareToggle(opp));
+
+    drawer.querySelectorAll("[data-ri-crm]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        triggerCrmStage(opp, btn.getAttribute("data-ri-crm"), btn.getAttribute("data-ri-key"));
+      });
+    });
+
+    tagHealthPillForShift();
+    drawer.classList.add("open");
+    state.isOpen = true;
+    document.body.classList.add("gsr-inspector-open");
+    highlightSelectedCard(opp);
+  }
+
+  function closeInspector() {
+    const drawer = document.getElementById("gsrRoleInspector");
+    if (drawer) drawer.classList.remove("open");
+    state.isOpen = false;
+    document.body.classList.remove("gsr-inspector-open");
+    highlightSelectedCard(null);
+  }
+
+  function stepRole(delta) {
+    const list = getNavigableOpps();
+    if (!list.length) return;
+    let idx = state.currentOpp ? list.indexOf(state.currentOpp) : -1;
+    idx = (idx + delta + list.length) % list.length;
+    const nextOpp = list[idx];
+    renderInspector(nextOpp);
+
+    const map = window.GSR_MAP;
+    const lat = Number(nextOpp.lat), lon = Number(nextOpp.lon != null ? nextOpp.lon : nextOpp.lng);
+    if (map && typeof map.panTo === "function" && Number.isFinite(lat) && Number.isFinite(lon) && !map._animatingZoom) {
+      try { map.panTo([lat, lon], { animate: true, duration: 0.35 }); } catch (_) {}
+    }
+  }
+
+  function injectSlimPopupInspectButton() {
+    document.querySelectorAll(".leaflet-popup-content").forEach((node) => {
+      if (node.querySelector(".gsr-pop-inspect-btn")) return;
+      const opp = resolveOppFromElement(node);
+      if (!opp) return;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "gsr-pop-inspect-btn";
+      btn.textContent = "Inspect Role \u2192";
+      btn.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        renderInspector(opp);
+      });
+      node.appendChild(btn);
+    });
+  }
+
+  function mountActionablePreset() {
+    const head = document.getElementById("gsrHgToggle");
+    if (!head || document.getElementById("gsrActionablePresetBtn")) return;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "gsrActionablePresetBtn";
+    btn.title = "1-click filter: RTW Compatible + Exclude Unpaid + English OK";
+    btn.textContent = "Actionable";
+
+    const syncLabel = () => {
+      if (!window.GSRSuitability || !window.GSRSuitability.getGates) return;
+      const g = window.GSRSuitability.getGates();
+      state.actionableActive = (
+        g.visaGate === "rtw_compatible" &&
+        g.paidGate === "exclude_unpaid" &&
+        g.langGate === "english_ok"
+      );
+      btn.classList.toggle("active", state.actionableActive);
+      btn.textContent = state.actionableActive ? "\u2713 Actionable" : "Actionable";
+    };
+
+    btn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      if (!window.GSRSuitability || !window.GSRSuitability.setGates) return;
+      if (state.actionableActive) {
+        window.GSRSuitability.setGates({ visaGate: "all", paidGate: "all", langGate: "all" });
+      } else {
+        window.GSRSuitability.setGates({ visaGate: "rtw_compatible", paidGate: "exclude_unpaid", langGate: "english_ok" });
+      }
+      setTimeout(mountActionablePreset, 60);
+    });
+
+    const countEl = document.getElementById("gsrHgPassCount");
+    if (countEl && countEl.parentNode === head) head.insertBefore(btn, countEl);
+    else head.appendChild(btn);
+    syncLabel();
+  }
+
+  function hookMapAndSidebar() {
+    if (!state.mapHooked && window.GSR_MAP && typeof window.GSR_MAP.on === "function") {
+      state.mapHooked = true;
+      window.GSR_MAP.on("popupopen", () => {
+        setTimeout(() => {
+          injectSlimPopupInspectButton();
+          const pop = document.querySelector(".leaflet-popup-content");
+          if (pop) {
+            const opp = resolveOppFromElement(pop);
+            if (opp) renderInspector(opp);
+          }
+        }, 70);
+      });
+    }
+
+    const sb = document.getElementById("sidebar");
+    if (sb && !state.sidebarHooked) {
+      state.sidebarHooked = true;
+      sb.addEventListener("click", (ev) => {
+        if (ev.target && ev.target.closest && ev.target.closest("#gsrHardGatesPanel, button, a, input, select")) {
+          return;
+        }
+        const cards = getVisibleSidebarCards();
+        for (const card of cards) {
+          if (card.contains(ev.target)) {
+            const opp = resolveOppFromElement(card);
+            if (opp) renderInspector(opp);
+            break;
+          }
+        }
+      });
+
+      if (typeof MutationObserver !== "undefined" && !state.presetObserver) {
+        state.presetObserver = new MutationObserver(() => {
+          if (document.getElementById("gsrHgToggle") && !document.getElementById("gsrActionablePresetBtn")) {
+            mountActionablePreset();
+          }
+        });
+        state.presetObserver.observe(sb, { childList: true, subtree: true });
+      }
+    }
+  }
+
+  function init() {
+    injectStyles();
+    document.body.classList.add("gsr-inspector-enabled");
+    ensureDrawer();
+    hydrateFromGlobal();
+    hookMapAndSidebar();
+    mountActionablePreset();
+    tagHealthPillForShift();
+
+    document.addEventListener("keydown", (ev) => {
+      if (!state.isOpen) return;
+      const tag = (ev.target && ev.target.tagName) ? ev.target.tagName.toLowerCase() : "";
+      if (tag === "input" || tag === "textarea" || tag === "select") return;
+      if (ev.key === "Escape") {
+        const dosOpen = document.querySelector("#gsrDossierBackdrop.open, #gsrTelemetryBackdrop.open");
+        if (!dosOpen) closeInspector();
+      } else if (ev.key === "j" || ev.key === "J" || ev.key === "ArrowRight") {
+        stepRole(1);
+      } else if (ev.key === "k" || ev.key === "K" || ev.key === "ArrowLeft") {
+        stepRole(-1);
+      }
+    });
+
+    let ticks = 0;
+    const boot = setInterval(() => {
+      ticks++;
+      if (!state.oppsList.length) hydrateFromGlobal();
+      hookMapAndSidebar();
+      mountActionablePreset();
+      tagHealthPillForShift();
+      if ((state.oppsList.length > 0 && state.mapHooked && state.sidebarHooked) || ticks >= 25) {
+        clearInterval(boot);
+      }
+    }, 350);
+  }
+
+  interceptFetch();
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+
+  window.GSRInspector = {
+    open: renderInspector,
+    close: closeInspector,
+    next: () => stepRole(1),
+    prev: () => stepRole(-1),
+    isOpen: () => state.isOpen,
+    getCurrent: () => state.currentOpp
+  };
+})();
