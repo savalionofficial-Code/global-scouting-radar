@@ -2386,31 +2386,74 @@ def _render_club_with_playwright_page(
             pass
 
 
+def _normalize_pw_host(url: str) -> str:
+    """Normalize target URL into a canonical host key for per-host WAF circuit breaking."""
+    try:
+        host = (urllib.parse.urlparse(url).netloc or "").lower().split(":", 1)[0].strip()
+    except Exception:
+        return ""
+    if host.startswith("www."):
+        host = host[4:]
+    return host
+
+
+def _order_playwright_candidates_by_host(
+    candidate_indices: list[int],
+    outcomes: list[ClubScrapeOutcome],
+    clubs_by_id: dict[str, dict[str, Any]],
+) -> list[int]:
+    """
+    Order candidates by ascending host bucket size and round-robin across hosts so
+    single-club JS SPAs never starve behind a large blocked ATS host (e.g. teamworkonline.com).
+    """
+    buckets: dict[str, list[int]] = {}
+    for idx in candidate_indices:
+        club = clubs_by_id[outcomes[idx].club_id]
+        host = _normalize_pw_host(_playwright_target_url(club)) or f"__idx_{idx}"
+        buckets.setdefault(host, []).append(idx)
+
+    ordered_hosts = sorted(buckets.keys(), key=lambda h: (len(buckets[h]), h))
+    queues = [list(buckets[h]) for h in ordered_hosts]
+    ordered: list[int] = []
+    while queues:
+        next_queues: list[list[int]] = []
+        for q in queues:
+            ordered.append(q.pop(0))
+            if q:
+                next_queues.append(q)
+        queues = next_queues
+    return ordered
+
+
 def run_selective_playwright_fallback(
     outcomes: list[ClubScrapeOutcome],
     clubs_by_id: dict[str, dict[str, Any]],
     leagues_by_id: dict[str, dict[str, Any]],
     fetcher: SharedHTTPFetcher,
     max_clubs: int = 45,
+    waf_strike_limit: int = 2,
 ) -> int:
     """
     Re-scrape ONLY the small subset of clubs that failed or came back empty in the HTTP pass.
+    Includes a 2-strike per-host WAF circuit breaker so Cloudflare/WAF blocks on one ATS domain
+    never exhaust --max-playwright slots for other clubs.
     Returns count of clubs recovered to PASS_ROLES_FOUND or PASS_BOARD_VERIFIED.
     """
-    candidate_indices = [
+    raw_candidates = [
         idx
         for idx, out in enumerate(outcomes)
         if should_use_playwright_fallback(out, clubs_by_id[out.club_id])
     ]
-    if not candidate_indices:
+    if not raw_candidates:
         return 0
 
+    candidate_indices = _order_playwright_candidates_by_host(raw_candidates, outcomes, clubs_by_id)
     if len(candidate_indices) > max_clubs:
         print(
-            f"[Playwright] Capping fallback to {max_clubs} of {len(candidate_indices)} candidates.",
+            f"[Playwright] {len(candidate_indices)} candidates queued (budget={max_clubs}, "
+            f"per-host WAF circuit breaker={waf_strike_limit} strikes; circuit-skipped clubs do not consume budget).",
             file=sys.stderr,
         )
-        candidate_indices = candidate_indices[:max_clubs]
 
     try:
         from playwright.sync_api import sync_playwright
@@ -2422,8 +2465,16 @@ def run_selective_playwright_fallback(
         )
         return 0
 
-    print(f"[Playwright] Launching selective Chromium fallback for {len(candidate_indices)} clubs...")
+    print(
+        f"[Playwright] Launching selective Chromium fallback "
+        f"(candidates={len(candidate_indices)}, max_attempts={max_clubs}, waf_strikes={waf_strike_limit})..."
+    )
     recovered = 0
+    attempted = 0
+    circuit_skipped = 0
+    budget_skipped = 0
+    host_waf_strikes: dict[str, int] = {}
+    open_circuits: set[str] = set()
 
     try:
         with sync_playwright() as p:
@@ -2450,6 +2501,18 @@ def run_selective_playwright_fallback(
                 club = clubs_by_id[prev.club_id]
                 league = leagues_by_id[prev.league_id]
                 target_url = _playwright_target_url(club)
+                host = _normalize_pw_host(target_url)
+
+                if host and host in open_circuits:
+                    prev.diagnostic_flags = sorted(set(prev.diagnostic_flags + ["PLAYWRIGHT_CIRCUIT_OPEN"]))
+                    circuit_skipped += 1
+                    continue
+
+                if attempted >= max_clubs:
+                    budget_skipped += 1
+                    continue
+
+                attempted += 1
                 t0 = time.perf_counter()
 
                 st, html_body, xhr_jobs, pw_err = _render_club_with_playwright_page(context, club)
@@ -2457,6 +2520,18 @@ def run_selective_playwright_fallback(
 
                 if pw_err or not html_body:
                     prev.diagnostic_flags = sorted(set(prev.diagnostic_flags + ["PLAYWRIGHT_FAILED"]))
+                    if host and (
+                        "WAF_OR_CLOUDFLARE" in prev.diagnostic_flags
+                        or prev.http_status in (403, 202, 429)
+                        or st in (403, 202, 429)
+                    ):
+                        host_waf_strikes[host] = host_waf_strikes.get(host, 0) + 1
+                        if host_waf_strikes[host] >= waf_strike_limit:
+                            open_circuits.add(host)
+                            print(
+                                f"  [Playwright CIRCUIT OPEN] Host '{host}' hit {host_waf_strikes[host]} consecutive "
+                                f"WAF/block failures -- skipping remaining clubs on this host."
+                            )
                     continue
 
                 club_override = dict(club, feed_endpoint=target_url)
@@ -2478,6 +2553,8 @@ def run_selective_playwright_fallback(
                 )
 
                 if cand.confidence_tier in ("PASS_ROLES_FOUND", "PASS_BOARD_VERIFIED"):
+                    if host:
+                        host_waf_strikes[host] = 0
                     cand.diagnostic_flags = sorted(set(cand.diagnostic_flags + ["PLAYWRIGHT_RECOVERED"]))
                     outcomes[idx] = cand
                     recovered += 1
@@ -2488,15 +2565,35 @@ def run_selective_playwright_fallback(
                 else:
                     prev.diagnostic_flags = sorted(set(prev.diagnostic_flags + ["PLAYWRIGHT_ATTEMPTED"]))
                     print(f"  [Playwright --] {club['name']}: still {cand.confidence_tier} (HTTP {st}, raw={len(combined_jobs)})")
+                    is_waf_block = (
+                        st in (403, 202, 429, 503)
+                        or "WAF_OR_CLOUDFLARE" in cand.diagnostic_flags
+                        or bool(WAF_BLOCK_PAGE_RE.search(html_body[:20000]))
+                    )
+                    if host and is_waf_block:
+                        host_waf_strikes[host] = host_waf_strikes.get(host, 0) + 1
+                        if host_waf_strikes[host] >= waf_strike_limit:
+                            open_circuits.add(host)
+                            print(
+                                f"  [Playwright CIRCUIT OPEN] Host '{host}' hit {host_waf_strikes[host]} consecutive "
+                                f"WAF/block responses (HTTP {st}) -- skipping remaining clubs on this host."
+                            )
 
             context.close()
             browser.close()
     except Exception as exc:
         print(f"[Playwright] Browser launch failed: {exc}", file=sys.stderr)
 
-    print(f"[Playwright] Recovered {recovered}/{len(candidate_indices)} clubs.")
+    extra = []
+    if circuit_skipped:
+        extra.append(f"circuit_skipped={circuit_skipped}")
+    if budget_skipped:
+        extra.append(f"budget_capped={budget_skipped}")
+    if open_circuits:
+        extra.append(f"open_hosts={sorted(open_circuits)}")
+    suffix = f" ({', '.join(extra)})" if extra else ""
+    print(f"[Playwright] Recovered {recovered}/{attempted} attempted clubs{suffix}.")
     return recovered
-
 
 
 # ---------------------------------------------------------------------------
