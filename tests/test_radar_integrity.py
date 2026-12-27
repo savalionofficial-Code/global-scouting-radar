@@ -340,6 +340,7 @@ def test_purchasing_power_geojson_is_valid() -> None:
         "registry_tools/ecosystem_scraper.py",
         "registry_tools/export_market_telemetry.py",
         "registry_tools/export_seasonal_hiring.py",
+        "registry_tools/notify_ntfy.py",
         "scripts/sync_android_assets.py",
         "scripts/dev_server.py",
     ],

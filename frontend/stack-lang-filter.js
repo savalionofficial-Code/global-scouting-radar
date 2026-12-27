@@ -377,8 +377,20 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountBox);
   else mountBox();
 
+  function getLabels(o) {
+    const p = parseRole(o);
+    const tools = p.tools.map((id) => (TOOL_BY_ID[id] ? TOOL_BY_ID[id].label : id));
+    const langs = p.langs.map((id) => (LANG_BY_ID[id] ? LANG_BY_ID[id].label : id));
+    return {
+      tools,
+      langs,
+      isEnglish: p.isEnglish,
+      langDisplay: langs.length ? langs.join(", ") : "English"
+    };
+  }
+
   window.GSRStack = {
-    parseRole, matchesFilter, clearFilters,
+    parseRole, getLabels, matchesFilter, clearFilters,
     refreshCounts: renderChips, renderCardTags, renderPopupTags,
     TOOL_DEFS, LANG_DEFS
   };

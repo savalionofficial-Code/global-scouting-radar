@@ -40,6 +40,14 @@ jobs:
       - name: Export 52-week seasonal hiring waves across leagues
         continue-on-error: true
         run: python registry_tools/export_seasonal_hiring.py
+
+      - name: Send Hard-Gate filtered ntfy.sh mobile push alerts
+        continue-on-error: true
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_SERVER: ${{ secrets.NTFY_SERVER }}
+          NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
+        run: python registry_tools/notify_ntfy.py
       - name: Rebuild coverage summary from fresh scrape telemetry
         run: python registry_tools/coverage_report.py
       - name: Commit & push updated feed, coverage, audit & SQLite archive

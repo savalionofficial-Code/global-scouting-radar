@@ -334,6 +334,20 @@
     return { isVolunteer: false, tierLabel, leagueLabel: league.label, low, high, mid, currency: league.currency, source: "benchmark_2026" };
   }
 
+  function getUnifiedStack(o) {
+    if (window.GSRStack && typeof window.GSRStack.getLabels === "function") {
+      return window.GSRStack.getLabels(o);
+    }
+    const fallback = detectStackTags(o);
+    const hasLocal = fallback.includes("Local Lang");
+    return {
+      tools: fallback.filter((t) => t !== "Local Lang"),
+      langs: hasLocal ? ["Local Lang"] : [],
+      isEnglish: !hasLocal,
+      langDisplay: hasLocal ? "Local Lang" : "English"
+    };
+  }
+
   function detectStackTags(o) {
     const blob = `${o.title || ""} ${o.summary || ""} ${(o.requirements || []).join(" ")}`;
     const checks = [
@@ -557,7 +571,8 @@
         return x.urg.cadence90d ? `${t} | ${x.urg.cadence90d} roles/90d` : t;
       }).join(" | ") + " |",
       "| Distance from Home | " + items.map((x) => (x.dist ? `${x.dist.formatted} (${x.dist.zone.label})` : "N/A")).join(" | ") + " |",
-      "| Detected Tools / Stack | " + items.map((x) => (x.tags.length ? x.tags.join(", ") : "Not specified")).join(" | ") + " |",
+      "| Detected Tools | " + items.map((x) => (x.stack && x.stack.tools.length ? x.stack.tools.join(", ") : "Not specified")).join(" | ") + " |",
+      "| JD Language | " + items.map((x) => (x.stack ? x.stack.langDisplay : "English")).join(" | ") + " |",
       "| Apply Link | " + items.map((x) => x.o.url || "N/A").join(" | ") + " |"
     ];
     const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
@@ -590,7 +605,7 @@
 
     const items = cmpState.ids.map((id) => getOppById(id)).filter(Boolean).map((o) => ({
       o, match: getMatchFor(o.id), mco: findMCO(o.org),
-      econ: evaluateJobEconomics(o, cmpState.customOffers[o.id]), tags: detectStackTags(o),
+      econ: evaluateJobEconomics(o, cmpState.customOffers[o.id]), stack: getUnifiedStack(o),
       urg: window.GSRUrgency ? window.GSRUrgency.getUrgencyInfo(o) : null,
       dist: window.GSRCommute && typeof window.GSRCommute.getDistanceInfo === "function" ? window.GSRCommute.getDistanceInfo(o) : null,
       pri: window.GSRPriority && typeof window.GSRPriority.evaluatePriority === "function" ? window.GSRPriority.evaluatePriority(o) : null
@@ -754,11 +769,23 @@
         </td>`;
     }).join("");
 
-    const rowStack = items.map(({ o, tags }) => `
+    const rowStack = items.map(({ o, stack }) => {
+      const tools = stack && Array.isArray(stack.tools) ? stack.tools : [];
+      const langLbl = stack ? stack.langDisplay : "English";
+      const isEn = !stack || stack.isEnglish;
+      const langStyle = isEn
+        ? "color:#34d399;border-color:rgba(16,185,129,0.42);background:rgba(16,185,129,0.14)"
+        : "color:#fdba74;border-color:rgba(251,146,60,0.45);background:rgba(251,146,60,0.16)";
+      return `
       <td>
-        <div style="margin-bottom:4px"><span class="gsr-cmp-tag" style="color:#38bdf8;border-color:rgba(56,189,248,0.35)">${o.workMode || "On-Site"}</span><span class="gsr-cmp-tag">${o.discipline || "Scouting"}</span></div>
-        <div>${tags.length ? tags.map((t) => `<span class="gsr-cmp-tag">${t}</span>`).join("") : `<span style="color:#64748b;font-size:10.5px">No specific software listed</span>`}</div>
-      </td>`).join("");
+        <div style="margin-bottom:4px">
+          <span class="gsr-cmp-tag" style="color:#38bdf8;border-color:rgba(56,189,248,0.35)">${o.workMode || "On-Site"}</span>
+          <span class="gsr-cmp-tag">${o.discipline || "Scouting"}</span>
+          <span class="gsr-cmp-tag" style="${langStyle}">${isEn ? "English JD" : langLbl + " JD"}</span>
+        </div>
+        <div>${tools.length ? tools.map((t) => `<span class="gsr-cmp-tag" style="color:#7dd3fc;border-color:rgba(56,189,248,0.38);background:rgba(56,189,248,0.12)">${t}</span>`).join("") : `<span style="color:#64748b;font-size:10.5px">No specific software listed</span>`}</div>
+      </td>`;
+    }).join("");
 
     body.innerHTML = `
       <table class="gsr-cmp-table">
@@ -773,7 +800,7 @@
           <tr><td class="gsr-cmp-row-lbl">MCO Network &amp; Mobility</td>${rowMCO}</tr>
           <tr><td class="gsr-cmp-row-lbl">Hiring Urgency &amp; Cadence</td>${rowUrgency}</tr>
           <tr><td class="gsr-cmp-row-lbl">Distance from Home</td>${rowDistance}</tr>
-          <tr><td class="gsr-cmp-row-lbl">Work Mode &amp; Stack Signals</td>${rowStack}</tr>
+          <tr><td class="gsr-cmp-row-lbl">Work Mode, Stack &amp; Language</td>${rowStack}</tr>
         </tbody>
       </table>`;
 

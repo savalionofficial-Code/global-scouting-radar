@@ -68,7 +68,9 @@
     return {
       org: o.org || "", title: o.title || "", competition: o.competition || "",
       location: o.location || "", workMode: o.workMode || "", discipline: o.discipline || "", url: o.url || "",
-      lat: typeof o.lat === "number" ? o.lat : null, lon: typeof o.lon === "number" ? o.lon : null
+      lat: typeof o.lat === "number" ? o.lat : null, lon: typeof o.lon === "number" ? o.lon : null,
+      detectedTools: (window.GSRStack && typeof window.GSRStack.getLabels === "function") ? window.GSRStack.getLabels(o).tools.join("; ") : "",
+      jdLanguage: (window.GSRStack && typeof window.GSRStack.getLabels === "function") ? window.GSRStack.getLabels(o).langDisplay : ""
     };
   }
 
@@ -214,7 +216,7 @@
     const header = [
       "Status", "Club / Organization", "Role Title", "League", "Location",
       "Listing State", "Applied Date", "Apply Priority", "Priority Breakdown", "CV Fit %", "Est. Monthly Net",
-      "MCO Network", "Urgency Tier", "Repost Count", "Club Cadence (90d)", "Distance from Home (mi)", "Commute Zone", "Notes", "Last Updated UTC", "Official URL"
+      "MCO Network", "Urgency Tier", "Repost Count", "Club Cadence (90d)", "Distance from Home (mi)", "Commute Zone", "Detected Tools", "JD Language", "Notes", "Last Updated UTC", "Official URL"
     ];
     const rows = [header.map(csvCell).join(",")];
 
@@ -228,6 +230,9 @@
       const dist = window.GSRCommute && typeof window.GSRCommute.getDistanceInfo === "function" ? window.GSRCommute.getDistanceInfo(live || src) : null;
       const pri = live && window.GSRPriority && typeof window.GSRPriority.evaluatePriority === "function" ? window.GSRPriority.evaluatePriority(live) : null;
       const priBreakdown = pri ? pri.factors.map((f) => `${f.label}:${f.res.available ? f.res.score : "N/A"}`).join(" | ") : "";
+      const stk = live && window.GSRStack && typeof window.GSRStack.getLabels === "function" ? window.GSRStack.getLabels(live) : null;
+      const detectedToolsTxt = stk ? stk.tools.join("; ") : (src.detectedTools || "");
+      const jdLangTxt = stk ? stk.langDisplay : (src.jdLanguage || "");
       let netTxt = "";
       if (live && window.GSRDecision && typeof window.GSRDecision.evaluateJobEconomics === "function") {
         const econ = window.GSRDecision.evaluateJobEconomics(live);
@@ -243,6 +248,7 @@
         mco ? mco.name : "Independent",
         urg ? urg.tier : "", urg ? urg.repostCount : "", urg ? urg.cadence90d : "",
         dist ? Number(dist.miles.toFixed(1)) : "", dist ? dist.zone.label : "",
+        detectedToolsTxt, jdLangTxt,
         rec.notes || "", rec.updatedAt || "", src.url || ""
       ].map(csvCell).join(","));
     }
