@@ -1,5 +1,5 @@
 # Direct Club Feed Confidence Audit (Single-Pass v2.1)
-**Generated:** `2026-12-27T16:32:20Z` | **Clubs Audited:** `391` | **Verified Working:** `312/391 (79.8%)` (`312/391 = 79.8%` of mapped clubs) | **Roles Found:** `23` | **Playwright Recovered:** `28`
+**Generated:** `2026-12-27T17:03:10Z` | **Clubs Audited:** `391` | **Verified Working:** `312/391 (79.8%)` (`312/391 = 79.8%` of mapped clubs) | **Roles Found:** `23` | **Playwright Recovered:** `28`
 
 ## 1. Confidence Tier Breakdown
 | Confidence Tier | Clubs | Share | Meaning |
@@ -22,7 +22,7 @@
 | Premier League | 20 | 2 | 16 | 2 | 0 | 0 | **90.0%** |
 | La Liga | 20 | 0 | 19 | 0 | 1 | 0 | **95.0%** |
 | Ligue 1 | 18 | 0 | 16 | 0 | 2 | 0 | **88.9%** |
-| Bundesliga | 18 | 1 | 15 | 0 | 2 | 0 | **88.9%** |
+| Bundesliga | 18 | 1 | 16 | 0 | 1 | 0 | **94.4%** |
 | 2. Bundesliga | 18 | 0 | 18 | 0 | 0 | 0 | **100.0%** |
 | Serie A | 20 | 0 | 20 | 0 | 0 | 0 | **100.0%** |
 | J1 League | 20 | 0 | 19 | 0 | 1 | 0 | **95.0%** |
@@ -31,21 +31,21 @@
 | Scottish Premiership | 12 | 1 | 10 | 0 | 1 | 0 | **91.7%** |
 | Swiss Super League | 12 | 0 | 12 | 0 | 0 | 0 | **100.0%** |
 | Allsvenskan | 16 | 2 | 14 | 0 | 0 | 0 | **100.0%** |
-| Major League Soccer | 30 | 0 | 4 | 0 | 26 | 0 | **13.3%** |
+| Major League Soccer | 30 | 0 | 3 | 0 | 27 | 0 | **10.0%** |
 | NWSL | 16 | 0 | 0 | 0 | 16 | 0 | **0.0%** |
 | USL Championship | 25 | 0 | 0 | 0 | 25 | 0 | **0.0%** |
 
 ## 3. Adapter Performance (By ATS Provider)
 | ATS Provider | Clubs | Verified Working | Playwright Recovered | Warn | Fail | Roles Found |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `custom_club_page` | 128 | 123 | 11 | 3 | 2 | 14 |
-| `club_news_feed` | 106 | 102 | 8 | 0 | 4 | 2 |
+| `custom_club_page` | 128 | 124 | 11 | 3 | 1 | 14 |
+| `club_news_feed` | 106 | 102 | 7 | 0 | 4 | 2 |
 | `teamwork_online` | 67 | 0 | 0 | 0 | 67 | 0 |
 | `efl_irecruit` | 33 | 33 | 0 | 0 | 0 | 4 |
 | `custom_portal_unverified_ats` | 13 | 13 | 2 | 0 | 0 | 1 |
 | `solides` | 7 | 7 | 0 | 0 | 0 | 0 |
 | `teamtailor` | 6 | 6 | 1 | 0 | 0 | 0 |
-| `workday` | 4 | 3 | 0 | 0 | 1 | 0 |
+| `workday` | 4 | 2 | 1 | 0 | 2 | 0 |
 | `gupy` | 3 | 3 | 0 | 0 | 0 | 0 |
 | `sap_successfactors` | 3 | 2 | 0 | 0 | 1 | 0 |
 | `talos_ats` | 3 | 3 | 0 | 0 | 0 | 0 |
@@ -100,73 +100,73 @@
 | Ligue 1 | Paris Saint-Germain | `workday` | `FAIL_BLOCKED_OR_HTTP` | 429 | PLAYWRIGHT_ATTEMPTED | Blocked (HTTP 429): enable --playwright-fallback or inspect ATS JSON XHR. |
 | Ligue 1 | Stade Rennais | `custom_club_page` | `FAIL_BLOCKED_OR_HTTP` | ERR | PLAYWRIGHT_ATTEMPTED | Error (HTTPSConnectionPool(host='offres-stade-emploi.staderennais.com', port=443): Max retries ex): inspect endpoint or timeout. |
 | Bundesliga | FC Bayern Munich | `sap_successfactors` | `FAIL_BLOCKED_OR_HTTP` | ERR | PLAYWRIGHT_ATTEMPTED | Error (HTTPSConnectionPool(host='careers.fcbayern.com', port=443): Read timed out. (read timeout=): inspect endpoint or timeout. |
-| Bundesliga | TSG Hoffenheim | `custom_club_page` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_ATTEMPTED, VERY_SHORT_BODY | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
 | J1 League | V-Varen Nagasaki | `club_news_feed` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_ATTEMPTED, VERY_SHORT_BODY | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
 | Scottish Premiership | Falkirk | `club_news_feed` | `FAIL_BLOCKED_OR_HTTP` | ERR | PLAYWRIGHT_FAILED | Error (('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'): inspect endpoint or timeout. |
 | Major League Soccer | Atlanta United FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_ATTEMPTED, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
 | Major League Soccer | Austin FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_ATTEMPTED, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| Major League Soccer | Charlotte FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_ATTEMPTED, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| Major League Soccer | Chicago Fire FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_ATTEMPTED, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| Major League Soccer | Colorado Rapids | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_ATTEMPTED, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| Major League Soccer | Columbus Crew | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_ATTEMPTED, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| Major League Soccer | D.C. United | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_ATTEMPTED, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| Major League Soccer | FC Cincinnati | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_ATTEMPTED, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| Major League Soccer | FC Dallas | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_ATTEMPTED, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| Major League Soccer | Houston Dynamo FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_ATTEMPTED, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| Major League Soccer | LA Galaxy | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| Major League Soccer | Los Angeles FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| Major League Soccer | Minnesota United FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| Major League Soccer | Nashville SC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| Major League Soccer | New England Revolution | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| Major League Soccer | New York City FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| Major League Soccer | New York Red Bulls | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| Major League Soccer | Orlando City SC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| Major League Soccer | Philadelphia Union | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| Major League Soccer | Portland Timbers | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| Major League Soccer | Real Salt Lake | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| Major League Soccer | San Diego FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| Major League Soccer | San Jose Earthquakes | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| Major League Soccer | Seattle Sounders FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| Major League Soccer | Sporting Kansas City | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| Major League Soccer | St. Louis City SC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| NWSL | Angel City FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| NWSL | Bay FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| NWSL | Boston Legacy FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| NWSL | Chicago Stars FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| NWSL | Denver Summit FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| NWSL | Gotham FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| NWSL | Houston Dash | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| NWSL | Kansas City Current | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| NWSL | North Carolina Courage | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| NWSL | Orlando Pride | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| NWSL | Portland Thorns FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| NWSL | Racing Louisville FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| NWSL | San Diego Wave FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| NWSL | Seattle Reign FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| NWSL | Utah Royals | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| NWSL | Washington Spirit | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| USL Championship | Birmingham Legion FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| USL Championship | Brooklyn FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| USL Championship | Charleston Battery | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| USL Championship | Colorado Springs Switchbacks FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| USL Championship | Detroit City FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| USL Championship | El Paso Locomotive FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| USL Championship | FC Tulsa | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| USL Championship | Hartford Athletic | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| USL Championship | Indy Eleven | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| USL Championship | Las Vegas Lights FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| USL Championship | Lexington SC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| USL Championship | Loudoun United FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| USL Championship | Louisville City FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| USL Championship | Miami FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| USL Championship | Monterey Bay FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| USL Championship | New Mexico United | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| USL Championship | Oakland Roots SC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| USL Championship | Orange County SC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| USL Championship | Phoenix Rising FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| USL Championship | Pittsburgh Riverhounds SC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| USL Championship | Rhode Island FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| USL Championship | Sacramento Republic FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| USL Championship | San Antonio FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| USL Championship | Sporting Club Jacksonville | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
-| USL Championship | Tampa Bay Rowdies | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| Major League Soccer | Charlotte FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| Major League Soccer | Chicago Fire FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| Major League Soccer | Colorado Rapids | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| Major League Soccer | Columbus Crew | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| Major League Soccer | D.C. United | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| Major League Soccer | FC Cincinnati | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| Major League Soccer | FC Dallas | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| Major League Soccer | Houston Dynamo FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| Major League Soccer | LA Galaxy | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| Major League Soccer | Los Angeles FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| Major League Soccer | Minnesota United FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| Major League Soccer | Nashville SC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| Major League Soccer | New England Revolution | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| Major League Soccer | New York City FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| Major League Soccer | New York Red Bulls | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| Major League Soccer | Orlando City SC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| Major League Soccer | Philadelphia Union | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| Major League Soccer | Portland Timbers | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| Major League Soccer | Real Salt Lake | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| Major League Soccer | San Diego FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| Major League Soccer | San Jose Earthquakes | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| Major League Soccer | Seattle Sounders FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| Major League Soccer | Sporting Kansas City | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| Major League Soccer | St. Louis City SC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| Major League Soccer | Toronto FC | `workday` | `FAIL_BLOCKED_OR_HTTP` | 429 | PLAYWRIGHT_ATTEMPTED | Blocked (HTTP 429): enable --playwright-fallback or inspect ATS JSON XHR. |
+| NWSL | Angel City FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| NWSL | Bay FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| NWSL | Boston Legacy FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| NWSL | Chicago Stars FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| NWSL | Denver Summit FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| NWSL | Gotham FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| NWSL | Houston Dash | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| NWSL | Kansas City Current | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| NWSL | North Carolina Courage | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| NWSL | Orlando Pride | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| NWSL | Portland Thorns FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| NWSL | Racing Louisville FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| NWSL | San Diego Wave FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| NWSL | Seattle Reign FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| NWSL | Utah Royals | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| NWSL | Washington Spirit | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| USL Championship | Birmingham Legion FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| USL Championship | Brooklyn FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| USL Championship | Charleston Battery | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| USL Championship | Colorado Springs Switchbacks FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| USL Championship | Detroit City FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| USL Championship | El Paso Locomotive FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| USL Championship | FC Tulsa | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| USL Championship | Hartford Athletic | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| USL Championship | Indy Eleven | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| USL Championship | Las Vegas Lights FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| USL Championship | Lexington SC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| USL Championship | Loudoun United FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| USL Championship | Louisville City FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| USL Championship | Miami FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| USL Championship | Monterey Bay FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| USL Championship | New Mexico United | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| USL Championship | Oakland Roots SC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| USL Championship | Orange County SC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| USL Championship | Phoenix Rising FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| USL Championship | Pittsburgh Riverhounds SC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| USL Championship | Rhode Island FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| USL Championship | Sacramento Republic FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| USL Championship | San Antonio FC | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| USL Championship | Sporting Club Jacksonville | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
+| USL Championship | Tampa Bay Rowdies | `teamwork_online` | `FAIL_BLOCKED_OR_HTTP` | 403 | PLAYWRIGHT_CIRCUIT_OPEN, WAF_OR_CLOUDFLARE | Blocked (HTTP 403): enable --playwright-fallback or inspect ATS JSON XHR. |
