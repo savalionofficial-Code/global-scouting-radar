@@ -337,13 +337,111 @@ def find_nearest_and_commuter_towns(
     return host_match, chosen
 
 
-def build_rental_link(city: str, cc: str) -> tuple[str, str]:
+
+RIGHTMOVE_CACHE_LOCK = threading.Lock()
+
+
+def _clean_rm_city(city: str) -> str:
+    clean = re.sub(r"[^A-Za-z0-9\s-]", " ", city or "")
+    return re.sub(r"\s+", " ", clean).strip()
+
+
+def _rm_cache_key(city: str, region_name: str = "") -> str:
+    return f"{_clean_rm_city(city).lower()}|{(region_name or '').strip().lower()}"
+
+
+def resolve_rightmove_location_id(
+    city: str,
+    region_name: str = "",
+    *,
+    rm_cache: dict[str, str] | None = None,
+    offline: bool = False,
+) -> str:
+    clean_city = _clean_rm_city(city)
+    if not clean_city:
+        return ""
+
+    cache_key = _rm_cache_key(clean_city, region_name)
+    if rm_cache is not None:
+        with RIGHTMOVE_CACHE_LOCK:
+            if cache_key in rm_cache:
+                return rm_cache[cache_key]
+    if offline:
+        return ""
+
+    def _query(q_str: str) -> list[dict[str, Any]]:
+        url = "https://los.rightmove.co.uk/typeahead?query=" + urllib.parse.quote(q_str)
+        req = urllib.request.Request(
+            url,
+            headers={
+                "User-Agent": USER_AGENT,
+                "Accept": "application/json",
+                "Referer": "https://www.rightmove.co.uk/",
+            },
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=12) as resp:
+                data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+                if isinstance(data, dict) and isinstance(data.get("matches"), list):
+                    return [m for m in data["matches"] if isinstance(m, dict)]
+        except Exception:
+            return []
+        return []
+
+    matches = _query(clean_city)
+    if not matches and region_name:
+        clean_reg = _clean_rm_city(region_name)
+        if clean_reg:
+            matches = _query(f"{clean_city} {clean_reg}")
+
+    low_city = clean_city.lower()
+    low_reg = (region_name or "").strip().lower()
+    chosen_id = ""
+
+    region_matches = [m for m in matches if str(m.get("type") or "").upper() == "REGION" and m.get("id")]
+    if region_matches:
+        scored: list[tuple[int, dict[str, Any]]] = []
+        for m in region_matches:
+            disp = str(m.get("displayName") or "").strip().lower()
+            score = 0
+            if disp == low_city or disp.startswith(low_city + ",") or disp.startswith(low_city + " "):
+                score += 10
+            elif low_city in disp:
+                score += 5
+            if low_reg and low_reg in disp:
+                score += 4
+            scored.append((score, m))
+        scored.sort(key=lambda x: -x[0])
+        top = scored[0][1]
+        chosen_id = f"{str(top['type']).upper()}^{top['id']}"
+    elif matches:
+        for m in matches:
+            if m.get("type") and m.get("id"):
+                chosen_id = f"{str(m['type']).upper()}^{m['id']}"
+                break
+
+    if rm_cache is not None:
+        with RIGHTMOVE_CACHE_LOCK:
+            rm_cache[cache_key] = chosen_id
+    return chosen_id
+
+
+def build_rental_link(city: str, cc: str, rightmove_loc_id: str = "") -> tuple[str, str]:
     q = urllib.parse.quote_plus(city)
     slug = re.sub(r"[^a-z0-9]+", "-", city.lower()).strip("-")
     cc_u = (cc or "").upper()
 
     if cc_u == "GB":
-        return f"https://www.rightmove.co.uk/property-to-rent/find.html?searchLocation={q}", "Rightmove Rentals"
+        if rightmove_loc_id:
+            loc_enc = urllib.parse.quote(rightmove_loc_id, safe="")
+            return (
+                f"https://www.rightmove.co.uk/property-to-rent/find.html?locationIdentifier={loc_enc}&searchLocation={q}",
+                "Rightmove Rentals",
+            )
+        return (
+            f"https://www.rightmove.co.uk/property-to-rent/search.html?searchLocation={q}&useLocationIdentifier=false&locationIdentifier=",
+            "Rightmove Rentals",
+        )
     if cc_u == "DE":
         return f"https://www.immobilienscout24.de/Suche/de/{slug}/wohnung-mieten", "ImmoScout24 Rentals"
     if cc_u == "NL":
@@ -389,8 +487,9 @@ def build_practical_links(
     region_portal_url: str = "",
     region_portal_label: str = "",
     wikivoyage_title: str = "",
+    rightmove_loc_id: str = "",
 ) -> dict[str, str]:
-    rental_url, rental_label = build_rental_link(city, cc)
+    rental_url, rental_label = build_rental_link(city, cc, rightmove_loc_id=rightmove_loc_id)
     country_name = COUNTRY_NAMES.get(cc, "")
     vid_q = urllib.parse.quote_plus(f"Living in {city} {region_name or country_name}".strip())
     wv_url = (
@@ -949,6 +1048,14 @@ def build_region_profiles(
         except Exception:
             enrichment_cache = {}
 
+    rm_cache_path = cache_dir / "rightmove_locations_cache.json"
+    rm_cache: dict[str, str] = {}
+    if rm_cache_path.exists() and not force_refresh:
+        try:
+            rm_cache = json.loads(rm_cache_path.read_text(encoding="utf-8"))
+        except Exception:
+            rm_cache = {}
+
     loc_keys = sorted(locations.keys())
     if limit > 0:
         loc_keys = loc_keys[:limit]
@@ -1143,6 +1250,40 @@ def build_region_profiles(
         )
         print(f"[Enrich] Saved {len(enrichment_cache)} cached places to {enrichment_cache_path}.")
 
+    if not offline:
+        gb_queries: list[tuple[str, str]] = []
+        seen_gb: set[str] = set()
+        for key in loc_keys:
+            loc = locations[key]
+            _, commuters = geo_results[key]
+            ec = enrichment_cache.get(key) or {}
+            cc = loc["cc"]
+            geo_reg = loc.get("region_name") or ""
+            wd_reg = ec.get("region_label_wd") or ""
+            host_reg = wd_reg if (cc == "GB" and wd_reg and geo_reg.lower() in ("", "england", "scotland", "wales", "northern ireland")) else (geo_reg or wd_reg)
+            if cc == "GB":
+                ck = _rm_cache_key(loc["city"], host_reg)
+                if ck not in seen_gb and ck not in rm_cache:
+                    seen_gb.add(ck)
+                    gb_queries.append((loc["city"], host_reg))
+            for ct in commuters:
+                ct_cc = ct.get("country_code") or cc
+                if ct_cc == "GB":
+                    cec = enrichment_cache.get(ct["key"]) or {}
+                    ct_reg = cec.get("region_label_wd") or ct.get("region_name") or host_reg
+                    ck = _rm_cache_key(ct["name"], ct_reg)
+                    if ck not in seen_gb and ck not in rm_cache:
+                        seen_gb.add(ck)
+                        gb_queries.append((ct["name"], ct_reg))
+        if gb_queries:
+            print(f"[Rightmove] Resolving {len(gb_queries)} UK locations to exact Rightmove REGION IDs...")
+            with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(6, workers))) as pool:
+                list(pool.map(lambda item: resolve_rightmove_location_id(item[0], item[1], rm_cache=rm_cache, offline=False), gb_queries))
+            cache_dir.mkdir(parents=True, exist_ok=True)
+            rm_cache_path.write_text(json.dumps(rm_cache, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            matched_rm = sum(1 for v in rm_cache.values() if v)
+            print(f"[Rightmove] Cached {matched_rm}/{len(rm_cache)} exact UK Rightmove location IDs.")
+
     regions_out: dict[str, Any] = {}
     total_commuters = 0
 
@@ -1171,6 +1312,7 @@ def build_region_profiles(
             region_portal_url=ec.get("region_portal_url") or "",
             region_portal_label=ec.get("region_portal_label") or region_name,
             wikivoyage_title=ec.get("wikivoyage_title") or "",
+            rightmove_loc_id=resolve_rightmove_location_id(loc["city"], region_name, rm_cache=rm_cache, offline=True) if cc == "GB" else "",
         )
 
         commuters_out: list[dict[str, Any]] = []
@@ -1188,6 +1330,7 @@ def build_region_profiles(
                 region_portal_url=cec.get("region_portal_url") or links["region_portal_url"],
                 region_portal_label=cec.get("region_portal_label") or links["region_portal_label"],
                 wikivoyage_title=cec.get("wikivoyage_title") or "",
+                rightmove_loc_id=resolve_rightmove_location_id(ct["name"], ct_reg, rm_cache=rm_cache, offline=True) if ct_cc == "GB" else "",
             )
             thumb = (cec.get("photos") or [{}])[0].get("thumb_url", "") if cec.get("photos") else ""
             commuters_out.append({
