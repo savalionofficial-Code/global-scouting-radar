@@ -3314,8 +3314,8 @@ def main() -> None:
         if c.get("feed_endpoint")
         and any(p in c["feed_endpoint"].lower() for p in SHARED_TEAMWORK_PATTERNS)
     }
-    for url in shared_urls:
-        fetcher.get(url, use_cache=True)
+    for url in sorted(shared_urls):
+        _teamwork_fetch(url, fetcher, use_cache=True)
 
     # Pass 1: Fast parallel HTTP/API scrape across all clubs
     outcomes: list[ClubScrapeOutcome] = []
@@ -3430,6 +3430,9 @@ def main() -> None:
                 if not isinstance(item, dict):
                     continue
                 if item.get("source_type") == "direct_club_scrape":
+                    continue
+                if item.get("source_type") == "ecosystem_tier2":
+                    curated_preserved.append(item)
                     continue
                 if item.get("status") in ("Ongoing Pathway", "Benchmark / Target") or item.get("continent") in (
                     "South America",
