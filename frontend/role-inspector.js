@@ -129,15 +129,31 @@
     const st = window.GSR_STATE;
     if (!st || typeof st !== "object") return;
     const list = st.opportunities || st.allOpportunities || st.rawOpportunities || st.items;
-    if (Array.isArray(list) && list.length) indexOpportunities(list);
+    if (Array.isArray(list) && list.length && list !== state.oppsList) {
+      indexOpportunities(list);
+    }
+  }
+
+  function resolveOppById(id) {
+    hydrateFromGlobal();
+    if (id == null) return null;
+    const key = String(id).trim();
+    if (!key) return null;
+    if (state.oppsById.has(key)) return state.oppsById.get(key);
+    return state.oppsList.find((o) => o && String(o.id) === key) || null;
   }
 
   function resolveOppFromElement(el) {
+    hydrateFromGlobal();
     if (!el) return null;
-    const idAttr = el.getAttribute("data-id") || el.getAttribute("data-opp-id") || el.getAttribute("data-opportunity-id");
-    if (idAttr && state.oppsById.has(idAttr)) return state.oppsById.get(idAttr);
 
-    const links = el.querySelectorAll("a[href]");
+    const idAttr = el.getAttribute("data-id") || el.getAttribute("data-opp-id") || el.getAttribute("data-opportunity-id");
+    if (idAttr) {
+      const byId = resolveOppById(idAttr);
+      if (byId) return byId;
+    }
+
+    const links = el.querySelectorAll ? el.querySelectorAll("a[href]") : [];
     for (const a of links) {
       const href = String(a.getAttribute("href") || "").trim();
       if (href && state.oppsByUrl.has(href)) return state.oppsByUrl.get(href);
@@ -149,6 +165,14 @@
         const t = String(o.title || "").trim().toLowerCase();
         const org = String(o.org || o.club || "").trim().toLowerCase();
         if (t.length >= 5 && txt.includes(t) && (!org || txt.includes(org))) return o;
+      }
+    }
+
+    if (window.GSR_STATE && window.GSR_STATE.selectedId) {
+      const bySel = resolveOppById(window.GSR_STATE.selectedId);
+      if (bySel) {
+        const t = String(bySel.title || "").trim().toLowerCase();
+        if (!txt || !t || txt.includes(t)) return bySel;
       }
     }
     return null;
@@ -312,7 +336,7 @@
         bottom: 0;
         width: 396px;
         max-width: 100vw;
-        z-index: 1080;
+        z-index: 1150;
         background: #0d0d14;
         border-left: 1px solid rgba(124, 58, 237, 0.48);
         box-shadow: -14px 0 38px rgba(0, 0, 0, 0.72);
@@ -428,8 +452,7 @@
       }
 
       #gsrActionablePresetBtn {
-        margin-left: auto;
-        margin-right: 4px;
+        margin: 0;
         background: rgba(16, 185, 129, 0.14);
         border: 1px solid rgba(52, 211, 153, 0.42);
         color: #a7f3d0;
@@ -723,7 +746,7 @@
   }
 
   function mountActionablePreset() {
-    const head = document.getElementById("gsrHgToggle");
+    const head = document.getElementById("gsrHgRight") || document.getElementById("gsrHgHead") || document.getElementById("gsrHgToggle");
     if (!head || document.getElementById("gsrActionablePresetBtn")) return;
 
     const btn = document.createElement("button");
@@ -761,41 +784,60 @@
     syncLabel();
   }
 
+  function openFromOpenPopup(ev) {
+    injectSlimPopupInspectButton();
+    let opp = null;
+    if (ev && ev.popup && ev.popup._source) {
+      const src = ev.popup._source;
+      opp = src.__gsrOpp || (src.options && src.options.opp) || null;
+      if (!opp && src.options && src.options.id != null) opp = resolveOppById(src.options.id);
+    }
+    if (!opp) {
+      const pop = document.querySelector(".leaflet-popup-content");
+      if (pop) opp = resolveOppFromElement(pop);
+    }
+    if (!opp && window.GSR_STATE && window.GSR_STATE.selectedId) {
+      opp = resolveOppById(window.GSR_STATE.selectedId);
+    }
+    if (opp) renderInspector(opp);
+  }
+
   function hookMapAndSidebar() {
     if (!state.mapHooked && window.GSR_MAP && typeof window.GSR_MAP.on === "function") {
       state.mapHooked = true;
-      window.GSR_MAP.on("popupopen", () => {
-        setTimeout(() => {
-          injectSlimPopupInspectButton();
-          const pop = document.querySelector(".leaflet-popup-content");
-          if (pop) {
-            const opp = resolveOppFromElement(pop);
-            if (opp) renderInspector(opp);
-          }
-        }, 70);
+      window.GSR_MAP.on("popupopen", (ev) => {
+        setTimeout(() => openFromOpenPopup(ev), 45);
       });
+    }
+
+    const pane = document.querySelector(".leaflet-popup-pane");
+    if (pane && typeof MutationObserver !== "undefined" && !pane.__gsrInspectorObs) {
+      pane.__gsrInspectorObs = true;
+      const pObs = new MutationObserver(() => {
+        const pop = pane.querySelector(".leaflet-popup-content");
+        if (!pop || pop.__gsrInspSeen) return;
+        pop.__gsrInspSeen = true;
+        setTimeout(() => openFromOpenPopup(null), 55);
+      });
+      pObs.observe(pane, { childList: true, subtree: true });
     }
 
     const sb = document.getElementById("sidebar");
     if (sb && !state.sidebarHooked) {
       state.sidebarHooked = true;
+      // Capture phase (true) catches the exact card BEFORE core app re-renders & detaches DOM
       sb.addEventListener("click", (ev) => {
-        if (ev.target && ev.target.closest && ev.target.closest("#gsrHardGatesPanel, button, a, input, select")) {
-          return;
-        }
-        const cards = getVisibleSidebarCards();
-        for (const card of cards) {
-          if (card.contains(ev.target)) {
-            const opp = resolveOppFromElement(card);
-            if (opp) renderInspector(opp);
-            break;
-          }
-        }
-      });
+        if (!ev.target || !ev.target.closest) return;
+        if (ev.target.closest("#gsrHardGatesPanel, button, a, input, select")) return;
+        const card = ev.target.closest(".opp-card, .role-card, .job-card, .card[data-id], .list-item, [data-id], [data-opp-id]");
+        if (!card || !sb.contains(card) || card.closest("#gsrHardGatesPanel")) return;
+        const opp = resolveOppFromElement(card);
+        if (opp) renderInspector(opp);
+      }, true);
 
       if (typeof MutationObserver !== "undefined" && !state.presetObserver) {
         state.presetObserver = new MutationObserver(() => {
-          if (document.getElementById("gsrHgToggle") && !document.getElementById("gsrActionablePresetBtn")) {
+          if ((document.getElementById("gsrHgRight") || document.getElementById("gsrHgToggle")) && !document.getElementById("gsrActionablePresetBtn")) {
             mountActionablePreset();
           }
         });
@@ -834,7 +876,7 @@
       hookMapAndSidebar();
       mountActionablePreset();
       tagHealthPillForShift();
-      if ((state.oppsList.length > 0 && state.mapHooked && state.sidebarHooked) || ticks >= 25) {
+      if (state.oppsList.length > 0 && state.mapHooked && state.sidebarHooked && ticks >= 10) {
         clearInterval(boot);
       }
     }, 350);

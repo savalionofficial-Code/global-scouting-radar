@@ -387,6 +387,7 @@ class ScoutingRadarController:
         feed_url = resolve_feed_url(self.config)
         cov_url = resolve_coverage_url(self.config)
         js = (
+            "try { if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())); if (window.caches) caches.keys().then(ks => ks.forEach(k => caches.delete(k))); } catch(e) {}"
             f"window.GSR_FEED_URL = {json.dumps(feed_url)};"
             f"window.GSR_COVERAGE_URL = {json.dumps(cov_url)};"
             f"window.GSR_PPP_URL = \"/data/regional_purchasing_power.geojson\";"
