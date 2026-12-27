@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "generated_utc": "2026-12-27T15:52:22Z",
+  "generated_utc": "2026-12-27T16:41:39Z",
   "sources": {
     "sqlite_db": "scouting_history.db",
     "sqlite_enriched_rows": 57,
