@@ -795,6 +795,7 @@
         window.GSRSuitability.setGates({ visaGate: "all", paidGate: "all", langGate: "all" });
       } else {
         window.GSRSuitability.setGates({ visaGate: "rtw_compatible", paidGate: "exclude_unpaid", langGate: "english_ok" });
+        try { const sb = document.getElementById("sidebar"); const cb = sb && Array.from(sb.querySelectorAll('input[type="checkbox"]')).find(x => ((x.closest("label") && x.closest("label").textContent) || x.id || "").toLowerCase().includes("english")); if (cb && !cb.checked) { cb.checked = true; cb.dispatchEvent(new Event("change", { bubbles: true })); } } catch (_) {}
       }
       setTimeout(mountActionablePreset, 60);
     });

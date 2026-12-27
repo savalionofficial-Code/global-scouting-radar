@@ -714,9 +714,11 @@
     };
 
     panel.innerHTML =
-      '<div class="gsr-hg-head" id="gsrHgToggle">' +
-        '<span class="gsr-hg-title">Hard-Gate Eligibility <span style="color:#a78bfa;font-size:10px">' + (g.panelCollapsed ? "\u25b8" : "\u25be") + "</span></span>" +
-        '<span class="gsr-hg-count' + (hasActiveGates() ? " filtered" : "") + '" id="gsrHgPassCount">Checking...</span>' +
+      '<div class="gsr-hg-head" id="gsrHgHead">' +
+        '<button type="button" class="gsr-hg-title" id="gsrHgToggle" style="background:none;border:0;padding:0;cursor:pointer;text-align:left">Hard-Gate Eligibility <span style="color:#a78bfa;font-size:10px">' + (g.panelCollapsed ? "\u25b8" : "\u25be") + "</span></button>" +
+        '<div class="gsr-hg-right" id="gsrHgRight" style="display:flex;align-items:center;gap:5px;flex-shrink:0">' +
+          '<span class="gsr-hg-count' + (hasActiveGates() ? " filtered" : "") + '" id="gsrHgPassCount">Checking...</span>' +
+        "</div>" +
       "</div>" +
       '<div class="gsr-hg-body">' +
         '<div class="gsr-hg-row">' +
@@ -736,28 +738,6 @@
           "</div>" +
         "</div>" +
         '<div class="gsr-hg-row">' +
-          '<div class="gsr-hg-lbl"><span>Paid Tier</span></div>' +
-          '<div class="gsr-hg-chips">' +
-            chip("paidGate", "all", "All") +
-            chip("paidGate", "exclude_unpaid", "Exclude Unpaid") +
-            chip("paidGate", "paid_ft_only", "Paid Full-Time") +
-            chip("paidGate", "intern_only", "Internships") +
-            chip("paidGate", "casual_only", "Casual / Match") +
-          "</div>" +
-        "</div>" +
-        '<div class="gsr-hg-row">' +
-          '<div class="gsr-hg-lbl"><span>Language Gate</span></div>' +
-          '<div class="gsr-hg-chips">' +
-            chip("langGate", "all", "Any") +
-            chip("langGate", "no_non_en_req", "No Non-EN Req") +
-            chip("langGate", "english_ok", "English OK") +
-            chip("langGate", "lang:German", "German") +
-            chip("langGate", "lang:French", "French") +
-            chip("langGate", "lang:Spanish", "Spanish") +
-            chip("langGate", "lang:Dutch", "Dutch") +
-          "</div>" +
-        "</div>" +
-        '<div class="gsr-hg-row">' +
           '<div class="gsr-hg-lbl"><span>Driving / DBS &amp; Confidence</span></div>' +
           '<div class="gsr-hg-chips">' +
             chip("logisticsGate", "all", "Any Logistics") +
@@ -772,7 +752,7 @@
           "</div>" +
         "</div>" +
         '<div class="gsr-hg-foot">' +
-          '<span style="font-size:10px;color:#94a3b8" id="gsrHgNote">Reads jd_structured + Net Surplus</span>' +
+          '<span style="font-size:10px;color:#94a3b8" id="gsrHgNote">Synced with Paid/Vol/Int & English Only</span>' +
           '<button type="button" class="gsr-hg-reset" id="gsrHgResetBtn">Reset Gates</button>' +
         "</div>" +
       "</div>";
@@ -782,7 +762,8 @@
       toggleEl.addEventListener("click", () => {
         state.gates.panelCollapsed = !state.gates.panelCollapsed;
         saveGates();
-        renderHardGatesPanel();
+        bindCoreControlsSync();
+    renderHardGatesPanel();
         updatePassCounter();
       });
     }
@@ -1021,6 +1002,78 @@
     document.addEventListener("DOMContentLoaded", mount);
   } else {
     mount();
+  }
+
+
+  function readCorePaidGate() {
+    const sb = document.getElementById("sidebar");
+    if (!sb) return null;
+    const btns = Array.from(sb.querySelectorAll("button, a")).filter((el) => !el.closest("#gsrHardGatesPanel"));
+    for (const b of btns) {
+      const cls = (b.className || "").toLowerCase();
+      const aria = String(b.getAttribute("aria-pressed") || "").toLowerCase();
+      const active = cls.includes("active") || cls.includes("selected") || aria === "true";
+      if (!active) continue;
+      const t = String(b.textContent || "").trim().toLowerCase();
+      if (t.startsWith("vol")) return "exclude_unpaid";
+      if (t.startsWith("int")) return "intern_only";
+      if (t.startsWith("paid")) return "paid_ft_only";
+      if (t.startsWith("all")) return "all";
+    }
+    return null;
+  }
+
+  function readCoreEnglishOnly() {
+    const sb = document.getElementById("sidebar");
+    if (!sb) return null;
+    const cbs = Array.from(sb.querySelectorAll('input[type="checkbox"]')).filter((el) => !el.closest("#gsrHardGatesPanel"));
+    for (const cb of cbs) {
+      const lbl = ((cb.closest("label") && cb.closest("label").textContent) || cb.getAttribute("aria-label") || cb.id || "").toLowerCase();
+      if (lbl.includes("english")) return Boolean(cb.checked);
+    }
+    return null;
+  }
+
+  function bindCoreControlsSync() {
+    const sb = document.getElementById("sidebar");
+    if (!sb || sb.__gsrCoreSyncBound) return;
+    sb.__gsrCoreSyncBound = true;
+
+    sb.addEventListener("click", (ev) => {
+      if (ev.target && ev.target.closest && ev.target.closest("#gsrHardGatesPanel")) return;
+      const btn = ev.target && ev.target.closest ? ev.target.closest("button, a") : null;
+      if (!btn) return;
+      const t = String(btn.textContent || "").trim().toLowerCase();
+      let mapped = null;
+      if (t.startsWith("all")) mapped = "all";
+      else if (t.startsWith("paid")) mapped = "paid_ft_only";
+      else if (t.startsWith("vol")) mapped = "exclude_unpaid";
+      else if (t.startsWith("int")) mapped = "intern_only";
+      if (mapped !== null) {
+        setTimeout(() => {
+          state.gates.paidGate = mapped;
+          saveGates();
+          applyAll();
+        }, 40);
+      }
+    }, true);
+
+    sb.addEventListener("change", (ev) => {
+      const cb = ev.target;
+      if (!cb || cb.tagName !== "INPUT" || cb.type !== "checkbox") return;
+      if (cb.closest && cb.closest("#gsrHardGatesPanel")) return;
+      const lbl = ((cb.closest("label") && cb.closest("label").textContent) || cb.getAttribute("aria-label") || cb.id || "").toLowerCase();
+      if (lbl.includes("english")) {
+        state.gates.langGate = cb.checked ? "english_ok" : "all";
+        saveGates();
+        applyAll();
+      }
+    }, true);
+
+    const corePaid = readCorePaidGate();
+    if (corePaid) state.gates.paidGate = corePaid;
+    const coreEn = readCoreEnglishOnly();
+    if (coreEn !== null) state.gates.langGate = coreEn ? "english_ok" : "all";
   }
 
   window.GSRSuitability = {
