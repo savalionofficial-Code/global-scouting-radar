@@ -49,6 +49,7 @@
     oppsByUrl: new Map(),
     currentOpp: null,
     isOpen: false,
+    activeTab: "fit",
     actionableActive: false,
     mapHooked: false,
     sidebarHooked: false,
@@ -655,7 +656,11 @@
         "</div>" +
         '<button type="button" class="gsr-ri-icon-btn" id="gsrRiCloseBtn" title="Close Inspector (Esc)">\u00d7</button>' +
       "</div>" +
-      '<div class="gsr-ri-body">' +
+      '<div class="gsr-ri-tabs">' +
+        '<button type="button" class="gsr-ri-tab-btn' + (state.activeTab === "fit" ? " active" : "") + '" id="gsrRiTabFit">Role Fit</button>' +
+        '<button type="button" class="gsr-ri-tab-btn live-tab' + (state.activeTab === "live" ? " active" : "") + '" id="gsrRiTabLive">Live Here</button>' +
+      "</div>" +
+      '<div class="gsr-ri-body" id="gsrRiBody">' +
         '<div>' +
           '<div class="gsr-ri-org">' + escHtml(org) + (comp ? " \u00b7 " + escHtml(comp) : "") + "</div>" +
           '<h3 class="gsr-ri-title">' + escHtml(title) + "</h3>" +
@@ -717,6 +722,33 @@
       });
     });
 
+    const tabFit = document.getElementById("gsrRiTabFit");
+    const tabLive = document.getElementById("gsrRiTabLive");
+    if (tabFit) {
+      tabFit.addEventListener("click", () => {
+        if (state.activeTab === "fit") return;
+        state.activeTab = "fit";
+        if (window.GSRRegionExplorer && window.GSRRegionExplorer.clearRings) {
+          window.GSRRegionExplorer.clearRings();
+        }
+        renderInspector(opp);
+      });
+    }
+    if (tabLive) {
+      tabLive.addEventListener("click", () => {
+        if (state.activeTab === "live") return;
+        state.activeTab = "live";
+        renderInspector(opp);
+      });
+    }
+
+    if (state.activeTab === "live") {
+      const bodyEl = document.getElementById("gsrRiBody");
+      if (bodyEl && window.GSRRegionExplorer && typeof window.GSRRegionExplorer.renderInto === "function") {
+        window.GSRRegionExplorer.renderInto(bodyEl, opp);
+      }
+    }
+
     tagHealthPillForShift();
     drawer.classList.add("open");
     state.isOpen = true;
@@ -730,6 +762,9 @@
     state.isOpen = false;
     document.body.classList.remove("gsr-inspector-open");
     highlightSelectedCard(null);
+    if (window.GSRRegionExplorer && typeof window.GSRRegionExplorer.onInspectorClose === "function") {
+      window.GSRRegionExplorer.onInspectorClose();
+    }
   }
 
   function stepRole(delta) {

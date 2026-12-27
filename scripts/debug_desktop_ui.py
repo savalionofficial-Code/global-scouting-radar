@@ -284,7 +284,7 @@ def run_browser_audit(port: int, headed: bool = False) -> dict[str, Any]:
                     page.screenshot(path=str(ARTIFACTS_DIR / "02_laptop_popup_open.png"), full_page=False)
 
                     # C) Click "Generate Prep Dossier (.md)" inside Popup
-                    dos_btn = page.locator("#gsrRiDossierBtn, .gsr-pop-dossier-btn").first
+                    dos_btn = page.locator("#gsrRiDossierBtn").first if page.locator("#gsrRiDossierBtn").count() > 0 else page.locator(".gsr-pop-dossier-btn").first
                     if dos_btn.count() > 0:
                         dos_btn.click(force=True)
                         page.wait_for_timeout(450)
@@ -421,6 +421,22 @@ def run_browser_audit(port: int, headed: bool = False) -> dict[str, Any]:
                             "() => { const d = document.getElementById('gsrRoleInspector'); const r = d ? d.getBoundingClientRect() : null; const pop = document.querySelector('.leaflet-popup'); const pr = pop ? pop.getBoundingClientRect() : null; return { open: Boolean(d && d.classList.contains('open')), width: r ? Math.round(r.width) : 0, top: r ? Math.round(r.top) : 0, bottom: r ? Math.round(r.bottom) : 0, fitsViewport: Boolean(r && r.top >= 54 && r.bottom <= window.innerHeight + 2 && r.right <= window.innerWidth + 2), hasDossierBtn: Boolean(document.getElementById('gsrRiDossierBtn')), slimPopupHeight: pr ? Math.round(pr.height) : 0 }; }"
                         )
                         pb["stepped_next_role"] = bool(first_title and second_title and first_title != second_title)
+                        tab_live = page.locator("#gsrRiTabLive")
+                        if tab_live.count() > 0:
+                            tab_live.click()
+                            page.wait_for_timeout(650)
+                            ring_btn = page.locator("#gsrLhToggleRingsBtn")
+                            if ring_btn.count() > 0:
+                                ring_btn.click()
+                                page.wait_for_timeout(550)
+                            pb["live_here_explorer"] = page.evaluate(
+                                "() => ({ loaded: Boolean(window.GSRRegionExplorer && window.GSRRegionExplorer.getState().loaded), ringsVisible: Boolean(window.GSRRegionExplorer && window.GSRRegionExplorer.getState().ringsVisible), photosRendered: document.querySelectorAll('#gsrRiBody .gsr-lh-photo-card').length, townPills: document.querySelectorAll('#gsrRiBody .gsr-lh-town-pill').length, portals: document.querySelectorAll('#gsrRiBody .gsr-lh-portal').length, mapCommuterPins: document.querySelectorAll('.gsr-commuter-pin').length })"
+                            )
+                            page.screenshot(path=str(ARTIFACTS_DIR / "08_live_here_region_explorer.png"), full_page=False)
+                            tab_fit = page.locator("#gsrRiTabFit")
+                            if tab_fit.count() > 0:
+                                tab_fit.click()
+                                page.wait_for_timeout(200)
                         page.locator("#gsrRiCloseBtn").click()
                         page.wait_for_timeout(200)
                     inter["phase_b_inspector"] = pb
