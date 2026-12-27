@@ -807,22 +807,9 @@
   function hookMap() {
     if (state.mapHooked || !window.GSR_MAP || typeof window.GSR_MAP.on !== "function") return;
     state.mapHooked = true;
-    const onPop = () => {
-      setTimeout(injectPopupButtons, 65);
-      setTimeout(injectPopupButtons, 360);
-      setTimeout(injectPopupButtons, 780);
-    };
-    window.GSR_MAP.on("popupopen", onPop);
-    const pane = document.querySelector(".leaflet-popup-pane");
-    if (pane && typeof MutationObserver !== "undefined" && !pane.__gsrDosObs) {
-      pane.__gsrDosObs = true;
-      const obs = new MutationObserver(() => {
-        if (document.querySelector(".leaflet-popup-content")) {
-          setTimeout(injectPopupButtons, 70);
-        }
-      });
-      obs.observe(pane, { childList: true, subtree: true });
-    }
+    window.GSR_MAP.on("popupopen", () => {
+      setTimeout(injectPopupButtons, 95);
+    });
   }
 
   function hydrateFromGlobal() {

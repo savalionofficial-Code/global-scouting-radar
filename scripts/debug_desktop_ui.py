@@ -342,6 +342,56 @@ def run_browser_audit(port: int, headed: bool = False) -> dict[str, Any]:
                 except Exception as exc:
                     inter["market_intel"] = {"error": str(exc)}
 
+                # E) Phase A Regression Suite: CRM click, multi-card Reset tiles, z-index, 1100px topbar
+                try:
+                    pa = {}
+                    card_sel = metrics["sidebar"]["matchedCardSelector"]
+                    if card_sel:
+                        c0 = page.locator(f"#sidebar {card_sel}").nth(0)
+                        c0.scroll_into_view_if_needed()
+                        c0.click()
+                        page.wait_for_timeout(900)
+                        shortlist_btn = page.locator(".leaflet-popup-content button").filter(has_text="Shortlist").first
+                        if shortlist_btn.count() > 0:
+                            shortlist_btn.click(force=True)
+                            page.wait_for_timeout(300)
+                            pa["crm_pipeline_after_shortlist"] = page.evaluate(
+                                "() => { const b = Array.from(document.querySelectorAll('.topbar button, #gsrTopbarOverflowMenu button')).find(x => (x.textContent || '').includes('Pipeline')); return b ? b.textContent.trim() : 'not_found'; }"
+                            )
+                            shortlist_btn.click(force=True)
+                            page.wait_for_timeout(200)
+                        for n_idx in (1, 2, 3):
+                            cn = page.locator(f"#sidebar {card_sel}").nth(n_idx)
+                            if cn.count() > 0:
+                                cn.scroll_into_view_if_needed()
+                                cn.click()
+                                page.wait_for_timeout(450)
+                    reset_btn = page.locator(".topbar button").filter(has_text="Reset").first
+                    if reset_btn.count() > 0:
+                        reset_btn.click()
+                        page.wait_for_timeout(900)
+                    pa["tiles_after_rapid_clicks_and_reset"] = page.evaluate(
+                        "() => ({ loadedTiles: document.querySelectorAll('.leaflet-tile-loaded').length, stuckAnimatingZoom: Boolean(window.GSR_MAP && window.GSR_MAP._animatingZoom) })"
+                    )
+                    mi_btn = page.locator("#gsrMarketIntelTopBtn, #gsrTopbarOverflowMenu #gsrMarketIntelTopBtn").first
+                    if mi_btn.count() > 0:
+                        mi_btn.click(force=True)
+                        page.wait_for_timeout(300)
+                        pa["z_index_check"] = page.evaluate(
+                            "() => { const bd = document.getElementById('gsrTelemetryBackdrop'); const pill = Array.from(document.querySelectorAll('button, div')).find(el => el.children.length <= 3 && (el.textContent || '').trim().startsWith('Coverage & Health')); const modalZ = bd ? parseInt(getComputedStyle(bd).zIndex || '0', 10) : 0; const pillZ = pill ? parseInt(getComputedStyle(pill).zIndex || '0', 10) : 0; return { modalZ, pillZ, modalAbovePill: modalZ > pillZ }; }"
+                        )
+                        page.keyboard.press("Escape")
+                        page.wait_for_timeout(200)
+                    page.set_viewport_size({"width": 1100, "height": 760})
+                    page.wait_for_timeout(450)
+                    pa["narrow_1100_topbar"] = page.evaluate(
+                        "() => { const tb = document.querySelector('.topbar'); const wrap = document.getElementById('gsrTopbarOverflowWrap'); const menu = document.getElementById('gsrTopbarOverflowMenu'); const ovBtn = document.getElementById('gsrTopbarOverflowBtn'); return { topbarOverflow: tb ? (tb.scrollWidth > tb.clientWidth + 2) : false, toolsDropdownVisible: Boolean(wrap && wrap.classList.contains('visible')), toolsLabel: ovBtn ? ovBtn.textContent.trim() : '', itemsInToolsMenu: menu ? menu.children.length : 0 }; }"
+                    )
+                    page.screenshot(path=str(ARTIFACTS_DIR / "06_narrow_1100_topbar_and_map.png"), full_page=False)
+                    inter["phase_a_regression"] = pa
+                except Exception as exc:
+                    inter["phase_a_regression"] = {"error": str(exc)}
+
                 results["interactions"] = inter
                 results["console_errors"] = vp_console_err
                 results["page_errors"] = vp_page_err

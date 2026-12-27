@@ -939,70 +939,26 @@
     });
   }
 
-  function keepPopupInViewport() {
-    const map = window.GSR_MAP;
-    const popEl = document.querySelector(".leaflet-popup");
-    if (!map || !popEl) return;
-    if (map._popup && typeof map._popup.update === "function") {
-      try { map._popup.update(); } catch (_) {}
-    }
-    requestAnimationFrame(() => {
-      const r = popEl.getBoundingClientRect();
-      const tb = document.querySelector(".topbar");
-      const minTop = (tb ? tb.getBoundingClientRect().bottom : 54) + 12;
-      const maxBottom = window.innerHeight - 16;
-      let dy = 0;
-      if (r.top < minTop) dy = r.top - minTop;
-      else if (r.bottom > maxBottom) dy = r.bottom - maxBottom;
-      if (Math.abs(dy) > 4 && typeof map.panBy === "function") {
-        map.panBy([0, Math.round(dy)], { animate: false });
-      }
-    });
-  }
-
   function decorateOpenPopups() {
-    let mutated = false;
     document.querySelectorAll(".leaflet-popup-content").forEach((node) => {
+      if (node.querySelector(".gsr-popup-suit")) return;
       const opp = resolveOppFromElement(node);
       if (!opp) return;
       const html = buildPopupSuitabilityHtml(opp);
-      const existing = node.querySelector(".gsr-popup-suit");
-      if (!existing) {
-        node.insertAdjacentHTML("beforeend", html);
-        mutated = true;
-      } else if (existing.outerHTML !== html) {
-        existing.outerHTML = html;
-        mutated = true;
+      const wrap = document.createElement("div");
+      wrap.innerHTML = html;
+      if (wrap.firstElementChild) {
+        node.appendChild(wrap.firstElementChild);
       }
     });
-    if (mutated) setTimeout(keepPopupInViewport, 75);
   }
 
   function hookMapEvents() {
     if (state.mapHooked || !window.GSR_MAP || typeof window.GSR_MAP.on !== "function") return;
     state.mapHooked = true;
-    const onPop = () => {
-      setTimeout(() => { decorateOpenPopups(); keepPopupInViewport(); }, 40);
-      setTimeout(() => { decorateOpenPopups(); keepPopupInViewport(); }, 320);
-      setTimeout(() => { decorateOpenPopups(); keepPopupInViewport(); }, 750);
-    };
-    window.GSR_MAP.on("popupopen", onPop);
-    window.GSR_MAP.on("moveend", () => {
-      if (document.querySelector(".leaflet-popup")) {
-        decorateOpenPopups();
-        keepPopupInViewport();
-      }
+    window.GSR_MAP.on("popupopen", () => {
+      setTimeout(decorateOpenPopups, 60);
     });
-    const pane = document.querySelector(".leaflet-popup-pane");
-    if (pane && typeof MutationObserver !== "undefined" && !pane.__gsrSuitObs) {
-      pane.__gsrSuitObs = true;
-      const obs = new MutationObserver(() => {
-        if (document.querySelector(".leaflet-popup-content")) {
-          setTimeout(() => { decorateOpenPopups(); keepPopupInViewport(); }, 50);
-        }
-      });
-      obs.observe(pane, { childList: true, subtree: true });
-    }
   }
 
   function applyAll() {
