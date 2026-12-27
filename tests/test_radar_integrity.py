@@ -343,6 +343,7 @@ def test_purchasing_power_geojson_is_valid() -> None:
         "registry_tools/export_market_telemetry.py",
         "registry_tools/export_seasonal_hiring.py",
         "registry_tools/notify_ntfy.py",
+        "registry_tools/build_region_profiles.py",
         "scripts/sync_android_assets.py",
         "scripts/dev_server.py",
     ],
@@ -384,3 +385,15 @@ def test_seasonal_hiring_json_is_valid() -> None:
     sh = json.loads(sh_path.read_text(encoding="utf-8"))
     assert isinstance(sh.get("overall"), dict) and len(sh["overall"].get("weeks", [])) == 52
     assert isinstance(sh.get("leagues"), list)
+
+
+def test_region_profiles_json_is_valid() -> None:
+    rp_path = DATA_DIR / "region_profiles.json"
+    if not rp_path.exists():
+        pytest.skip("data/region_profiles.json not generated yet.")
+    rp = json.loads(rp_path.read_text(encoding="utf-8"))
+    assert isinstance(rp.get("regions"), dict) and len(rp["regions"]) > 0
+    assert isinstance(rp.get("club_to_region"), dict)
+    sample = next(iter(rp["regions"].values()))
+    assert isinstance(sample.get("links"), dict)
+    assert isinstance(sample.get("commuter_towns"), list)

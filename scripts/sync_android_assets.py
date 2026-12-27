@@ -30,6 +30,7 @@ DATA_FILES = [
     "coverage_health.json",
     "market_telemetry.json",
     "seasonal_hiring.json",
+    "region_profiles.json",
 ]
 
 SKIP_EXTS = {".bak", ".tmp", ".map"}

@@ -22,3 +22,10 @@ release-apk/
 *.jks
 *.keystore
 *.p12
+
+# Local desktop UI debug artifacts & patch backups
+debug_artifacts/
+data/ui_debug_report.md
+
+# Local GeoNames & regional enrichment build cache
+data/cache/

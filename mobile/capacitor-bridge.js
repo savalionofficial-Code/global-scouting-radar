@@ -63,7 +63,9 @@
             ? "market_telemetry.json"
             : lower.includes("seasonal_hiring.json")
               ? "seasonal_hiring.json"
-              : null;
+              : lower.includes("region_profiles.json")
+                ? "region_profiles.json"
+                : null;
 
       if (liveTarget && (!init || !init.method || String(init.method).toUpperCase() === "GET")) {
         const remoteUrl = `${PAGES_BASE}/${liveTarget}?t=${Date.now()}`;

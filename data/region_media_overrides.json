@@ -1,0 +1,4 @@
+{
+  "_readme": "Optional manual overrides merged into data/region_profiles.json by registry_tools/build_region_profiles.py. Key entries by 'city|cc' (lowercase, e.g. 'newcastle upon tyne|gb' or 'leeds|gb') to pin standout official relocation guides, council PDFs, YouTube video IDs, or extra local marketing links.",
+  "regions": {}
+}

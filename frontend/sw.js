@@ -114,6 +114,7 @@ self.addEventListener("fetch", (event) => {
     p.endsWith("coverage_health.json") ||
     p.endsWith("market_telemetry.json") ||
     p.endsWith("seasonal_hiring.json") ||
+    p.endsWith("region_profiles.json") ||
     p.endsWith("regional_purchasing_power.js")
   ) {
     event.respondWith(networkFirst(req, DATA_CACHE, null));
