@@ -36,6 +36,10 @@ jobs:
       - name: Export live skill, badge & salary market telemetry
         continue-on-error: true
         run: python registry_tools/export_market_telemetry.py
+
+      - name: Export 52-week seasonal hiring waves across leagues
+        continue-on-error: true
+        run: python registry_tools/export_seasonal_hiring.py
       - name: Rebuild coverage summary from fresh scrape telemetry
         run: python registry_tools/coverage_report.py
       - name: Commit & push updated feed, coverage, audit & SQLite archive

@@ -3,7 +3,7 @@
  * ============================================================================ */
 "use strict";
 
-const SHELL_CACHE = "gsr-shell-v3";
+const SHELL_CACHE = "gsr-shell-v4";
 const DATA_CACHE = "gsr-data-v1";
 const TILE_CACHE = "gsr-tiles-v1";
 const MAX_TILES = 180;
@@ -23,6 +23,7 @@ const APP_SHELL_URLS = [
   "./stack-lang-filter.js",
   "./suitability-gates.js",
   "./prep-dossier.js",
+  "./seasonal-calendar.js",
   "./mobile-pwa.js"
 ];
 
@@ -110,6 +111,7 @@ self.addEventListener("fetch", (event) => {
     p.endsWith("opportunities.json") ||
     p.endsWith("coverage_health.json") ||
     p.endsWith("market_telemetry.json") ||
+    p.endsWith("seasonal_hiring.json") ||
     p.endsWith("regional_purchasing_power.js")
   ) {
     event.respondWith(networkFirst(req, DATA_CACHE, null));
