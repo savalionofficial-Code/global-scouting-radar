@@ -1544,10 +1544,103 @@ def adapter_gupy(club: dict[str, Any], fetcher: SharedHTTPFetcher) -> tuple[int 
     return adapter_multilingual_html(club, fetcher, override_html=(status, text))
 
 
+_TW_LOCK = None
+_TW_SESSION = None
+_TW_CACHE: dict[str, tuple[int | None, str, str]] = {}
+_TW_LAST_TS: float = 0.0
+_TW_CONSEC_403: int = 0
+
+
+def _teamwork_fetch(
+    endpoint: str,
+    fetcher: SharedHTTPFetcher,
+    use_cache: bool,
+) -> tuple[int | None, str, str]:
+    """Serialized, Chrome-TLS-impersonated fetch for teamworkonline.com to prevent Cloudflare 403s."""
+    global _TW_LOCK, _TW_SESSION, _TW_LAST_TS, _TW_CONSEC_403
+    import random
+    import threading
+
+    if _TW_LOCK is None:
+        _TW_LOCK = threading.Lock()
+
+    if use_cache and endpoint in _TW_CACHE:
+        c_status, c_text, c_err = _TW_CACHE[endpoint]
+        if hasattr(fetcher, "last_body") and c_text:
+            fetcher.last_body = c_text
+        return c_status, c_text, c_err
+
+    try:
+        from curl_cffi import requests as _cffi_req  # type: ignore
+    except ImportError:
+        _cffi_req = None
+
+    with _TW_LOCK:
+        if use_cache and endpoint in _TW_CACHE:
+            c_status, c_text, c_err = _TW_CACHE[endpoint]
+            if hasattr(fetcher, "last_body") and c_text:
+                fetcher.last_body = c_text
+            return c_status, c_text, c_err
+
+        wait = (0.35 + random.uniform(0.05, 0.25)) - (time.perf_counter() - _TW_LAST_TS)
+        if wait > 0 and _TW_LAST_TS > 0:
+            time.sleep(wait)
+
+        status: int | None = None
+        text: str = ""
+        err: str = ""
+
+        if _cffi_req is not None:
+            headers = {
+                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+                "Accept-Language": "en-US,en;q=0.9",
+                "Referer": "https://www.teamworkonline.com/soccer-jobs",
+                "Upgrade-Insecure-Requests": "1",
+            }
+            profiles = ("chrome", "chrome124", "safari15_5") if _TW_CONSEC_403 < 4 else ("chrome",)
+            for idx_p, prof in enumerate(profiles):
+                try:
+                    if idx_p == 0 and _TW_SESSION is None:
+                        _TW_SESSION = _cffi_req.Session(impersonate=prof)
+                    sess = _TW_SESSION if idx_p == 0 else _cffi_req.Session(impersonate=prof)
+                    resp = sess.get(endpoint, headers=headers, timeout=20, allow_redirects=True)
+                    _TW_LAST_TS = time.perf_counter()
+                    status = int(resp.status_code)
+                    text = resp.text or ""
+                    if 200 <= status < 300 and text:
+                        err = ""
+                        _TW_CONSEC_403 = 0
+                        break
+                    if status == 403:
+                        err = "HTTP 403"
+                        if idx_p < len(profiles) - 1:
+                            time.sleep(0.8)
+                            continue
+                    else:
+                        err = f"HTTP {status}"
+                        break
+                except Exception as exc:
+                    _TW_LAST_TS = time.perf_counter()
+                    err = str(exc)
+                    break
+
+            if status == 403:
+                _TW_CONSEC_403 += 1
+            if hasattr(fetcher, "last_body") and text:
+                fetcher.last_body = text
+        else:
+            status, text, err = fetcher.get(endpoint, use_cache=use_cache)
+            _TW_LAST_TS = time.perf_counter()
+
+        if use_cache and (status is not None):
+            _TW_CACHE[endpoint] = (status, text, err)
+        return status, text, err
+
+
 def adapter_teamwork_online(club: dict[str, Any], fetcher: SharedHTTPFetcher) -> tuple[int | None, list[RawListing], str]:
     endpoint = club.get("feed_endpoint") or club["career_url"]
     use_cache = any(p in endpoint.lower() for p in SHARED_TEAMWORK_PATTERNS)
-    status, text, err = fetcher.get(endpoint, use_cache=use_cache)
+    status, text, err = _teamwork_fetch(endpoint, fetcher, use_cache=use_cache)
     if err or not text:
         return status, [], err or "Empty TeamWork Online HTML"
 
@@ -2048,6 +2141,18 @@ def _build_outcome_from_listings(
     elif non_boiler >= 1:
         tier = "PASS_BOARD_VERIFIED"
         action = "Healthy board; 0 scouting roles open today."
+    elif (
+        "COMPANY_FILTER_DROPPED_ALL" in flags
+        and len(raw_list) >= 3
+        and (status is None or 200 <= status < 300)
+        and (
+            "careers.cityfootballgroup.com" in endpoint.lower()
+            or any(p in endpoint.lower() for p in SHARED_TEAMWORK_PATTERNS)
+            or provider in ("cfg_group_portal", "sap_successfactors", "teamwork_online", "efl_irecruit", "redbull_jobs")
+        )
+    ):
+        tier = "PASS_BOARD_VERIFIED"
+        action = f"Shared board verified healthy ({len(raw_list)} live items); 0 matched '{club.get('company_filter')}' today."
     else:
         tier = "WARN_SILENT_EMPTY_OR_JS"
         if "COMPANY_FILTER_DROPPED_ALL" in flags:

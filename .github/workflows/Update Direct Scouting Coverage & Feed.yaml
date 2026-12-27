@@ -24,7 +24,7 @@ jobs:
           python-version: "3.12"
       - name: Install scraper & Playwright dependencies
         run: |
-          pip install requests beautifulsoup4 "httpx[http2]" playwright
+          pip install requests beautifulsoup4 "httpx[http2]" playwright curl_cffi
           python -m playwright install --with-deps chromium
       - name: Run single-pass direct scraper, Playwright fallback & confidence audit
         run: python registry_tools/direct_scraper.py --playwright-fallback --max-playwright 50 --emit-audit
