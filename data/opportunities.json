@@ -1,9 +1,9 @@
 {
   "schema_version": "1.2",
-  "generated_utc": "2026-12-27T17:03:10Z",
-  "batch_id": "20261227T170310Z",
+  "generated_utc": "2026-12-27T17:23:16Z",
+  "batch_id": "20261227T172316Z",
   "direct_club_roles": 32,
-  "curated_pathways": 13,
+  "curated_pathways": 17,
   "opportunities": [
     {
       "id": "dir-ik_sirius-0e5871e982",
@@ -1983,7 +1983,7 @@
       "club_hiring_cadence_90d": 1,
       "club_total_roles_seen": 1,
       "urgency_tier": "active",
-      "summary": "Stage Data Engineer JOB DESCRIPTION The Technology team at RSC Anderlecht designs and oversees the club’s entire data architecture, forming the digital backbone of the organisation. As a Data Engineer Intern, you will spend at least 10 weeks helping build a data warehouse for the club’s non-sporting data. You will develop data pipelines, structure data according to a medallion architecture (Bronze/Silver/Gold) and perform analyses on the resulting data. You will help develop the project into a fully-fledged product and document your work thoroughly to ensure it remains maintainable and can be handed over effectively. You will work independent",
+      "summary": "You are pursuing a bachelor’s or master’s degree in Computer Science, Data Science, Data Engineering or a related field. You have knowledge of Python, Pandas, PySpark, SQL, Git and REST APIs. You have experience with a notebook-based data platform. Knowledge of Node.js, TypeScript, React or Power BI/Tableau is a plus. You have strong analytical skills and work accurately. You work independently, communicate proactively and manage your time effectively. You are fluent in English and speak Dutch or French fluently.",
       "requirements": [
         "Data / Quantitative",
         "Belgian Pro League"
@@ -3084,7 +3084,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-27T17:11:07Z",
+      "first_seen_utc": "2026-12-27T17:35:15Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -3156,107 +3156,6 @@
       }
     },
     {
-      "id": "eco_b802a052988a",
-      "org": "Hudl (StatsBomb / Wyscout)",
-      "title": "Solutions Consultant II",
-      "url": "https://job-boards.greenhouse.io/hudl/jobs/8493212",
-      "location": "Brazil",
-      "country": "United Kingdom",
-      "lat": 51.5074,
-      "lon": -0.1278,
-      "track": "Video Analysis",
-      "source_type": "ecosystem_tier2",
-      "org_tier": "tier2_ecosystem",
-      "org_category": "data_vendor",
-      "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-27T17:11:07Z",
-      "days_open": 0,
-      "repost_count": 0,
-      "is_reposted": false,
-      "urgency_tier": "new_today",
-      "jd_structured": {
-        "tools_required": [
-          "Wyscout",
-          "Hudl",
-          "StatsBomb",
-          "Python",
-          "SQL",
-          "Tableau"
-        ],
-        "tools_nice_to_have": [],
-        "tools_all": [
-          "Wyscout",
-          "Hudl",
-          "StatsBomb",
-          "Python",
-          "SQL",
-          "Tableau"
-        ],
-        "languages_required": [
-          "English",
-          "Spanish",
-          "Portuguese"
-        ],
-        "languages_preferred": [],
-        "badges_required": [],
-        "degrees_mentioned": [
-          "BSc / Bachelor's"
-        ],
-        "driving_required": false,
-        "safeguarding_dbs_required": false,
-        "salary_min": 138000,
-        "salary_max": 138000,
-        "salary_currency": "USD",
-        "salary_period": "annual",
-        "salary_annual_min": 138000,
-        "salary_annual_max": 138000,
-        "salary_raw": "$138.000",
-        "comp_signal": "explicit_salary",
-        "visa_friction": "unspecified",
-        "visa_sponsorship_stated": false,
-        "visa_signals": [],
-        "jd_confidence": "high",
-        "jd_char_count": 5744,
-        "jd_signal_families": 4,
-        "jd_source": "sqlite_cache"
-      },
-      "tools_required": [
-        "Wyscout",
-        "Hudl",
-        "StatsBomb",
-        "Python",
-        "SQL",
-        "Tableau"
-      ],
-      "tools_all": [
-        "Wyscout",
-        "Hudl",
-        "StatsBomb",
-        "Python",
-        "SQL",
-        "Tableau"
-      ],
-      "languages_required": [
-        "English",
-        "Spanish",
-        "Portuguese"
-      ],
-      "badges_required": [],
-      "driving_required": false,
-      "safeguarding_dbs_required": false,
-      "visa_friction": "unspecified",
-      "jd_confidence": "high",
-      "salary_extracted": {
-        "min": 138000,
-        "max": 138000,
-        "currency": "USD",
-        "period": "annual",
-        "annual_min": 138000,
-        "annual_max": 138000,
-        "raw": "$138.000"
-      }
-    },
-    {
       "id": "eco_cf9c18e5979c",
       "org": "Hudl (StatsBomb / Wyscout)",
       "title": "Solutions Consultant II",
@@ -3270,7 +3169,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-27T17:11:07Z",
+      "first_seen_utc": "2026-12-27T17:35:15Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -3362,6 +3261,107 @@
       }
     },
     {
+      "id": "eco_b802a052988a",
+      "org": "Hudl (StatsBomb / Wyscout)",
+      "title": "Solutions Consultant II",
+      "url": "https://job-boards.greenhouse.io/hudl/jobs/8493212",
+      "location": "Brazil",
+      "country": "United Kingdom",
+      "lat": 51.5074,
+      "lon": -0.1278,
+      "track": "Video Analysis",
+      "source_type": "ecosystem_tier2",
+      "org_tier": "tier2_ecosystem",
+      "org_category": "data_vendor",
+      "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
+      "first_seen_utc": "2026-12-27T17:35:15Z",
+      "days_open": 0,
+      "repost_count": 0,
+      "is_reposted": false,
+      "urgency_tier": "new_today",
+      "jd_structured": {
+        "tools_required": [
+          "Wyscout",
+          "Hudl",
+          "StatsBomb",
+          "Python",
+          "SQL",
+          "Tableau"
+        ],
+        "tools_nice_to_have": [],
+        "tools_all": [
+          "Wyscout",
+          "Hudl",
+          "StatsBomb",
+          "Python",
+          "SQL",
+          "Tableau"
+        ],
+        "languages_required": [
+          "English",
+          "Spanish",
+          "Portuguese"
+        ],
+        "languages_preferred": [],
+        "badges_required": [],
+        "degrees_mentioned": [
+          "BSc / Bachelor's"
+        ],
+        "driving_required": false,
+        "safeguarding_dbs_required": false,
+        "salary_min": 138000,
+        "salary_max": 138000,
+        "salary_currency": "USD",
+        "salary_period": "annual",
+        "salary_annual_min": 138000,
+        "salary_annual_max": 138000,
+        "salary_raw": "$138.000",
+        "comp_signal": "explicit_salary",
+        "visa_friction": "unspecified",
+        "visa_sponsorship_stated": false,
+        "visa_signals": [],
+        "jd_confidence": "high",
+        "jd_char_count": 5744,
+        "jd_signal_families": 4,
+        "jd_source": "sqlite_cache"
+      },
+      "tools_required": [
+        "Wyscout",
+        "Hudl",
+        "StatsBomb",
+        "Python",
+        "SQL",
+        "Tableau"
+      ],
+      "tools_all": [
+        "Wyscout",
+        "Hudl",
+        "StatsBomb",
+        "Python",
+        "SQL",
+        "Tableau"
+      ],
+      "languages_required": [
+        "English",
+        "Spanish",
+        "Portuguese"
+      ],
+      "badges_required": [],
+      "driving_required": false,
+      "safeguarding_dbs_required": false,
+      "visa_friction": "unspecified",
+      "jd_confidence": "high",
+      "salary_extracted": {
+        "min": 138000,
+        "max": 138000,
+        "currency": "USD",
+        "period": "annual",
+        "annual_min": 138000,
+        "annual_max": 138000,
+        "raw": "$138.000"
+      }
+    },
+    {
       "id": "eco_b6c5a86c943c",
       "org": "Hudl (StatsBomb / Wyscout)",
       "title": "Solutions Consultant II",
@@ -3375,7 +3375,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-27T17:11:07Z",
+      "first_seen_utc": "2026-12-27T17:35:15Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -3449,10 +3449,87 @@
         "annual_max": 65000,
         "raw": "€39.000 — €65.000"
       }
+    },
+    {
+      "id": "eco_e69dbd20f913",
+      "org": "CAA Sports / CAA Base",
+      "title": "Lead Data Engineer (T2)",
+      "url": "https://caa.wd1.myworkdayjobs.com/Careers/job/Nashville-TN/Lead-Data-Engineer--T2-_JR8914",
+      "location": "Nashville, TN",
+      "country": "United Kingdom",
+      "lat": 51.5095,
+      "lon": -0.1419,
+      "track": "Data / Quantitative",
+      "source_type": "ecosystem_tier2",
+      "org_tier": "tier2_ecosystem",
+      "org_category": "agency",
+      "summary": "Job Description Who We Are Creative Artists Agency (CAA) is the leading entertainment and sports agency, with global expertise in filmed and live entertainment, digital media, publishing, sponsorship sales and endorsements, media finance, consumer investing, fashion, trademark licensing, and philanthropy. Distinguished by its culture of collaboration and exceptional client service, CAA’s diverse workforce identifies, innovates, and amplifies opportunities for the people and organizations that shape culture and inspire the world. The trailblazer of the agency business, CAA was the first to build a sports business, create an investment bank, la",
+      "first_seen_utc": "2026-12-27T17:35:15Z",
+      "days_open": 0,
+      "repost_count": 0,
+      "is_reposted": false,
+      "urgency_tier": "new_today",
+      "jd_structured": {
+        "tools_required": [
+          "SQL",
+          "Git"
+        ],
+        "tools_nice_to_have": [],
+        "tools_all": [
+          "SQL",
+          "Git"
+        ],
+        "languages_required": [],
+        "languages_preferred": [],
+        "badges_required": [],
+        "degrees_mentioned": [
+          "BSc / Bachelor's"
+        ],
+        "driving_required": false,
+        "safeguarding_dbs_required": false,
+        "salary_min": 151000,
+        "salary_max": 188000,
+        "salary_currency": "USD",
+        "salary_period": "annual",
+        "salary_annual_min": 151000,
+        "salary_annual_max": 188000,
+        "salary_raw": "$151,000 - $188,000",
+        "comp_signal": "explicit_salary",
+        "visa_friction": "unspecified",
+        "visa_sponsorship_stated": false,
+        "visa_signals": [],
+        "jd_confidence": "high",
+        "jd_char_count": 8230,
+        "jd_signal_families": 3,
+        "jd_source": "sqlite_cache"
+      },
+      "tools_required": [
+        "SQL",
+        "Git"
+      ],
+      "tools_all": [
+        "SQL",
+        "Git"
+      ],
+      "languages_required": [],
+      "badges_required": [],
+      "driving_required": false,
+      "safeguarding_dbs_required": false,
+      "visa_friction": "unspecified",
+      "jd_confidence": "high",
+      "salary_extracted": {
+        "min": 151000,
+        "max": 188000,
+        "currency": "USD",
+        "period": "annual",
+        "annual_min": 151000,
+        "annual_max": 188000,
+        "raw": "$151,000 - $188,000"
+      }
     }
   ],
   "metadata": {
-    "ecosystem_tier2_count": 4,
-    "ecosystem_tier2_utc": "2026-12-27T17:11:13Z"
+    "ecosystem_tier2_count": 5,
+    "ecosystem_tier2_utc": "2026-12-27T17:35:22Z"
   }
 }
