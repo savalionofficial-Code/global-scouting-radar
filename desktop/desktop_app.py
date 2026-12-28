@@ -930,7 +930,7 @@ class DesktopJSBridge:
                     "CV Files (*.pdf;*.docx;*.md;*.txt)",
                     "PDF Files (*.pdf)",
                     "Word Documents (*.docx)",
-                    "Markdown / Text (*.md;*.txt)",
+                    "Markdown Files (*.md;*.txt)",
                     "All files (*.*)",
                 ),
             )
