@@ -784,6 +784,7 @@ def _is_invalid_spec_page(
     text: str,
     *,
     role_title: str = "",
+    org_name: str = "",
     requested_url: str = "",
     final_url: str = "",
 ) -> str:
@@ -799,29 +800,37 @@ def _is_invalid_spec_page(
     if SOFT_404_RE.search(sample) and wc < 280:
         return "soft_404_or_expired"
 
+    # 1. Multi-opening directory index (e.g. HiBob "Current openings | Total: 30 | Posted on ...")
+    #    Unconditional when 5+ dated job cards appear or directory header + 3+ dated cards appear.
+    posted_on_cnt = len(re.findall(r"\bposted\s+on\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)", clean, re.I))
+    has_dir_hdr = bool(re.search(r"current\s+openings|total\s*:\s*\d+|all\s+open\s+positions", sample, re.I))
+    if (has_dir_hdr and posted_on_cnt >= 3) or posted_on_cnt >= 5:
+        return "directory_index"
+
+    # 2. Compute role-specific title stems, EXCLUDING the club/org's own name (e.g. "Cercle")
+    #    so match reports mentioning the club name don't masquerade as a title match.
+    org_stems = {_stem_token(w) for w in re.findall(r"[a-z]{3,}", (org_name or "").lower())}
     all_stems, core_stems = _distinctive_title_tokens(role_title)
+    all_stems = all_stems - org_stems
+    core_stems = core_stems - org_stems
+
     body_toks = {_stem_token(w) for w in re.findall(r"[a-z]{3,}", clean.lower())}
     has_title_hit = bool((core_stems & body_toks) or (len(all_stems & body_toks) >= 2))
     spec_cue_hits = len(SPEC_CUE_RE.findall(clean))
 
+    # 3. Redirected from deep article/job slug back to a shallow hub (e.g. Cercle Brugge -> /en/news)
     if requested_url and final_url:
         req_segs = [s for s in urllib.parse.urlsplit(requested_url).path.split("/") if s]
         fin_segs = [s for s in urllib.parse.urlsplit(final_url).path.split("/") if s]
         if len(req_segs) >= 3 and len(fin_segs) <= len(req_segs) - 2 and not has_title_hit and spec_cue_hits == 0:
             return "redirected_to_hub"
 
-    posted_on_cnt = len(re.findall(r"\bposted\s+on\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)", clean, re.I))
-    has_dir_hdr = bool(re.search(r"current\s+openings|total\s*:\s*\d+|all\s+open\s+positions", sample, re.I))
-    if (has_dir_hdr and posted_on_cnt >= 3 and spec_cue_hits < 2) or (posted_on_cnt >= 6 and spec_cue_hits == 0):
-        return "directory_index"
-
+    # 4. Generic club news feed / match reports with zero JD cues
     read_more_cnt = len(re.findall(r"\bread\s+more\b", clean, re.I))
-    if not has_title_hit and spec_cue_hits == 0:
-        if NEWS_FEED_RE.search(sample) or read_more_cnt >= 2:
-            return "generic_news_feed"
+    if spec_cue_hits == 0 and (NEWS_FEED_RE.search(sample) or (read_more_cnt >= 2 and not has_title_hit)):
+        return "generic_news_feed"
 
     return ""
-
 
 def _hibob_company_from_url(url: str) -> tuple[str, str]:
     sp = urllib.parse.urlsplit(url or "")
@@ -1163,7 +1172,7 @@ def _fetch_js_fallback_batch(
                     )
                     comb_cffi = str(pl.get("combined_text") or "")
                     bad_cffi = "" if pl.get("attachment_text") else _is_invalid_spec_page(
-                        comb_cffi, role_title=str(opp.get("title") or ""), requested_url=url, final_url=url
+                        comb_cffi, role_title=str(opp.get("title") or ""), org_name=str(opp.get("org") or opp.get("club") or ""), requested_url=url, final_url=url
                     )
                     if not bad_cffi:
                         pl["via_js_fallback"] = True
@@ -1287,6 +1296,7 @@ def _fetch_js_fallback_batch(
                         bad_pw = "" if pl.get("attachment_text") else _is_invalid_spec_page(
                             comb_txt,
                             role_title=rtitle,
+                            org_name=str(opp.get("org") or opp.get("club") or ""),
                             requested_url=url,
                             final_url=str(page.url or role_url or url),
                         )
