@@ -710,6 +710,8 @@ def main() -> None:
     ap.add_argument("--archive-db", type=Path, default=ROOT / "data" / "cache" / "jd_archive.db", help="Private local SQLite archive for verbatim specs (gitignored)")
     ap.add_argument("--drift-hours", type=float, default=24.0, help="Minimum hours between conditional HTTP drift checks per role")
     ap.add_argument("--skip-archive", action="store_true", help="Skip split-DB full spec archiving & version diffing")
+    ap.add_argument("--js-fallback", action="store_true", help="Fallback to curl_cffi + Playwright Chromium for 403/JS-only boards")
+    ap.add_argument("--max-js", type=int, default=20, help="Max unique URLs for Playwright/curl_cffi fallback")
     args = ap.parse_args()
 
     if not args.enrich_live:
@@ -760,11 +762,13 @@ def main() -> None:
                 public_db_path=args.db,
                 no_fetch=args.no_fetch,
                 drift_hours=args.drift_hours,
+                js_fallback=args.js_fallback,
+                max_js=args.max_js,
             )
             print(
                 f"[JD Archive] Roles={arch_st['roles']} | Fetched={arch_st['fetched']} (304={arch_st['not_modified']}) | "
                 f"NewSnapshots={arch_st['new_snapshots']} | Diffs={arch_st['new_diffs']} | "
-                f"Attachments={arch_st['attachments']} | Projected={arch_st['projected']}"
+                f"Attachments={arch_st['attachments']} | JSRescued={arch_st.get('js_rescued', 0)} | Projected={arch_st['projected']}"
             )
         except Exception as _arch_exc:
             print(f"[JD Archive WARN] Skipped spec archive sync: {_arch_exc}")

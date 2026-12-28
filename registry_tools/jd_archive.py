@@ -747,6 +747,243 @@ def compute_snapshot_diff(
     }
 
 
+def _curl_cffi_get(url: str, *, timeout: int = 18) -> tuple[int, bytes, str, str | None, str | None]:
+    # Optional TLS-impersonated HTTP GET via curl_cffi (bypasses basic WAF/Cloudflare 403s).
+    try:
+        from curl_cffi import requests as cf_requests  # type: ignore[import-not-found]
+    except Exception:
+        return 0, b"", "", None, None
+    try:
+        resp = cf_requests.get(
+            url,
+            impersonate="chrome",
+            timeout=timeout,
+            allow_redirects=True,
+            headers={
+                "Accept": "text/html, application/pdf, application/xhtml+xml, */*;q=0.8",
+                "Accept-Language": "en-GB,en;q=0.9",
+            },
+        )
+        status = int(getattr(resp, "status_code", 0) or 0)
+        ctype = str(resp.headers.get("content-type") or "").lower()
+        etag = resp.headers.get("etag")
+        lm = resp.headers.get("last-modified")
+        content = bytes(resp.content or b"")[:MAX_ATTACHMENT_BYTES]
+        return status, content, ctype, etag, lm
+    except Exception:
+        return 0, b"", "", None, None
+
+
+def _build_html_spec_payload(
+    raw_html: str,
+    url: str,
+    *,
+    role_title: str = "",
+    status: int = 200,
+    etag: str | None = None,
+    last_modified: str | None = None,
+    rendered_text: str = "",
+    base_source_kind: str = "html",
+) -> dict[str, Any]:
+    clean_html, _ = strip_html_to_clean_text(raw_html)
+    if rendered_text:
+        clean_rt, _ = strip_boilerplate_lines(rendered_text)
+        # Monday.com forms & React/HiBob SPAs often place copy inside <form> or shadow DOM
+        w_html = len(re.findall(r"[A-Za-z0-9]{2,}", clean_html))
+        w_rt = len(re.findall(r"[A-Za-z0-9]{2,}", clean_rt))
+        if w_rt > max(w_html + 20, int(w_html * 1.25)):
+            clean_html = clean_rt
+
+    att_urls = discover_attachment_urls(raw_html, url, role_title=role_title)
+    att_texts: list[str] = []
+    source_kind = base_source_kind
+
+    for au in att_urls:
+        blob, actype = _http_download_limited(au)
+        if not blob:
+            c_st, c_blob, c_ct, _, _ = _curl_cffi_get(au, timeout=18)
+            if c_st == 200 and c_blob:
+                blob, actype = c_blob, c_ct
+        if not blob:
+            continue
+        if blob.startswith(b"%PDF-") or "pdf" in actype:
+            ptxt, scanned = extract_pdf_text(blob)
+            if ptxt:
+                cleaned_p, _ = strip_boilerplate_lines(ptxt)
+                if cleaned_p:
+                    att_texts.append(cleaned_p)
+                    source_kind = f"{base_source_kind}+pdf"
+            elif scanned and source_kind == base_source_kind:
+                source_kind = f"{base_source_kind}+pdf_scanned"
+        elif blob.startswith(b"PK\x03\x04") or "wordprocessingml" in actype:
+            dtxt = extract_docx_text(blob)
+            if dtxt:
+                cleaned_d, _ = strip_boilerplate_lines(dtxt)
+                if cleaned_d:
+                    att_texts.append(cleaned_d)
+                    source_kind = f"{base_source_kind}+docx" if source_kind == base_source_kind else f"{base_source_kind}+pdf+docx"
+
+    attachment_text = "\n\n".join(att_texts).strip()
+    combined = "\n\n".join(x for x in (clean_html, attachment_text) if x).strip()
+
+    return {
+        "status": status,
+        "etag": etag,
+        "last_modified": last_modified,
+        "source_kind": source_kind,
+        "attachment_urls": att_urls,
+        "clean_html_text": clean_html,
+        "attachment_text": attachment_text,
+        "combined_text": combined,
+    }
+
+
+def _fetch_js_fallback_batch(
+    jobs: list[tuple[dict[str, Any], str, str]],
+    *,
+    max_js: int = 20,
+    timeout_ms: int = 22000,
+) -> dict[str, dict[str, Any]]:
+    # Two-stage rescue for 403/WAF-blocked or empty JS-shell listings:
+    #   1) Fast curl_cffi Chrome TLS impersonation (deduplicated per unique URL).
+    #   2) Single shared Playwright Chromium context for remaining JS SPAs & WAF pages.
+    if not jobs:
+        return {}
+
+    unique_urls: list[str] = []
+    url_to_jobs: dict[str, list[tuple[dict[str, Any], str, str]]] = {}
+    for opp, rkey, url in jobs:
+        if url not in url_to_jobs:
+            if len(unique_urls) >= max(1, int(max_js or 20)):
+                continue
+            unique_urls.append(url)
+            url_to_jobs[url] = []
+        url_to_jobs[url].append((opp, rkey, url))
+
+    rescued: dict[str, dict[str, Any]] = {}
+    need_browser: list[str] = []
+
+    # Stage 1: curl_cffi TLS impersonation (fast, no browser launch)
+    for url in unique_urls:
+        st, content, ctype, etag, lm = _curl_cffi_get(url, timeout=18)
+        if st == 200 and content:
+            if content.startswith(b"%PDF-") or "application/pdf" in ctype:
+                pdf_txt, scanned = extract_pdf_text(content)
+                clean_att, _ = strip_boilerplate_lines(pdf_txt)
+                if len(re.findall(r"[A-Za-z0-9]{2,}", clean_att)) >= 20:
+                    for _, rkey, _ in url_to_jobs[url]:
+                        rescued[rkey] = {
+                            "status": st,
+                            "etag": etag,
+                            "last_modified": lm,
+                            "source_kind": "pdf_scanned" if scanned else "pdf_only",
+                            "attachment_urls": [url],
+                            "clean_html_text": "",
+                            "attachment_text": clean_att,
+                            "combined_text": clean_att,
+                            "via_js_fallback": True,
+                        }
+                    continue
+            raw_html = content.decode("utf-8", errors="replace")
+            probe_clean, _ = strip_html_to_clean_text(raw_html)
+            probe_words = len(re.findall(r"[A-Za-z0-9]{2,}", probe_clean))
+            looks_challenge = bool(re.search(r"just a moment|enable javascript|checking your browser|cf-browser-verification", raw_html[:4000], re.I))
+            if probe_words >= 45 and not looks_challenge:
+                for opp, rkey, _ in url_to_jobs[url]:
+                    pl = _build_html_spec_payload(
+                        raw_html,
+                        url,
+                        role_title=str(opp.get("title") or ""),
+                        status=st,
+                        etag=etag,
+                        last_modified=lm,
+                        base_source_kind="html",
+                    )
+                    pl["via_js_fallback"] = True
+                    rescued[rkey] = pl
+                continue
+        need_browser.append(url)
+
+    if not need_browser:
+        return rescued
+
+    # Stage 2: Shared Playwright Chromium pass for JS SPAs (HiBob, Monday forms, etc.) & strict WAFs
+    try:
+        from playwright.sync_api import sync_playwright  # type: ignore[import-not-found]
+    except Exception:
+        return rescued
+
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(
+                headless=True,
+                args=[
+                    "--disable-blink-features=AutomationControlled",
+                    "--no-sandbox",
+                    "--disable-dev-shm-usage",
+                ],
+            )
+            context = browser.new_context(
+                user_agent=USER_AGENT,
+                viewport={"width": 1366, "height": 900},
+                locale="en-GB",
+            )
+            page = context.new_page()
+
+            def _route_filter(route: Any) -> None:
+                try:
+                    if route.request.resource_type in ("image", "media", "font"):
+                        route.abort()
+                    else:
+                        route.continue_()
+                except Exception:
+                    pass
+
+            page.route("**/*", _route_filter)
+
+            for url in need_browser:
+                try:
+                    resp = page.goto(url, wait_until="domcontentloaded", timeout=timeout_ms)
+                    status = int(resp.status) if resp is not None else 200
+                    try:
+                        page.wait_for_load_state("networkidle", timeout=6000)
+                    except Exception:
+                        pass
+                    page.wait_for_timeout(1400)
+
+                    raw_html = page.content() or ""
+                    try:
+                        inner_txt = page.inner_text("body") or ""
+                    except Exception:
+                        inner_txt = ""
+
+                    for opp, rkey, _ in url_to_jobs[url]:
+                        pl = _build_html_spec_payload(
+                            raw_html,
+                            url,
+                            role_title=str(opp.get("title") or ""),
+                            status=status,
+                            rendered_text=inner_txt,
+                            base_source_kind="html+js",
+                        )
+                        wc = len(re.findall(r"[A-Za-z0-9]{2,}", str(pl.get("combined_text") or "")))
+                        if wc >= 20:
+                            pl["via_js_fallback"] = True
+                            rescued[rkey] = pl
+                except Exception:
+                    continue
+
+            try:
+                context.close()
+                browser.close()
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+    return rescued
+
+
 def fetch_full_spec_payload(
     url: str,
     *,
@@ -928,14 +1165,16 @@ def sync_live_specs(
     drift_hours: float = 24.0,
     force_refetch: bool = False,
     workers: int = 6,
+    js_fallback: bool = False,
+    max_js: int = 20,
 ) -> dict[str, int]:
     if not opps_path.exists():
-        return {"roles": 0, "fetched": 0, "not_modified": 0, "new_snapshots": 0, "new_diffs": 0, "attachments": 0, "projected": 0}
+        return {"roles": 0, "fetched": 0, "not_modified": 0, "new_snapshots": 0, "new_diffs": 0, "attachments": 0, "projected": 0, "js_rescued": 0}
 
     payload = json.loads(opps_path.read_text(encoding="utf-8"))
     opps = payload.get("opportunities", payload) if isinstance(payload, dict) else payload
     if not isinstance(opps, list):
-        return {"roles": 0, "fetched": 0, "not_modified": 0, "new_snapshots": 0, "new_diffs": 0, "attachments": 0, "projected": 0}
+        return {"roles": 0, "fetched": 0, "not_modified": 0, "new_snapshots": 0, "new_diffs": 0, "attachments": 0, "projected": 0, "js_rescued": 0}
 
     archive_db_path.parent.mkdir(parents=True, exist_ok=True)
     archive_conn = sqlite3.connect(str(archive_db_path))
@@ -961,15 +1200,16 @@ def sync_live_specs(
                 continue
             rkey = batch_keys.get(idx) or make_role_key(opp)
             st = archive_conn.execute(
-                "SELECT etag, last_modified, last_checked_utc FROM jd_fetch_state WHERE role_key = ?",
+                "SELECT etag, last_modified, last_checked_utc, snapshot_count FROM jd_fetch_state WHERE role_key = ?",
                 (rkey,),
             ).fetchone()
             etag = st[0] if st else None
             lm = st[1] if st else None
             last_chk = parse_iso_utc(st[2]) if st else None
+            prev_snaps = int(st[3] or 0) if st else 0
             if not force_refetch and last_chk is not None:
                 age_hrs = (now_dt - last_chk).total_seconds() / 3600.0
-                if age_hrs < drift_hours:
+                if age_hrs < drift_hours and not (js_fallback and prev_snaps == 0):
                     continue
             to_fetch.append((opp, rkey, url, etag, lm))
 
@@ -978,6 +1218,7 @@ def sync_live_specs(
     new_snapshots = 0
     new_diffs = 0
     attachments_found = 0
+    js_rescued = 0
 
     if to_fetch:
         def _worker(job: tuple[dict[str, Any], str, str, str | None, str | None]) -> tuple[dict[str, Any], str, str, dict[str, Any]]:
@@ -987,6 +1228,26 @@ def sync_live_specs(
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(workers, len(to_fetch)))) as pool:
             results = list(pool.map(_worker, to_fetch))
+
+        if js_fallback:
+            retry_jobs: list[tuple[dict[str, Any], str, str]] = []
+            for opp, rkey, url, res in results:
+                if res.get("not_modified"):
+                    continue
+                wc_chk = len(re.findall(r"[A-Za-z0-9]{2,}", str(res.get("combined_text") or "")))
+                if res.get("error") or wc_chk < 25:
+                    retry_jobs.append((opp, rkey, url))
+            if retry_jobs:
+                rescued_map = _fetch_js_fallback_batch(retry_jobs, max_js=max_js)
+                if rescued_map:
+                    patched_results: list[tuple[dict[str, Any], str, str, dict[str, Any]]] = []
+                    for opp, rkey, url, res in results:
+                        if rkey in rescued_map:
+                            js_rescued += 1
+                            patched_results.append((opp, rkey, url, rescued_map[rkey]))
+                        else:
+                            patched_results.append((opp, rkey, url, res))
+                    results = patched_results
 
         for opp, rkey, url, res in results:
             rid = str(opp.get("id") or rkey)
@@ -1224,6 +1485,7 @@ def sync_live_specs(
         "new_diffs": new_diffs,
         "attachments": attachments_found,
         "projected": projected,
+        "js_rescued": js_rescued,
     }
 
 
@@ -1237,6 +1499,8 @@ def main() -> None:
     ap.add_argument("--drift-hours", type=float, default=24.0, help="Skip HTTP re-check if checked within N hours")
     ap.add_argument("--force-refetch", action="store_true", help="Bypass drift-hours window and re-check all live URLs")
     ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--js-fallback", action="store_true", help="Fallback to curl_cffi + Playwright Chromium for 403/JS-only boards")
+    ap.add_argument("--max-js", type=int, default=20, help="Max unique URLs to process in JS fallback pass")
     args = ap.parse_args()
 
     if not args.enrich_live:
@@ -1251,10 +1515,12 @@ def main() -> None:
         drift_hours=args.drift_hours,
         force_refetch=args.force_refetch,
         workers=args.workers,
+        js_fallback=args.js_fallback,
+        max_js=args.max_js,
     )
     print(
         f"[JD Archive] Roles={st['roles']} | Fetched={st['fetched']} (304={st['not_modified']}) | "
-        f"NewSnapshots={st['new_snapshots']} | Diffs={st['new_diffs']} | Attachments={st['attachments']} | Projected={st['projected']}"
+        f"NewSnapshots={st['new_snapshots']} | Diffs={st['new_diffs']} | Attachments={st['attachments']} | JSRescued={st.get('js_rescued', 0)} | Projected={st['projected']}"
     )
 
 

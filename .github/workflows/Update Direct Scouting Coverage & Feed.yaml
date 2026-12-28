@@ -36,7 +36,7 @@ jobs:
       - name: Enrich live JDs & project copyright-safe spec_intel (PDF/DOCX specs)
         continue-on-error: true
         run: |
-          python registry_tools/jd_intelligence.py --enrich-live
+          python registry_tools/jd_intelligence.py --enrich-live --js-fallback --max-js 20
           rm -rf data/cache
 
       - name: Export live skill, badge & salary market telemetry
