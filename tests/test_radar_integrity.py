@@ -345,6 +345,7 @@ def test_purchasing_power_geojson_is_valid() -> None:
         "registry_tools/export_seasonal_hiring.py",
         "registry_tools/notify_ntfy.py",
         "registry_tools/build_region_profiles.py",
+        "registry_tools/enrich_uk_schools.py",
         "scripts/sync_android_assets.py",
         "scripts/dev_server.py",
     ],

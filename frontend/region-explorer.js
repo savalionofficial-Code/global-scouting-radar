@@ -349,6 +349,29 @@
         font-size: 10.5px; color: #fde68a; line-height: 1.4;
       }
 
+      .gsr-lh-school-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 10px; }
+      .gsr-lh-school-list { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
+      .gsr-lh-school-row {
+        display: flex; align-items: center; justify-content: space-between; gap: 6px;
+        padding: 5px 7px; border-radius: 7px; text-decoration: none;
+        background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.08);
+        color: #e2e8f0; font-size: 10.5px; transition: border-color 0.15s ease;
+      }
+      .gsr-lh-school-row:hover { border-color: #34d399; color: #ffffff; background: rgba(16, 185, 129, 0.1); }
+      .gsr-lh-school-nm { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+      .gsr-lh-school-meta { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; font-size: 9.5px; color: #94a3b8; }
+      .gsr-lh-school-badge {
+        padding: 1px 5px; border-radius: 5px; font-weight: 800; font-size: 9.5px;
+        background: rgba(16, 185, 129, 0.18); color: #a7f3d0; border: 1px solid rgba(52, 211, 153, 0.4);
+      }
+      .gsr-lh-school-foot { display: flex; gap: 6px; margin-top: 2px; }
+      .gsr-lh-school-link {
+        flex: 1; text-align: center; padding: 5px 7px; border-radius: 7px;
+        background: rgba(124, 58, 237, 0.14); border: 1px solid rgba(167, 139, 250, 0.35);
+        color: #ddd6fe; font-size: 10px; font-weight: 800; text-decoration: none;
+      }
+      .gsr-lh-school-link:hover { background: rgba(124, 58, 237, 0.3); color: #ffffff; }
+
       .gsr-lb-close {
         background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2);
         color: #fff; border-radius: 6px; padding: 3px 9px; cursor: pointer; font-weight: 800;
@@ -502,6 +525,78 @@
     if (state.activeContainer && state.activeOpp) {
       renderLiveHere(state.activeContainer, state.activeOpp);
     }
+  }
+
+  function buildDomesticSchoolsHtml(region, activeTown) {
+    const ds = (activeTown && activeTown.domestic_schools) || (region && region.domestic_schools) || null;
+    if (!ds || typeof ds !== "object") return "";
+
+    const fw = ds.country_framework || "Local Schools";
+    if (!ds.rated_schools || ds.rated_schools <= 0) {
+      if (!ds.finder_url) return "";
+      return (
+        '<div class="gsr-ri-sec" id="gsrLhSchoolsCard">' +
+          '<h4><span>Local Schools</span><span style="color:#94a3b8;text-transform:none">' + escHtml(fw) + "</span></h4>" +
+          (ds.note ? '<div style="font-size:10.5px;color:#cbd5e1;line-height:1.4">' + escHtml(ds.note) + "</div>" : "") +
+          '<div class="gsr-lh-school-foot">' +
+            '<a class="gsr-lh-school-link" href="' + escHtml(ds.finder_url) + '" target="_blank" rel="noopener noreferrer">' + escHtml(ds.finder_label || "Official School Reports") + " \u2197</a>" +
+            (ds.perf_url ? '<a class="gsr-lh-school-link" href="' + escHtml(ds.perf_url) + '" target="_blank" rel="noopener noreferrer">GOV.UK Performance \u2197</a>' : "") +
+          "</div>" +
+        "</div>"
+      );
+    }
+
+    const renderPhase = (lbl, obj) => {
+      if (!obj || !obj.rated) {
+        return (
+          '<div class="gsr-lh-oecd-item">' +
+            '<div class="gsr-lh-oecd-top"><span>' + escHtml(lbl) + '</span><span style="color:#94a3b8">n/a</span></div>' +
+            '<div class="gsr-lh-oecd-track"><div class="gsr-lh-oecd-fill" style="width:0%"></div></div>' +
+          "</div>"
+        );
+      }
+      const pct = Math.max(0, Math.min(100, Number(obj.good_or_better_pct || 0)));
+      const col = pct >= 85 ? "#34d399" : (pct >= 70 ? "#a78bfa" : "#fbbf24");
+      const topTxt = obj.top_tier_count ? (" \u00b7 " + obj.top_tier_count + " Strong/Outst.") : "";
+      return (
+        '<div class="gsr-lh-oecd-item" title="' + escHtml(obj.rated + " rated schools" + topTxt) + '">' +
+          '<div class="gsr-lh-oecd-top"><span>' + escHtml(lbl) + ' (' + obj.rated + ')</span><span style="color:' + col + '">' + pct + "% Good+</span></div>" +
+          '<div class="gsr-lh-oecd-track"><div class="gsr-lh-oecd-fill" style="width:' + Math.max(6, pct) + "%;background:" + col + '"></div></div>' +
+          '<div style="font-size:9.5px;color:#94a3b8">' + (obj.top_tier_count ? (obj.top_tier_count + " Strong / Outstanding") : "Expected / Good baseline") + "</div>" +
+        "</div>"
+      );
+    };
+
+    const topSchools = Array.isArray(ds.top_schools) ? ds.top_schools : [];
+    const listHtml = topSchools.length
+      ? '<div class="gsr-lh-school-list">' +
+          topSchools.slice(0, 3).map((sc) =>
+            '<a class="gsr-lh-school-row" href="' + escHtml(sc.url || ds.finder_url) + '" target="_blank" rel="noopener noreferrer" title="Open official Ofsted report">' +
+              '<span class="gsr-lh-school-nm">' + escHtml(sc.name) + "</span>" +
+              '<span class="gsr-lh-school-meta">' +
+                '<span>' + escHtml(sc.phase === "Secondary" ? "Sec" : (sc.phase === "Primary" ? "Pri" : "All")) + " \u00b7 " + escHtml(sc.dist_mi) + "m</span>" +
+                '<span class="gsr-lh-school-badge">' + escHtml(sc.rating || "Rated") + "</span>" +
+              "</span>" +
+            "</a>"
+          ).join("") +
+        "</div>"
+      : "";
+
+    const radTxt = ds.radius_miles ? (ds.radius_miles + "m radius") : "Local";
+    return (
+      '<div class="gsr-ri-sec" id="gsrLhSchoolsCard">' +
+        '<h4><span>Local State Schools (' + escHtml(ds.rated_schools) + ')</span><span style="color:#5eead4;text-transform:none">Ofsted \u00b7 ' + escHtml(radTxt) + "</span></h4>" +
+        '<div class="gsr-lh-school-bars">' +
+          renderPhase("Primary", ds.primary) +
+          renderPhase("Secondary", ds.secondary) +
+        "</div>" +
+        listHtml +
+        '<div class="gsr-lh-school-foot">' +
+          (ds.finder_url ? '<a class="gsr-lh-school-link" href="' + escHtml(ds.finder_url) + '" target="_blank" rel="noopener noreferrer">' + escHtml(ds.finder_label || "Ofsted Search") + " \u2197</a>" : "") +
+          (ds.perf_url ? '<a class="gsr-lh-school-link" href="' + escHtml(ds.perf_url) + '" target="_blank" rel="noopener noreferrer">GOV.UK Performance \u2197</a>' : "") +
+        "</div>" +
+      "</div>"
+    );
   }
 
   function buildMigrationBaselineHtml(region, activeTown, opp) {
