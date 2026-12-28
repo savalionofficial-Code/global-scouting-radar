@@ -1137,9 +1137,23 @@ def sync_live_specs(
             )
 
             if public_conn is not None:
+                pub_snap_cnt = snap_cnt
                 soft_flags = diff_obj["softening_flags"] if diff_obj else []
                 urg_flags = diff_obj["urgency_flags"] if diff_obj else list(signals.get("urgency_hits") or [])
                 d_sum = diff_obj["diff_summary"] if diff_obj else ""
+                # Preserve snapshot continuity & detect hash drift on ephemeral CI runners (zero verbatim text)
+                pub_prev = public_conn.execute(
+                    "SELECT content_hash, snapshot_count, word_count, essential_count FROM jd_spec_telemetry WHERE role_key = ?",
+                    (rkey,),
+                ).fetchone()
+                if pub_prev is not None and prev_row is None:
+                    prev_pub_hash, prev_pub_cnt, prev_pub_wc, prev_pub_ess = pub_prev
+                    if prev_pub_hash == chash:
+                        pub_snap_cnt = max(snap_cnt, int(prev_pub_cnt or 1))
+                    else:
+                        pub_snap_cnt = max(snap_cnt, int(prev_pub_cnt or 1) + 1)
+                        if not d_sum:
+                            d_sum = f"Spec revised in live feed (words {prev_pub_wc} -> {word_count}; essential {prev_pub_ess} -> {int(signals.get('essential_count', 0))})."
                 public_conn.execute(
                     """
                     INSERT INTO jd_spec_telemetry (
@@ -1166,7 +1180,7 @@ def sync_live_specs(
                     """,
                     (
                         rkey, rid, org, title, url, now_iso, str(res.get("source_kind") or "html"),
-                        chash, word_count, snap_cnt,
+                        chash, word_count, pub_snap_cnt,
                         int(signals.get("essential_count", 0)),
                         int(signals.get("desirable_count", 0)),
                         1 if att_urls else 0,

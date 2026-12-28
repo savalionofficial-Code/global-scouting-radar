@@ -24,7 +24,7 @@ jobs:
           python-version: "3.12"
       - name: Install scraper & Playwright dependencies
         run: |
-          pip install requests beautifulsoup4 "httpx[http2]" playwright curl_cffi
+          pip install requests beautifulsoup4 "httpx[http2]" playwright curl_cffi pypdf
           python -m playwright install --with-deps chromium
       - name: Run single-pass direct scraper, Playwright fallback & confidence audit
         run: python registry_tools/direct_scraper.py --playwright-fallback --max-playwright 50 --emit-audit
@@ -32,6 +32,12 @@ jobs:
       - name: Scrape Tier-2 football data vendors, agencies & federations
         continue-on-error: true
         run: python registry_tools/ecosystem_scraper.py --merge
+
+      - name: Enrich live JDs & project copyright-safe spec_intel (PDF/DOCX specs)
+        continue-on-error: true
+        run: |
+          python registry_tools/jd_intelligence.py --enrich-live
+          rm -rf data/cache
 
       - name: Export live skill, badge & salary market telemetry
         continue-on-error: true
