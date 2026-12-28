@@ -477,6 +477,103 @@
     return { inboxEligible, inboxAll, pipeline, urgentClosing };
   }
 
+  const SPEC_FLAG_LABELS = {
+    years_lowered: "Exp Lowered",
+    essential_to_desirable: "Ess->Des",
+    criteria_trimmed: "Criteria Trimmed",
+    hybrid_or_remote_unlocked: "Hybrid/Remote Added",
+    salary_disclosed_or_raised: "Salary Added/Up",
+    immediate_start: "Immediate Start",
+    rolling_interviews: "Rolling Interviews",
+    urgent_hire: "Urgent Hire",
+    closing_date_changed: "Deadline Shifted"
+  };
+
+  function fmtSpecFlag(k) {
+    return SPEC_FLAG_LABELS[k] || String(k || "").replace(/_/g, " ");
+  }
+
+  function buildSpecIntelChips(opp) {
+    const si = opp && opp.jd_intel && opp.jd_intel.spec_intel;
+    if (!si || typeof si !== "object") return [];
+    const out = [];
+    if (si.has_attachment && si.attachment_url) {
+      const kind = String(si.source_kind || "").includes("docx") ? "DOCX Spec" : "PDF Spec";
+      out.push(
+        '<button type="button" class="rchip spec-pdf" data-spec-pdf="' + escHtml(si.attachment_url) +
+        '" title="Open attached club job pack directly">' + kind + ' \u2197</button>'
+      );
+    }
+    const soft = Array.isArray(si.softening_flags) ? si.softening_flags : [];
+    if (soft.length) {
+      const tip = soft.map(fmtSpecFlag).join(", ");
+      out.push('<span class="rchip soft" title="' + escHtml(si.diff_summary || tip) + '">Spec Softened</span>');
+    }
+    const urg = Array.isArray(si.urgency_flags) ? si.urgency_flags : [];
+    if (urg.length) {
+      const tip = urg.map(fmtSpecFlag).join(", ");
+      out.push('<span class="rchip urg" title="' + escHtml(tip) + '">Urgency Creep</span>');
+    }
+    return out;
+  }
+
+  function buildSpecDiffHtml(opp) {
+    const si = opp && opp.jd_intel && opp.jd_intel.spec_intel;
+    if (!si || typeof si !== "object") return "";
+    const soft = Array.isArray(si.softening_flags) ? si.softening_flags : [];
+    const hasDrift = Boolean(si.diff_summary) || Number(si.snapshot_count || 0) > 1 || soft.length > 0;
+    if (!hasDrift) return "";
+    const ver = Number(si.snapshot_count || 1);
+    const badge = soft.length ? "Spec Softened" : (ver > 1 ? ("v" + ver + " Drift") : "Spec Updated");
+    return (
+      '<details class="w-diff-log" data-diff-rid="' + escHtml(String(opp.id || "")) + '">' +
+        '<summary><span>What Changed (' + escHtml(badge) + ')</span><span style="color:#94a3b8;font-weight:700">\u25be</span></summary>' +
+        '<div class="w-diff-body">' +
+          (si.diff_summary ? '<div class="w-diff-sum">' + escHtml(si.diff_summary) + '</div>' : "") +
+          '<div class="w-diff-lines" style="color:#94a3b8">Expanding diff history...</div>' +
+        '</div>' +
+      '</details>'
+    );
+  }
+
+  function bindSpecIntelHandlers(container) {
+    if (!container) return;
+    container.querySelectorAll("[data-spec-pdf]").forEach((btn) => {
+      btn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const u = btn.getAttribute("data-spec-pdf");
+        if (u) apiCall("open_external_url", u);
+      });
+    });
+    container.querySelectorAll("details.w-diff-log[data-diff-rid]").forEach((det) => {
+      det.addEventListener("toggle", async () => {
+        if (!det.open || det.getAttribute("data-loaded") === "1") return;
+        det.setAttribute("data-loaded", "1");
+        const rid = det.getAttribute("data-diff-rid");
+        const opp = state.opportunities.find((x) => String(x.id) === rid);
+        const host = det.querySelector(".w-diff-lines");
+        if (!host || !opp) return;
+        const res = await apiCall("get_spec_diff_history", opp);
+        if (!res || !Array.isArray(res.diffs) || !res.diffs.length) {
+          host.textContent = "Line-level diff archive not available locally for this snapshot.";
+          return;
+        }
+        const latest = res.diffs[0];
+        const parts = [];
+        if (latest.diff_utc) {
+          parts.push('<div style="color:#94a3b8;font-size:9.5px">Captured ' + escHtml(latest.diff_utc.slice(0, 10)) + ' (' + Math.round((latest.change_ratio || 0) * 100) + '% delta)</div>');
+        }
+        (latest.added_lines || []).slice(0, 4).forEach((ln) => {
+          parts.push('<div class="w-diff-line w-diff-add">+ ' + escHtml(ln) + '</div>');
+        });
+        (latest.removed_lines || []).slice(0, 4).forEach((ln) => {
+          parts.push('<div class="w-diff-line w-diff-rem">- ' + escHtml(ln) + '</div>');
+        });
+        host.innerHTML = parts.length ? parts.join("") : "No line-level additions/removals recorded.";
+      });
+    });
+  }
+
   function renderPill(parts) {
     const dotColor = state.desktopStatus.health_color || "#7C3AED";
     const pillDot = document.getElementById("gsrPillDot");
@@ -573,6 +670,7 @@
       if (matched.length) {
         chips.push('<span class="rchip fresh">' + matched.length + " skill" + (matched.length > 1 ? "s" : "") + " fit</span>");
       }
+      buildSpecIntelChips(o).forEach((c) => chips.push(c));
 
       const closingCls = (item.dDays !== null && item.dDays >= 0 && item.dDays <= 3) ? " closing" : "";
       return (
@@ -584,6 +682,7 @@
             "</div>" +
           "</div>" +
           '<div class="rc-badges">' + chips.join("") + "</div>" +
+          buildSpecDiffHtml(o) +
           '<div class="rc-actions">' +
             '<button type="button" class="act-btn star" data-act="shortlist" title="Add to CRM Shortlist">\u2605 Shortlist</button>' +
             '<button type="button" class="act-btn" data-act="inspect" title="Open Role Fit in Full Map">Inspect \u2197</button>' +
@@ -613,6 +712,7 @@
         });
       });
     });
+    bindSpecIntelHandlers(body);
   }
 
   function renderPipeline(parts) {
@@ -656,6 +756,7 @@
       if (item.status === CRM_STATUS.INTERVIEW) {
         chips.push('<span class="rchip fresh">Interview Stage</span>');
       }
+      buildSpecIntelChips(o).forEach((c) => chips.push(c));
 
       const closingCls = (item.dDays !== null && item.dDays >= 0 && item.dDays <= 3) ? " closing" : "";
       const jdUrl = o.url || o.applyUrl || "";
@@ -674,6 +775,7 @@
             "</select>" +
           "</div>" +
           (chips.length ? '<div class="rc-badges">' + chips.join("") + "</div>" : "") +
+          buildSpecDiffHtml(o) +
           '<div class="rc-actions">' +
             '<button type="button" class="act-btn star" data-pact="dossier" title="Save or copy Markdown Prep Dossier">Apply Pack .md</button>' +
             '<button type="button" class="act-btn" data-pact="inspect">Inspect \u2197</button>' +
@@ -706,6 +808,7 @@
         });
       });
     });
+    bindSpecIntelHandlers(body);
   }
 
   function renderPulse() {

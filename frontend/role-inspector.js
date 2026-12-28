@@ -1063,6 +1063,228 @@
     }
   })();
 
+  // Spec Intelligence Badges & Collapsible "What Changed" Diff Log (Role Fit Tab)
+  (function initSpecIntelPanel() {
+    const FLAG_LABELS = {
+      years_lowered: "Exp Lowered",
+      essential_to_desirable: "Ess -> Des",
+      criteria_trimmed: "Criteria Trimmed",
+      hybrid_or_remote_unlocked: "Hybrid/Remote Added",
+      salary_disclosed_or_raised: "Salary Added/Up",
+      immediate_start: "Immediate Start",
+      rolling_interviews: "Rolling Interviews",
+      urgent_hire: "Urgent Hire",
+      closing_date_changed: "Deadline Shifted"
+    };
+
+    function esc(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function fmtFlag(k) {
+      return FLAG_LABELS[k] || String(k || "").replace(/_/g, " ");
+    }
+
+    function injectSpecStyles() {
+      if (document.getElementById("gsrSpecIntelStyles")) return;
+      const st = document.createElement("style");
+      st.id = "gsrSpecIntelStyles";
+      st.textContent = `
+        #gsrRiSpecIntelCard {
+          margin: 0 0 10px 0; padding: 8px 10px; border-radius: 9px;
+          background: rgba(255, 255, 255, 0.03);
+          border: 1px solid rgba(167, 139, 250, 0.3);
+          display: flex; flex-direction: column; gap: 6px;
+        }
+        .gsr-si-head {
+          display: flex; align-items: center; justify-content: space-between;
+          font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;
+          color: #a78bfa;
+        }
+        .gsr-si-pills { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+        .gsr-si-pill {
+          display: inline-flex; align-items: center; gap: 4px;
+          font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+          border: 1px solid rgba(255,255,255,0.16); text-decoration: none;
+          background: rgba(255,255,255,0.06); color: #cbd5e1;
+        }
+        .gsr-si-pill.pdf {
+          background: rgba(16,185,129,0.18); border-color: rgba(52,211,153,0.55); color: #6ee7b7;
+          cursor: pointer;
+        }
+        .gsr-si-pill.pdf:hover { background: rgba(16,185,129,0.34); color: #ffffff; }
+        .gsr-si-pill.soft {
+          background: rgba(20,184,166,0.22); border-color: rgba(45,212,191,0.55); color: #5eead4;
+        }
+        .gsr-si-pill.urg {
+          background: rgba(244,63,94,0.2); border-color: rgba(251,113,133,0.55); color: #fda4af;
+        }
+        .gsr-si-diff {
+          background: rgba(13, 13, 20, 0.65); border: 1px solid rgba(167,139,250,0.28);
+          border-radius: 7px; padding: 5px 8px; font-size: 11px; color: #e2e8f0;
+        }
+        .gsr-si-diff summary {
+          cursor: pointer; font-weight: 800; color: #ddd6fe; list-style: none;
+          display: flex; align-items: center; justify-content: space-between;
+        }
+        .gsr-si-diff summary::-webkit-details-marker { display: none; }
+        .gsr-si-diff-body {
+          margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.08);
+          display: flex; flex-direction: column; gap: 5px;
+        }
+        .gsr-si-line {
+          font-family: ui-monospace, Consolas, monospace; font-size: 10px; line-height: 1.4;
+          padding: 3px 6px; border-radius: 4px; word-break: break-word;
+        }
+        .gsr-si-line.add { background: rgba(16,185,129,0.15); color: #a7f3d0; border-left: 2px solid #34d399; }
+        .gsr-si-line.rem { background: rgba(244,63,94,0.14); color: #fecdd3; border-left: 2px solid #fb7185; text-decoration: line-through; }
+      `;
+      document.head.appendChild(st);
+    }
+
+    function mountSpecIntel() {
+      injectSpecStyles();
+      const body = document.getElementById("gsrRiBody");
+      const tabFit = document.getElementById("gsrRiTabFit");
+      if (!body || !tabFit || !tabFit.classList.contains("active")) return;
+
+      const opp = window.GSRInspector && window.GSRInspector.getCurrent ? window.GSRInspector.getCurrent() : null;
+      const si = opp && opp.jd_intel && opp.jd_intel.spec_intel;
+      const existing = document.getElementById("gsrRiSpecIntelCard");
+
+      if (!si || typeof si !== "object") {
+        if (existing) existing.remove();
+        return;
+      }
+
+      const soft = Array.isArray(si.softening_flags) ? si.softening_flags : [];
+      const urg = Array.isArray(si.urgency_flags) ? si.urgency_flags : [];
+      const hasAttachment = Boolean(si.has_attachment && si.attachment_url);
+      const hasDrift = Boolean(si.diff_summary) || Number(si.snapshot_count || 0) > 1 || soft.length > 0;
+      const hasSignals = hasAttachment || soft.length > 0 || urg.length > 0 || hasDrift || Number(si.word_count || 0) > 0;
+      if (!hasSignals) {
+        if (existing) existing.remove();
+        return;
+      }
+
+      const oppSig = String(opp.id || "") + "|" + String(si.snapshot_count || 1) + "|" + String(si.word_count || 0);
+      if (existing && existing.getAttribute("data-spec-sig") === oppSig) return;
+
+      const card = existing || document.createElement("div");
+      card.id = "gsrRiSpecIntelCard";
+      card.setAttribute("data-spec-sig", oppSig);
+
+      const pills = [];
+      if (hasAttachment) {
+        const label = String(si.source_kind || "").includes("docx") ? "DOCX Spec Attached \u2197" : "PDF Spec Attached \u2197";
+        pills.push(
+          '<a class="gsr-si-pill pdf" id="gsrRiSpecPdfLink" href="' + esc(si.attachment_url) +
+          '" target="_blank" rel="noopener noreferrer" title="1-click open club job pack">' + label + "</a>"
+        );
+      }
+      if (soft.length) {
+        pills.push('<span class="gsr-si-pill soft" title="' + esc(si.diff_summary || "") + '">Spec Softened \u00b7 ' + esc(soft.map(fmtFlag).join(", ")) + "</span>");
+      }
+      if (urg.length) {
+        pills.push('<span class="gsr-si-pill urg">Urgency Creep \u00b7 ' + esc(urg.map(fmtFlag).join(", ")) + "</span>");
+      }
+      if (Number(si.essential_count || 0) > 0 || Number(si.desirable_count || 0) > 0) {
+        pills.push('<span class="gsr-si-pill">Rubric: ' + Number(si.essential_count || 0) + " Ess / " + Number(si.desirable_count || 0) + " Des</span>");
+      }
+
+      const metaRight = (si.word_count ? (Number(si.word_count).toLocaleString() + "w") : "") +
+        (Number(si.snapshot_count || 1) > 1 ? (" \u00b7 v" + Number(si.snapshot_count)) : "");
+
+      let diffHtml = "";
+      if (hasDrift) {
+        diffHtml =
+          '<details class="gsr-si-diff" id="gsrRiSpecDiffLog">' +
+            '<summary><span>What Changed (Version Diff Log)</span><span style="color:#94a3b8;font-size:10px">v' + Number(si.snapshot_count || 1) + ' \u25be</span></summary>' +
+            '<div class="gsr-si-diff-body">' +
+              (si.diff_summary ? '<div style="font-weight:700;color:#fff;line-height:1.4">' + esc(si.diff_summary) + "</div>" : "") +
+              '<div id="gsrRiSpecDiffLines" style="font-size:10.5px;color:#94a3b8">Open to inspect line-by-line additions &amp; removals...</div>' +
+            "</div>" +
+          "</details>";
+      }
+
+      card.innerHTML =
+        '<div class="gsr-si-head"><span>Spec Intelligence</span><span style="color:#94a3b8;text-transform:none">' + esc(metaRight || si.source_kind || "Archived") + "</span></div>" +
+        '<div class="gsr-si-pills">' + pills.join("") + "</div>" +
+        diffHtml;
+
+      if (!existing) {
+        const packBar = document.getElementById("gsrRiApplyPackBar");
+        if (packBar && packBar.parentNode === body) {
+          packBar.insertAdjacentElement("afterend", card);
+        } else {
+          body.insertBefore(card, body.firstChild);
+        }
+      }
+
+      const pdfLink = document.getElementById("gsrRiSpecPdfLink");
+      if (pdfLink && window.pywebview && window.pywebview.api && typeof window.pywebview.api.open_external_url === "function") {
+        pdfLink.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          window.pywebview.api.open_external_url(si.attachment_url);
+        });
+      }
+
+      const diffDet = document.getElementById("gsrRiSpecDiffLog");
+      if (diffDet) {
+        diffDet.addEventListener("toggle", async () => {
+          if (!diffDet.open || diffDet.getAttribute("data-loaded") === "1") return;
+          diffDet.setAttribute("data-loaded", "1");
+          const linesHost = document.getElementById("gsrRiSpecDiffLines");
+          if (!linesHost) return;
+          const api = window.pywebview && window.pywebview.api;
+          if (!api || typeof api.get_spec_diff_history !== "function") {
+            linesHost.textContent = "Summary-only mode in browser (full private line-level diffs live in Desktop jd_archive.db).";
+            return;
+          }
+          linesHost.textContent = "Loading local diff history...";
+          try {
+            const res = await api.get_spec_diff_history(opp);
+            if (!res || !Array.isArray(res.diffs) || !res.diffs.length) {
+              linesHost.textContent = "No line-level diff entries stored locally yet.";
+              return;
+            }
+            linesHost.innerHTML = res.diffs.slice(0, 3).map((d, idx) => {
+              const header =
+                '<div style="font-size:10px;color:#c4b5fd;font-weight:800;margin-top:' + (idx ? "6px" : "0") + '">' +
+                  esc((d.diff_utc || "").slice(0, 10)) +
+                  (d.days_between ? (" \u00b7 +" + d.days_between.toFixed(0) + "d") : "") +
+                  " \u00b7 " + Math.round((d.change_ratio || 0) * 100) + "% delta" +
+                "</div>";
+              const adds = (d.added_lines || []).slice(0, 5).map((ln) => '<div class="gsr-si-line add">+ ' + esc(ln) + "</div>").join("");
+              const rems = (d.removed_lines || []).slice(0, 5).map((ln) => '<div class="gsr-si-line rem">- ' + esc(ln) + "</div>").join("");
+              return header + adds + rems;
+            }).join("");
+          } catch (_) {
+            linesHost.textContent = "Could not load local diff history.";
+          }
+        });
+      }
+    }
+
+    document.addEventListener("click", (ev) => {
+      if (ev.target && ev.target.closest && ev.target.closest("#gsrRoleInspector, #sidebar .card, .leaflet-marker-icon")) {
+        setTimeout(mountSpecIntel, 130);
+      }
+    }, true);
+
+    const obsTarget = document.getElementById("gsrRiBody") || document.body;
+    if (typeof MutationObserver !== "undefined" && obsTarget) {
+      new MutationObserver(() => {
+        setTimeout(mountSpecIntel, 50);
+      }).observe(obsTarget, { childList: true, subtree: true });
+    }
+    setTimeout(mountSpecIntel, 700);
+  })();
+
   window.GSRInspector = {
     open: renderInspector,
     close: closeInspector,

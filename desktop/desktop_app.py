@@ -1131,6 +1131,84 @@ class DesktopJSBridge:
                 pass
         return {"ok": True, "status": status}
 
+    def get_spec_diff_history(self, opp: dict[str, Any]) -> dict[str, Any]:
+        if not isinstance(opp, dict):
+            return {"ok": False, "diffs": []}
+        d_dir = self._resolve_runtime_data_dir()
+        archive_db = d_dir / "cache" / "jd_archive.db"
+        if not archive_db.exists():
+            alt = Path.cwd() / "data" / "cache" / "jd_archive.db"
+            if alt.exists():
+                archive_db = alt
+        if not archive_db.exists():
+            return {"ok": True, "diffs": [], "snapshot_count": 0}
+
+        import sqlite3 as _sq
+        rid = str(opp.get("id") or "").strip()
+        url = str(opp.get("url") or opp.get("applyUrl") or "").strip()
+        org = re.sub(r"[^a-z0-9]+", "_", str(opp.get("club_id") or opp.get("org") or opp.get("club") or "unknown").lower()).strip("_") or "unknown"
+        title = re.sub(r"[^a-z0-9]+", " ", re.sub(r"\([^)]*\)", " ", str(opp.get("title") or "role").lower())).strip()
+        prefix = f"{org}|{title}%"
+
+        try:
+            conn = _sq.connect(str(archive_db))
+            rkey = None
+            if rid:
+                row = conn.execute(
+                    "SELECT role_key FROM jd_snapshots WHERE role_id = ? ORDER BY captured_utc DESC, snapshot_id DESC LIMIT 1",
+                    (rid,),
+                ).fetchone()
+                if row:
+                    rkey = row[0]
+            if not rkey and url:
+                row = conn.execute(
+                    "SELECT role_key FROM jd_snapshots WHERE url = ? ORDER BY captured_utc DESC, snapshot_id DESC LIMIT 1",
+                    (url,),
+                ).fetchone()
+                if row:
+                    rkey = row[0]
+            if not rkey:
+                row = conn.execute(
+                    "SELECT role_key FROM jd_snapshots WHERE role_key LIKE ? ORDER BY captured_utc DESC, snapshot_id DESC LIMIT 1",
+                    (prefix,),
+                ).fetchone()
+                if row:
+                    rkey = row[0]
+
+            if not rkey:
+                conn.close()
+                return {"ok": True, "diffs": [], "snapshot_count": 0}
+
+            snap_cnt = int(conn.execute("SELECT COUNT(*) FROM jd_snapshots WHERE role_key = ?", (rkey,)).fetchone()[0])
+            rows = conn.execute(
+                """
+                SELECT diff_utc, days_between, change_ratio, softening_flags, urgency_flags,
+                       diff_summary, added_lines_json, removed_lines_json
+                FROM jd_diffs
+                WHERE role_key = ?
+                ORDER BY diff_utc DESC, diff_id DESC
+                LIMIT 5
+                """,
+                (rkey,),
+            ).fetchall()
+            conn.close()
+
+            diffs = []
+            for d_utc, days_b, ratio, s_j, u_j, summ, add_j, rem_j in rows:
+                diffs.append({
+                    "diff_utc": str(d_utc or ""),
+                    "days_between": float(days_b or 0.0),
+                    "change_ratio": float(ratio or 0.0),
+                    "softening_flags": json.loads(s_j or "[]"),
+                    "urgency_flags": json.loads(u_j or "[]"),
+                    "diff_summary": str(summ or ""),
+                    "added_lines": json.loads(add_j or "[]")[:8],
+                    "removed_lines": json.loads(rem_j or "[]")[:8],
+                })
+            return {"ok": True, "role_key": rkey, "snapshot_count": snap_cnt, "diffs": diffs}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc), "diffs": []}
+
     def generate_application_pack(self, opp: dict[str, Any], save_dialog: bool = True) -> dict[str, Any]:
         if cv_matcher is None:
             return {"ok": False, "error": "cv_matcher unavailable"}
