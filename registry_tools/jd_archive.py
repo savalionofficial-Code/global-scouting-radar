@@ -882,7 +882,7 @@ def _hibob_extract_items(payload: Any) -> list[dict[str, Any]]:
     if isinstance(payload, list):
         return [x for x in payload if isinstance(x, dict)]
     if isinstance(payload, dict):
-        for k in ("jobAds", "jobAd", "items", "data", "jobs", "results"):
+        for k in ("jobAdDetails", "jobAds", "jobAd", "items", "data", "jobs", "results"):
             val = payload.get(k)
             if isinstance(val, list):
                 return [x for x in val if isinstance(x, dict)]
@@ -976,13 +976,22 @@ def _fetch_hibob_spec(url: str, *, role_title: str = "", timeout: int = 18) -> d
     site = _hibob_field_text(ad, "site", "jobAdSite", "location")
     emp_type = _hibob_field_text(ad, "employmentType", "workspaceType")
 
+    sec_labels = ad.get("sectionLabels") if isinstance(ad.get("sectionLabels"), dict) else {}
+    ben_lbl = str(sec_labels.get("benefits") or "Benefits").strip() or "Benefits"
     raw_blocks: list[tuple[str, str]] = [
         ("About the Role", _hibob_field_text(ad, "description", "about", "summary", "intro")),
         ("Key Responsibilities", _hibob_field_text(ad, "responsibilities", "duties")),
         ("Essential Requirements & Qualifications", _hibob_field_text(ad, "requirements", "qualifications", "skills")),
         ("Desirable", _hibob_field_text(ad, "desirable", "preferred", "niceToHave")),
-        ("Benefits", _hibob_field_text(ad, "benefits", "perks")),
+        (ben_lbl, _hibob_field_text(ad, "benefits", "perks")),
     ]
+    min_sal = ad.get("payTransparencyMinSalary")
+    max_sal = ad.get("payTransparencyMaxSalary")
+    sal_cur = str(ad.get("payTransparencySalaryCurrency") or "").strip()
+    sal_per = str(ad.get("payTransparencySalaryPayPeriod") or "").strip()
+    if min_sal or max_sal:
+        sal_str = f"{sal_cur} {min_sal or ''} - {max_sal or ''} {sal_per}".strip()
+        raw_blocks.append(("Compensation", sal_str))
 
     html_chunks: list[str] = []
     text_parts: list[str] = []
