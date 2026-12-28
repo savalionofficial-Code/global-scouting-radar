@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
-  "generated_utc": "2026-12-28T12:43:13Z",
-  "batch_id": "20261228T124313Z",
+  "generated_utc": "2026-12-28T23:29:06Z",
+  "batch_id": "20261228T232906Z",
   "direct_club_roles": 32,
   "curated_pathways": 17,
   "opportunities": [
@@ -68,7 +68,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": false,
       "visa_friction": "unspecified",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 286,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "dir-leyton_orient-58d6258bcb",
@@ -154,7 +168,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": false,
       "visa_friction": "unspecified",
-      "jd_confidence": "high"
+      "jd_confidence": "high",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 706,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 34,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "dir-st_louis_city_sc-c9bb78b288",
@@ -275,12 +303,12 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-21T12:43:27Z",
-      "days_open": 6,
+      "days_open": 7,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 2,
       "club_total_roles_seen": 2,
-      "urgency_tier": "fresh",
+      "urgency_tier": "active",
       "summary": "Academy Analysis Placement Company Name: Wycombe Wanderers Location: High Wycombe Vacancy Type: Internship Position: Academy Non-Coaching Salary Details: Not Specified Advertising End Date: 14 Jan 2027 We are recruiting for a season-long placement for an analysis or sports science student, supporting player, team and coach development in our Academy. Working with the PDP analyst and wider staff, you will support play",
       "requirements": [
         "Scouting / Talent ID",
@@ -321,7 +349,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": false,
       "visa_friction": "unspecified",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 247,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "dir-leeds_united-5340b17cd5",
@@ -385,7 +427,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": false,
       "visa_friction": "unspecified",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 614,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 11,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "dir-sc_cambuur-f757509bb9",
@@ -450,7 +506,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": false,
       "visa_friction": "unspecified",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 351,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "dir-gotham_fc-c751835c21",
@@ -649,7 +719,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-14T13:37:25Z",
-      "days_open": 13,
+      "days_open": 14,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -694,7 +764,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": false,
       "visa_friction": "unspecified",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html+pdf",
+          "word_count": 855,
+          "snapshot_count": 1,
+          "essential_count": 23,
+          "desirable_count": 0,
+          "has_attachment": true,
+          "attachment_url": "https://cdn.shopify.com/s/files/1/0705/7352/3240/files/Head_of_Academy_Analysis_-_Job_Advert_-_December_2026.pdf?v=1797252203",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "dir-fulham-df199690a5",
@@ -822,7 +906,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": false,
       "visa_friction": "unspecified",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 379,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "dir-clube_do_remo-d2989b3884",
@@ -886,7 +984,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": false,
       "visa_friction": "unspecified",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 1942,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "dir-union_saint_gilloise-846f7a4f88",
@@ -950,7 +1062,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": false,
       "visa_friction": "unspecified",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 587,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "dir-go_ahead_eagles-fa74200732",
@@ -969,7 +1095,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-05T20:34:35Z",
-      "days_open": 22,
+      "days_open": 23,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 2,
@@ -1014,7 +1140,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": false,
       "visa_friction": "unspecified",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 620,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "dir-go_ahead_eagles-68a73d4f5c",
@@ -1033,7 +1173,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-05T20:34:35Z",
-      "days_open": 22,
+      "days_open": 23,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 2,
@@ -1078,7 +1218,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": false,
       "visa_friction": "unspecified",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 620,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "dir-aik_fotboll-7c3663e37c",
@@ -1097,7 +1251,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-05T13:49:58Z",
-      "days_open": 22,
+      "days_open": 23,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -1143,7 +1297,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": false,
       "visa_friction": "unspecified",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 592,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "dir-burton_albion-613269991b",
@@ -1162,7 +1330,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-05T13:07:09Z",
-      "days_open": 22,
+      "days_open": 23,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -1211,7 +1379,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": true,
       "visa_friction": "local_only_likely",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 697,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "dir-seattle_sounders-f3bb20f32a",
@@ -1419,7 +1601,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": false,
       "visa_friction": "unspecified",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html+js",
+          "word_count": 48,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "dir-birmingham_city-e957564304",
@@ -1483,7 +1679,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": false,
       "visa_friction": "unspecified",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html+js",
+          "word_count": 50,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "dir-birmingham_city-ab5e371a92",
@@ -1547,7 +1757,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": false,
       "visa_friction": "unspecified",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html+js",
+          "word_count": 47,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "dir-fulham-b8e5ee518f",
@@ -1566,12 +1790,12 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T22:40:54Z",
-      "days_open": 29,
+      "days_open": 30,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 2,
       "club_total_roles_seen": 2,
-      "urgency_tier": "active",
+      "urgency_tier": "evergreen",
       "summary": "The National Academy scouting team is responsible for identifying and monitoring players either from grassroots or other Academies in national regions. They will complete reports on players and share information with other Academy staff to develop a range of player intelligence across the local area. There is a particular interest for us to recruit within the following teams: - Grassroots – Midlan",
       "requirements": [
         "Scouting / Talent ID",
@@ -1611,7 +1835,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": false,
       "visa_friction": "local_only_likely",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "hibob_api",
+          "word_count": 264,
+          "snapshot_count": 1,
+          "essential_count": 9,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "dir-fc_augsburg-f98f5be97e",
@@ -1630,12 +1868,12 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T21:30:20Z",
-      "days_open": 29,
+      "days_open": 30,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 2,
       "club_total_roles_seen": 2,
-      "urgency_tier": "active",
+      "urgency_tier": "evergreen",
       "summary": "Du willst unsere Scoutingstrukturen weiterentwickeln, ein Team führen und die Identifikation vielversprechender Nachwuchsspieler vorantreiben? Dann bist Du bei uns genau richtig! Bewirb Dich jetzt als Koordinator*in Scouting (m/w/d) und gestalte die Zukunft des FCA-Nachwuchses aktiv mit! Du willst unsere Scoutingstrukturen weiterentwickeln, ein Team führen und die Identifikation vielversprechender Nachwuchsspieler vorantreiben? Dann bist Du bei u",
       "requirements": [
         "Scouting / Talent ID",
@@ -1675,7 +1913,21 @@
       "driving_required": true,
       "safeguarding_dbs_required": false,
       "visa_friction": "unspecified",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 527,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "dir-lincoln_city-96a2bd65b4",
@@ -1694,12 +1946,12 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T21:30:20Z",
-      "days_open": 29,
+      "days_open": 30,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
       "club_total_roles_seen": 1,
-      "urgency_tier": "active",
+      "urgency_tier": "evergreen",
       "summary": "Volunteer Academy Scout Company Name: Lincoln City Location: Lincoln Vacancy Type: Volunteer Position: Academy Non-Coaching Salary Details: Not Specified Advertising End Date: 30 Jun 2027 At Lincoln City Football Club, we believe that people make the difference and accordingly, we don't just look for the usual job requirements. As well as being experts in their technical areas, all of our team members demonstrate and",
       "requirements": [
         "Scouting / Talent ID",
@@ -1743,7 +1995,21 @@
       "driving_required": true,
       "safeguarding_dbs_required": false,
       "visa_friction": "local_only_likely",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 1109,
+          "snapshot_count": 1,
+          "essential_count": 11,
+          "desirable_count": 10,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "dir-cercle_brugge-bcc11f8165",
@@ -1762,12 +2028,12 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 29,
+      "days_open": 30,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
       "club_total_roles_seen": 1,
-      "urgency_tier": "active",
+      "urgency_tier": "evergreen",
       "summary": "Cercle Brugge is a football club in full expansion. To continue translating this growth into strong results, we are constantly looking for talented individuals to help us achieve our goals. Why Work at Cercle? Cercle Brugge is a well-established name in professional football. You’ll have the opportunity to experience professional football up close and collaborate with passionate colleagues who share a common drive: d",
       "requirements": [
         "Scouting / Talent ID",
@@ -1912,12 +2178,12 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 29,
+      "days_open": 30,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
       "club_total_roles_seen": 1,
-      "urgency_tier": "active",
+      "urgency_tier": "evergreen",
       "summary": "Binnen onze Opleiding zijn we voor het seizoen 2026/2027 op zoek naar een videoanalist die in de weekenden (voornamelijk zaterdag) beschikbaar is om wedstrijden vast te leggen, te analyseren en trainers inhoudelijk te ondersteunen",
       "requirements": [
         "Dutch",
@@ -1958,7 +2224,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": false,
       "visa_friction": "unspecified",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 746,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "dir-rsc_anderlecht-bed0452be6",
@@ -1977,12 +2257,12 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 29,
+      "days_open": 30,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
       "club_total_roles_seen": 1,
-      "urgency_tier": "active",
+      "urgency_tier": "evergreen",
       "summary": "Stage Data Engineer JOB DESCRIPTION The Technology team at RSC Anderlecht designs and oversees the club’s entire data architecture, forming the digital backbone of the organisation. As a Data Engineer Intern, you will spend at least 10 weeks helping build a data warehouse for the club’s non-sporting data. You will develop data pipelines, structure data according to a medallion architecture (Bronze/Silver/Gold) and perform analyses on the resulting data. You will help develop the project into a fully-fledged product and document your work thoroughly to ensure it remains maintainable and can be handed over effectively. You will work independent",
       "requirements": [
         "Data / Quantitative",
@@ -2084,12 +2364,12 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 29,
+      "days_open": 30,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 2,
       "club_total_roles_seen": 2,
-      "urgency_tier": "active",
+      "urgency_tier": "evergreen",
       "summary": "J e u g - d o p - l e i - d i n g Jeugdopleiding Assistent-keeperstrainer Assistent-scheidsrechter O19 Assistent-trainer (O12/O14/O15) Assistent-trainer (O17/O19/O21) Gastgezin Jeugdscout/relatiebeheerder omgeving Lemmer Krachttrainer (O17/O19) Livereporter Performance coach (O17/O19) Teammanager O14 Verzorger O17 Videoanalist",
       "requirements": [
         "Dutch",
@@ -2130,7 +2410,21 @@
       "driving_required": true,
       "safeguarding_dbs_required": false,
       "visa_friction": "unspecified",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 427,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "dir-sc_heerenveen-4f533c3eeb",
@@ -2149,12 +2443,12 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 29,
+      "days_open": 30,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
       "club_total_roles_seen": 1,
-      "urgency_tier": "active",
+      "urgency_tier": "evergreen",
       "summary": "Ben jij woonachtig in Noord-Nederland? Heb je daarnaast affiniteit met voetbal en ervaring met jeugdscouting? Dan zoeken we jou! Wat ga je doen? Als Vrijwillige Jeugdscout representeer je de club sc Heerenveen. Je hebt een cruciale rol in het in kaart brengen van kinderen met voetbalpotentie voor de Vooropleiding (VO) en Onderbouw (OB). Dit doe je in een uitdagende omgeving waarin de ontwikkeling van de individuele teamspeler centraal staat. Je werkt nauw samen met de Coördinator Regionale Jeugdscouting en zal je uiteraard contact hebben met collega scouts. Binnen de gemaakte afspraken ben je in staat zelfstandig te werken. Je hebt kennis en ervaring op het gebied van talentherkenning. Je beschikt over een netwerk in de regio. Passie voor voetbal en werken met mensen is een pre. In deze functie ga je gestructureerd te werk, ben je pro-actie en neem je de leiding. Je bent verantwoordelijk",
       "requirements": [
         "Dutch",
@@ -2195,7 +2489,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": false,
       "visa_friction": "unspecified",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 406,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "dir-wolverhampton_wanderers-e7d7145080",
@@ -2214,12 +2522,12 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 29,
+      "days_open": 30,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
       "club_total_roles_seen": 1,
-      "urgency_tier": "active",
+      "urgency_tier": "evergreen",
       "summary": "Vacancies The way to do great work is to love what you do All of our latest job vacancies will be published below. We are Wolves. English football’s original innovators. As a founding member of the Football League, we boast one of the richest histories in the beautiful game, shaping modern football while always staying true to our Old Gold roots. Our purpose is to make our pack proud by uniting our city, inspiring our communities and delivering unforgettable moments. We challenge ourselves to be brave, embrace new ideas and take ownership of our actions, while earning trust through integrity, respect and humility. United as One Pack, we care",
       "requirements": [
         "Scouting / Talent ID",
@@ -2259,7 +2567,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": true,
       "visa_friction": "local_only_likely",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html+pdf",
+          "word_count": 1633,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": true,
+          "attachment_url": "https://wolves.useplaymaker.com/media/k0leoxnv/jd-west-midlands-regional-scout.pdf",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "eu-pfsa-network",
@@ -2312,7 +2634,7 @@
         "jd_confidence": "medium",
         "jd_char_count": 124,
         "jd_signal_families": 1,
-        "jd_source": "inline_summary"
+        "jd_source": "sqlite_cache"
       },
       "tools_required": [],
       "tools_all": [],
@@ -2323,7 +2645,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": false,
       "visa_friction": "unspecified",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 2526,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "eu-tm-europe",
@@ -2374,7 +2710,7 @@
         "jd_confidence": "medium",
         "jd_char_count": 5347,
         "jd_signal_families": 0,
-        "jd_source": "detail_page"
+        "jd_source": "sqlite_cache"
       },
       "tools_required": [],
       "tools_all": [],
@@ -2436,7 +2772,7 @@
         "jd_confidence": "medium",
         "jd_char_count": 3756,
         "jd_signal_families": 1,
-        "jd_source": "detail_page"
+        "jd_source": "sqlite_cache"
       },
       "tools_required": [],
       "tools_all": [],
@@ -2447,7 +2783,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": false,
       "visa_friction": "unspecified",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 620,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "eu-tactalyse",
@@ -2499,7 +2849,7 @@
         "jd_confidence": "medium",
         "jd_char_count": 1161,
         "jd_signal_families": 0,
-        "jd_source": "detail_page"
+        "jd_source": "sqlite_cache"
       },
       "tools_required": [],
       "tools_all": [],
@@ -2508,7 +2858,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": false,
       "visa_friction": "unspecified",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 147,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "na-tm-americas",
@@ -2559,7 +2923,7 @@
         "jd_confidence": "medium",
         "jd_char_count": 5541,
         "jd_signal_families": 1,
-        "jd_source": "detail_page"
+        "jd_source": "sqlite_cache"
       },
       "tools_required": [],
       "tools_all": [],
@@ -2629,7 +2993,7 @@
         "jd_confidence": "medium",
         "jd_char_count": 5122,
         "jd_signal_families": 0,
-        "jd_source": "detail_page"
+        "jd_source": "sqlite_cache"
       },
       "tools_required": [],
       "tools_all": [],
@@ -2694,7 +3058,7 @@
         "jd_confidence": "medium",
         "jd_char_count": 3439,
         "jd_signal_families": 1,
-        "jd_source": "detail_page"
+        "jd_source": "sqlite_cache"
       },
       "tools_required": [
         "Tracking Data"
@@ -2707,7 +3071,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": false,
       "visa_friction": "unspecified",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 513,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "sa-coaches-voice-tfa",
@@ -2758,7 +3136,7 @@
         "jd_confidence": "medium",
         "jd_char_count": 3015,
         "jd_signal_families": 0,
-        "jd_source": "detail_page"
+        "jd_source": "sqlite_cache"
       },
       "tools_required": [],
       "tools_all": [],
@@ -2767,7 +3145,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": false,
       "visa_friction": "unspecified",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 385,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "as-aiff-fifa-tds",
@@ -2818,7 +3210,7 @@
         "jd_confidence": "medium",
         "jd_char_count": 3084,
         "jd_signal_families": 0,
-        "jd_source": "detail_page"
+        "jd_source": "sqlite_cache"
       },
       "tools_required": [],
       "tools_all": [],
@@ -2827,7 +3219,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": false,
       "visa_friction": "unspecified",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 361,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "as-jleague-bench",
@@ -2878,7 +3284,7 @@
         "jd_confidence": "low",
         "jd_char_count": 122,
         "jd_signal_families": 0,
-        "jd_source": "inline_summary"
+        "jd_source": "sqlite_cache"
       },
       "tools_required": [],
       "tools_all": [],
@@ -2887,7 +3293,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": false,
       "visa_friction": "unspecified",
-      "jd_confidence": "low"
+      "jd_confidence": "low",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 572,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "as-aus-sportspeople",
@@ -2938,7 +3358,7 @@
         "jd_confidence": "medium",
         "jd_char_count": 6961,
         "jd_signal_families": 0,
-        "jd_source": "detail_page"
+        "jd_source": "sqlite_cache"
       },
       "tools_required": [],
       "tools_all": [],
@@ -2947,7 +3367,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": false,
       "visa_friction": "local_only_likely",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 336,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "af-sportdata-africa",
@@ -2999,7 +3433,7 @@
         "jd_confidence": "medium",
         "jd_char_count": 4036,
         "jd_signal_families": 0,
-        "jd_source": "detail_page"
+        "jd_source": "sqlite_cache"
       },
       "tools_required": [],
       "tools_all": [],
@@ -3008,7 +3442,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": false,
       "visa_friction": "unspecified",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 261,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "af-rtd-bench",
@@ -3059,7 +3507,7 @@
         "jd_confidence": "medium",
         "jd_char_count": 2358,
         "jd_signal_families": 0,
-        "jd_source": "detail_page"
+        "jd_source": "sqlite_cache"
       },
       "tools_required": [],
       "tools_all": [],
@@ -3068,7 +3516,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": false,
       "visa_friction": "unspecified",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 184,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "eco_63cf97b5d228",
@@ -3084,7 +3546,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-28T12:50:05Z",
+      "first_seen_utc": "2026-12-28T23:37:00Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -3153,107 +3615,20 @@
         "annual_min": 27000,
         "annual_max": 45000,
         "raw": "€27.000 — €45.000"
-      }
-    },
-    {
-      "id": "eco_b802a052988a",
-      "org": "Hudl (StatsBomb / Wyscout)",
-      "title": "Solutions Consultant II",
-      "url": "https://job-boards.greenhouse.io/hudl/jobs/8493212",
-      "location": "Brazil",
-      "country": "United Kingdom",
-      "lat": 51.5074,
-      "lon": -0.1278,
-      "track": "Video Analysis",
-      "source_type": "ecosystem_tier2",
-      "org_tier": "tier2_ecosystem",
-      "org_category": "data_vendor",
-      "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-28T12:50:05Z",
-      "days_open": 0,
-      "repost_count": 0,
-      "is_reposted": false,
-      "urgency_tier": "new_today",
-      "jd_structured": {
-        "tools_required": [
-          "Wyscout",
-          "Hudl",
-          "StatsBomb",
-          "Python",
-          "SQL",
-          "Tableau"
-        ],
-        "tools_nice_to_have": [],
-        "tools_all": [
-          "Wyscout",
-          "Hudl",
-          "StatsBomb",
-          "Python",
-          "SQL",
-          "Tableau"
-        ],
-        "languages_required": [
-          "English",
-          "Spanish",
-          "Portuguese"
-        ],
-        "languages_preferred": [],
-        "badges_required": [],
-        "degrees_mentioned": [
-          "BSc / Bachelor's"
-        ],
-        "driving_required": false,
-        "safeguarding_dbs_required": false,
-        "salary_min": 138000,
-        "salary_max": 138000,
-        "salary_currency": "USD",
-        "salary_period": "annual",
-        "salary_annual_min": 138000,
-        "salary_annual_max": 138000,
-        "salary_raw": "$138.000",
-        "comp_signal": "explicit_salary",
-        "visa_friction": "unspecified",
-        "visa_sponsorship_stated": false,
-        "visa_signals": [],
-        "jd_confidence": "high",
-        "jd_char_count": 5744,
-        "jd_signal_families": 4,
-        "jd_source": "sqlite_cache"
       },
-      "tools_required": [
-        "Wyscout",
-        "Hudl",
-        "StatsBomb",
-        "Python",
-        "SQL",
-        "Tableau"
-      ],
-      "tools_all": [
-        "Wyscout",
-        "Hudl",
-        "StatsBomb",
-        "Python",
-        "SQL",
-        "Tableau"
-      ],
-      "languages_required": [
-        "English",
-        "Spanish",
-        "Portuguese"
-      ],
-      "badges_required": [],
-      "driving_required": false,
-      "safeguarding_dbs_required": false,
-      "visa_friction": "unspecified",
-      "jd_confidence": "high",
-      "salary_extracted": {
-        "min": 138000,
-        "max": 138000,
-        "currency": "USD",
-        "period": "annual",
-        "annual_min": 138000,
-        "annual_max": 138000,
-        "raw": "$138.000"
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 918,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
       }
     },
     {
@@ -3270,7 +3645,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-28T12:50:05Z",
+      "first_seen_utc": "2026-12-28T23:37:00Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -3359,6 +3734,135 @@
         "annual_min": 45000,
         "annual_max": 75000,
         "raw": "£45,000 — £75,000"
+      },
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 807,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
+    },
+    {
+      "id": "eco_b802a052988a",
+      "org": "Hudl (StatsBomb / Wyscout)",
+      "title": "Solutions Consultant II",
+      "url": "https://job-boards.greenhouse.io/hudl/jobs/8493212",
+      "location": "Brazil",
+      "country": "United Kingdom",
+      "lat": 51.5074,
+      "lon": -0.1278,
+      "track": "Video Analysis",
+      "source_type": "ecosystem_tier2",
+      "org_tier": "tier2_ecosystem",
+      "org_category": "data_vendor",
+      "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
+      "first_seen_utc": "2026-12-28T23:37:00Z",
+      "days_open": 0,
+      "repost_count": 0,
+      "is_reposted": false,
+      "urgency_tier": "new_today",
+      "jd_structured": {
+        "tools_required": [
+          "Wyscout",
+          "Hudl",
+          "StatsBomb",
+          "Python",
+          "SQL",
+          "Tableau"
+        ],
+        "tools_nice_to_have": [],
+        "tools_all": [
+          "Wyscout",
+          "Hudl",
+          "StatsBomb",
+          "Python",
+          "SQL",
+          "Tableau"
+        ],
+        "languages_required": [
+          "English",
+          "Spanish",
+          "Portuguese"
+        ],
+        "languages_preferred": [],
+        "badges_required": [],
+        "degrees_mentioned": [
+          "BSc / Bachelor's"
+        ],
+        "driving_required": false,
+        "safeguarding_dbs_required": false,
+        "salary_min": 138000,
+        "salary_max": 138000,
+        "salary_currency": "USD",
+        "salary_period": "annual",
+        "salary_annual_min": 138000,
+        "salary_annual_max": 138000,
+        "salary_raw": "$138.000",
+        "comp_signal": "explicit_salary",
+        "visa_friction": "unspecified",
+        "visa_sponsorship_stated": false,
+        "visa_signals": [],
+        "jd_confidence": "high",
+        "jd_char_count": 5744,
+        "jd_signal_families": 4,
+        "jd_source": "sqlite_cache"
+      },
+      "tools_required": [
+        "Wyscout",
+        "Hudl",
+        "StatsBomb",
+        "Python",
+        "SQL",
+        "Tableau"
+      ],
+      "tools_all": [
+        "Wyscout",
+        "Hudl",
+        "StatsBomb",
+        "Python",
+        "SQL",
+        "Tableau"
+      ],
+      "languages_required": [
+        "English",
+        "Spanish",
+        "Portuguese"
+      ],
+      "badges_required": [],
+      "driving_required": false,
+      "safeguarding_dbs_required": false,
+      "visa_friction": "unspecified",
+      "jd_confidence": "high",
+      "salary_extracted": {
+        "min": 138000,
+        "max": 138000,
+        "currency": "USD",
+        "period": "annual",
+        "annual_min": 138000,
+        "annual_max": 138000,
+        "raw": "$138.000"
+      },
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 924,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
       }
     },
     {
@@ -3375,7 +3879,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-28T12:50:05Z",
+      "first_seen_utc": "2026-12-28T23:37:00Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -3448,11 +3952,33 @@
         "annual_min": 39000,
         "annual_max": 65000,
         "raw": "€39.000 — €65.000"
+      },
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 869,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
       }
     }
   ],
   "metadata": {
     "ecosystem_tier2_count": 4,
-    "ecosystem_tier2_utc": "2026-12-28T12:50:13Z"
+    "ecosystem_tier2_utc": "2026-12-28T23:37:06Z",
+    "jd_intelligence_utc": "2026-12-28T23:37:07Z",
+    "jd_intelligence_stats": {
+      "total": 49,
+      "cache_hits": 49,
+      "fetched": 0,
+      "high_conf": 10,
+      "with_salary": 6
+    }
   }
 }
