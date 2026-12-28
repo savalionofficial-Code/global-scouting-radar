@@ -743,17 +743,28 @@ function renderContinents() {
   }));
 }
 
+function normCompetition(o) {
+  const raw = o && typeof o.competition === "string" ? o.competition.trim() : "";
+  return raw || "Football Ecosystem / Vendor";
+}
+
 function renderLeagues(filterText = "") {
   const counts = new Map();
-  state.opportunities.forEach(o => counts.set(o.competition, (counts.get(o.competition) || 0) + 1));
+  state.opportunities.forEach(o => {
+    const comp = normCompetition(o);
+    if (o && (!o.competition || typeof o.competition !== "string")) o.competition = comp;
+    counts.set(comp, (counts.get(comp) || 0) + 1);
+  });
   const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
-  const q = filterText.trim().toLowerCase();
+  const q = String(filterText || "").trim().toLowerCase();
   const opts = document.getElementById("leagueOptions");
+  if (!opts) return;
   opts.innerHTML = sorted
-    .filter(([name]) => !q || name.toLowerCase().includes(q))
+    .filter(([name]) => !q || String(name).toLowerCase().includes(q))
     .map(([name, cnt]) => {
-      const checked = state.selectedLeagues.has(name) ? "checked" : "";
-      return `<div class="combo-opt"><label><input type="checkbox" value="${name.replace(/"/g, "&quot;")}" ${checked} /><span>${name}</span></label><span style="color:var(--muted)">${cnt}</span></div>`;
+      const safeName = String(name || "Football Ecosystem / Vendor");
+      const checked = state.selectedLeagues.has(safeName) ? "checked" : "";
+      return `<div class="combo-opt"><label><input type="checkbox" value="${safeName.replace(/"/g, "&quot;")}" ${checked} /><span>${safeName}</span></label><span style="color:var(--muted)">${cnt}</span></div>`;
     }).join("");
   opts.querySelectorAll("input[type=checkbox]").forEach(cb => cb.addEventListener("change", () => {
     if (cb.checked) state.selectedLeagues.add(cb.value);
@@ -1226,8 +1237,13 @@ window.refreshOpportunities = async function(customUrl) {
     const payload = await resp.json();
     const list = Array.isArray(payload) ? payload : (payload.opportunities || payload.items || payload.data || []);
     if (list.length) {
+      list.forEach(o => {
+        if (o && (typeof o.competition !== "string" || !o.competition.trim())) {
+          o.competition = "Football Ecosystem / Vendor";
+        }
+      });
       state.opportunities = list;
-      renderLeagues();
+      try { renderLeagues(); } catch (e) { console.warn("renderLeagues failed:", e); }
       renderAll(false);
       document.getElementById("feedSyncStatus").textContent = `Synced ${list.length} live opportunities from feed.`;
       showToast(`Synced ${list.length} opportunities from live feed.`);
