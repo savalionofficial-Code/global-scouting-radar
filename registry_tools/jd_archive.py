@@ -747,6 +747,19 @@ def compute_snapshot_diff(
     }
 
 
+CHALLENGE_INTERSTITIAL_RE = re.compile(
+    r"(?:just a moment\.\.\.|performing security verification|checking your browser|"
+    r"cf-browser-verification|verify you are human|waiting for [a-z0-9.-]+ to respond|"
+    r"enable javascript and cookies to continue|attention required! \| cloudflare)",
+    re.I,
+)
+
+
+def _is_challenge_page(text: str, raw_html: str = "") -> bool:
+    sample = (text or "")[:1500] + "\n" + (raw_html or "")[:4000]
+    return bool(CHALLENGE_INTERSTITIAL_RE.search(sample))
+
+
 def _curl_cffi_get(url: str, *, timeout: int = 18) -> tuple[int, bytes, str, str | None, str | None]:
     # Optional TLS-impersonated HTTP GET via curl_cffi (bypasses basic WAF/Cloudflare 403s).
     try:
@@ -949,7 +962,7 @@ def _fetch_js_fallback_batch(
                         page.wait_for_load_state("networkidle", timeout=6000)
                     except Exception:
                         pass
-                    page.wait_for_timeout(1400)
+                    page.wait_for_timeout(1500)
 
                     raw_html = page.content() or ""
                     try:
@@ -957,17 +970,66 @@ def _fetch_js_fallback_batch(
                     except Exception:
                         inner_txt = ""
 
+                    # Wait for Cloudflare / WAF verification redirect (e.g. TeamWork Online) to finish
+                    for _ in range(9):
+                        if not _is_challenge_page(inner_txt, raw_html):
+                            break
+                        page.wait_for_timeout(1600)
+                        try:
+                            page.wait_for_load_state("domcontentloaded", timeout=4000)
+                        except Exception:
+                            pass
+                        try:
+                            raw_html = page.content() or ""
+                            inner_txt = page.inner_text("body") or ""
+                        except Exception:
+                            break
+
+                    if _is_challenge_page(inner_txt, raw_html):
+                        continue
+
+                    # Detect generic SPA job-board index pages (e.g. HiBob /jobs) so we can click into each specific role
+                    path_lc = urllib.parse.urlsplit(url).path.rstrip("/").lower()
+                    is_spa_index = ("hibob.com" in url.lower()) or path_lc.endswith(("/jobs", "/careers", "/vacancies"))
+
                     for opp, rkey, _ in url_to_jobs[url]:
+                        rtitle = str(opp.get("title") or "").strip()
+                        role_html = raw_html
+                        role_txt = inner_txt
+                        role_url = url
+
+                        if is_spa_index and rtitle and len(rtitle) >= 6:
+                            try:
+                                if page.url.rstrip("/") != url.rstrip("/"):
+                                    page.goto(url, wait_until="domcontentloaded", timeout=timeout_ms)
+                                    page.wait_for_timeout(1200)
+                                loc = page.get_by_text(rtitle, exact=False).first
+                                if loc.count() > 0:
+                                    loc.click(timeout=5000)
+                                    try:
+                                        page.wait_for_load_state("networkidle", timeout=5000)
+                                    except Exception:
+                                        pass
+                                    page.wait_for_timeout(1400)
+                                    cand_html = page.content() or ""
+                                    cand_txt = page.inner_text("body") or ""
+                                    if len(re.findall(r"[A-Za-z0-9]{2,}", cand_txt)) >= 40 and not _is_challenge_page(cand_txt, cand_html):
+                                        role_html = cand_html
+                                        role_txt = cand_txt
+                                        role_url = page.url or url
+                            except Exception:
+                                pass
+
                         pl = _build_html_spec_payload(
-                            raw_html,
-                            url,
-                            role_title=str(opp.get("title") or ""),
+                            role_html,
+                            role_url,
+                            role_title=rtitle,
                             status=status,
-                            rendered_text=inner_txt,
+                            rendered_text=role_txt,
                             base_source_kind="html+js",
                         )
                         wc = len(re.findall(r"[A-Za-z0-9]{2,}", str(pl.get("combined_text") or "")))
-                        if wc >= 20:
+                        if wc >= 20 and not _is_challenge_page(str(pl.get("combined_text") or "")):
                             pl["via_js_fallback"] = True
                             rescued[rkey] = pl
                 except Exception:
@@ -1203,10 +1265,10 @@ def sync_live_specs(
                 "SELECT etag, last_modified, last_checked_utc, snapshot_count FROM jd_fetch_state WHERE role_key = ?",
                 (rkey,),
             ).fetchone()
-            etag = st[0] if st else None
-            lm = st[1] if st else None
-            last_chk = parse_iso_utc(st[2]) if st else None
             prev_snaps = int(st[3] or 0) if st else 0
+            etag = (st[0] if st else None) if prev_snaps > 0 else None
+            lm = (st[1] if st else None) if prev_snaps > 0 else None
+            last_chk = parse_iso_utc(st[2]) if st else None
             if not force_refetch and last_chk is not None:
                 age_hrs = (now_dt - last_chk).total_seconds() / 3600.0
                 if age_hrs < drift_hours and not (js_fallback and prev_snaps == 0):
