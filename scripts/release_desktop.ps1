@@ -242,9 +242,23 @@ try {
         "--windowed",
         "--name", "GlobalScoutingRadar",
         "--icon", $icoFull,
-        "--add-data", "frontend;frontend",
-        "--add-data", "data;data"
+        "--add-data", "frontend;frontend"
     )
+    $runtimeDataFiles = @(
+        "opportunities.json",
+        "coverage_summary.json",
+        "regional_purchasing_power.geojson",
+        "regional_purchasing_power.js",
+        "market_telemetry.json",
+        "seasonal_hiring.json",
+        "region_profiles.json"
+    )
+    foreach ($df in $runtimeDataFiles) {
+        $srcDf = Join-Path $RepoRoot ("data\" + $df)
+        if (Test-Path $srcDf) {
+            $pyiArgs += @("--add-data", ("data\" + $df + ";data"))
+        }
+    }
     if (Test-Path (Join-Path $RepoRoot "assets")) {
         $pyiArgs += @("--add-data", "assets;assets")
     }
@@ -297,6 +311,14 @@ try {
     Write-Host ("  Executable : {0}" -f $exePath)
     Write-Host ("  Icon       : {0}" -f $icoFull)
     Write-Host "  Feeds      : data\opportunities.json, data\market_telemetry.json, data\seasonal_hiring.json"
+
+    $wvDefault = Join-Path $env:APPDATA "GlobalScoutingRadar\webview_storage\EBWebView\Default"
+    foreach ($sub in @("Cache", "Code Cache", "Service Worker")) {
+        $target = Join-Path $wvDefault $sub
+        if (Test-Path $target) {
+            Remove-Item $target -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
 
     if ($LaunchAfter) {
         Write-Host "  Launching GlobalScoutingRadar.exe..." -ForegroundColor Cyan

@@ -93,7 +93,8 @@
     state.loadPromise = (async () => {
       for (const u of DATA_URLS) {
         try {
-          const resp = await fetch(u, { cache: "no-cache" });
+          const sep = u.includes("?") ? "&" : "?";
+          const resp = await fetch(u + sep + "v=" + Date.now(), { cache: "no-store" });
           if (!resp.ok) continue;
           const json = await resp.json();
           if (json && typeof json.regions === "object") {
@@ -607,7 +608,8 @@
     const policy = mb.family_policy || null;
     const hh = state.householdMode || "solo";
 
-    if (!cluster && !airport && !oecd && !policy) return "";
+    const hasSchools = Boolean((activeTown && activeTown.domestic_schools) || (region && region.domestic_schools));
+    if (!cluster && !airport && !oecd && !policy && !hasSchools) return "";
 
     let kpiHtml = "";
     if (cluster || airport) {
@@ -709,7 +711,8 @@
         "</div>";
     }
 
-    return kpiHtml + oecdHtml + policyHtml;
+    const schoolsHtml = buildDomesticSchoolsHtml(region, activeTown);
+    return kpiHtml + schoolsHtml + oecdHtml + policyHtml;
   }
 
   function buildLiveHereHtml(region, opp) {
