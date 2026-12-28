@@ -396,10 +396,11 @@
     const feedUrl = window.GSR_FEED_URL || state.desktopStatus.feed_url || "";
     const covUrl = window.GSR_COVERAGE_URL || state.desktopStatus.coverage_url || "";
 
-    const [oppsRaw, covRaw, seasRaw] = await Promise.all([
+    const [oppsRaw, covRaw, seasRaw, specMapRaw] = await Promise.all([
       fetchJsonSafe([feedUrl, "/data/opportunities.json"]),
       fetchJsonSafe([covUrl, "/data/coverage_summary.json"]),
-      fetchJsonSafe(["/data/seasonal_hiring.json"])
+      fetchJsonSafe(["/data/seasonal_hiring.json"]),
+      fetchJsonSafe(["/api/v1/spec-intel"])
     ]);
 
     if (oppsRaw) {
@@ -408,6 +409,7 @@
     }
     if (covRaw && typeof covRaw === "object") state.coverage = covRaw;
     if (seasRaw && typeof seasRaw === "object") state.seasonal = seasRaw;
+    if (specMapRaw && specMapRaw.ok) state.localSpecMap = specMapRaw;
 
     if (!state.regions) {
       fetchJsonSafe(["/data/region_profiles.json"]).then((rp) => {
@@ -493,8 +495,21 @@
     return SPEC_FLAG_LABELS[k] || String(k || "").replace(/_/g, " ");
   }
 
+  function resolveLocalSpec(opp) {
+    if (!opp) return null;
+    if (opp.jd_intel && opp.jd_intel.spec_intel) return opp.jd_intel.spec_intel;
+    const m = state.localSpecMap;
+    if (!m) return null;
+    const rid = String(opp.id || "");
+    const url = String(opp.url || opp.applyUrl || "");
+    const org = String(opp.club_id || opp.org || opp.club || "unknown").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "unknown";
+    const title = String(opp.title || "role").toLowerCase().replace(/\([^)]*\)/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
+    const base = org + "|" + title;
+    return (m.by_id && m.by_id[rid]) || (m.by_url && m.by_url[url]) || (m.by_base && m.by_base[base]) || null;
+  }
+
   function buildSpecIntelChips(opp) {
-    const si = opp && opp.jd_intel && opp.jd_intel.spec_intel;
+    const si = resolveLocalSpec(opp);
     if (!si || typeof si !== "object") return [];
     const out = [];
     if (si.has_attachment && si.attachment_url) {
@@ -518,7 +533,7 @@
   }
 
   function buildSpecDiffHtml(opp) {
-    const si = opp && opp.jd_intel && opp.jd_intel.spec_intel;
+    const si = resolveLocalSpec(opp);
     if (!si || typeof si !== "object") return "";
     const soft = Array.isArray(si.softening_flags) ? si.softening_flags : [];
     const hasDrift = Boolean(si.diff_summary) || Number(si.snapshot_count || 0) > 1 || soft.length > 0;

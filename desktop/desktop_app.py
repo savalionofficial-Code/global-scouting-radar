@@ -245,6 +245,96 @@ class DualRootHTTPHandler(http.server.SimpleHTTPRequestHandler):
                 arch_p = alt
         return opps_p, arch_p
 
+    def _build_spec_intel_map(self) -> dict[str, Any]:
+        import sqlite3 as _sq
+        _, arch_p = self._resolve_opps_and_archive()
+        pub_p = self._data_dir / "scouting_history.db"
+        by_id: dict[str, Any] = {}
+        by_url: dict[str, Any] = {}
+        by_base: dict[str, Any] = {}
+
+        def _store(rid: str, url: str, rkey: str, obj: dict[str, Any]) -> None:
+            if rid and rid not in by_id:
+                by_id[rid] = obj
+            if url and url not in by_url:
+                by_url[url] = obj
+            parts = str(rkey or "").split("|")
+            if len(parts) >= 2:
+                base = f"{parts[0]}|{parts[1]}"
+                if base not in by_base:
+                    by_base[base] = obj
+
+        if arch_p.exists():
+            try:
+                conn = _sq.connect(str(arch_p))
+                diff_map: dict[str, tuple[Any, Any, str]] = {}
+                for rk, sf, uf, ds in conn.execute(
+                    "SELECT role_key, softening_flags, urgency_flags, diff_summary "
+                    "FROM jd_diffs ORDER BY diff_utc DESC, diff_id DESC"
+                ):
+                    if rk not in diff_map:
+                        diff_map[rk] = (json.loads(sf or "[]"), json.loads(uf or "[]"), str(ds or ""))
+
+                cnt_map = {
+                    rk: int(c)
+                    for rk, c in conn.execute("SELECT role_key, COUNT(*) FROM jd_snapshots GROUP BY role_key")
+                }
+
+                for rk, rid, url, skind, att_j, wc, sig_j in conn.execute(
+                    "SELECT role_key, role_id, url, source_kind, attachment_urls, word_count, signals_json "
+                    "FROM jd_snapshots ORDER BY captured_utc DESC, snapshot_id DESC"
+                ):
+                    sigs = json.loads(sig_j or "{}")
+                    atts = json.loads(att_j or "[]")
+                    d_soft, d_urg, d_sum = diff_map.get(rk, ([], list(sigs.get("urgency_hits") or []), ""))
+                    obj = {
+                        "source_kind": str(skind or "html"),
+                        "word_count": int(wc or 0),
+                        "snapshot_count": int(cnt_map.get(rk, 1)),
+                        "essential_count": int(sigs.get("essential_count", 0)),
+                        "desirable_count": int(sigs.get("desirable_count", 0)),
+                        "has_attachment": bool(atts),
+                        "attachment_url": atts[0] if atts else "",
+                        "softening_flags": d_soft,
+                        "urgency_flags": d_urg,
+                        "diff_summary": d_sum,
+                    }
+                    _store(str(rid or ""), str(url or ""), str(rk or ""), obj)
+                conn.close()
+            except Exception:
+                pass
+
+        if pub_p.exists():
+            try:
+                pconn = _sq.connect(str(pub_p))
+                has_tbl = pconn.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='jd_spec_telemetry'"
+                ).fetchone()
+                if has_tbl:
+                    for rk, rid, url, skind, wc, scnt, ec, dc, ha, au, sf, uf, ds in pconn.execute(
+                        "SELECT role_key, role_id, url, source_kind, word_count, snapshot_count, "
+                        "essential_count, desirable_count, has_attachment, attachment_url, "
+                        "softening_flags, urgency_flags, diff_summary FROM jd_spec_telemetry"
+                    ):
+                        obj = {
+                            "source_kind": str(skind or "html"),
+                            "word_count": int(wc or 0),
+                            "snapshot_count": int(scnt or 1),
+                            "essential_count": int(ec or 0),
+                            "desirable_count": int(dc or 0),
+                            "has_attachment": bool(ha),
+                            "attachment_url": str(au or ""),
+                            "softening_flags": json.loads(sf or "[]"),
+                            "urgency_flags": json.loads(uf or "[]"),
+                            "diff_summary": str(ds or ""),
+                        }
+                        _store(str(rid or ""), str(url or ""), str(rk or ""), obj)
+                pconn.close()
+            except Exception:
+                pass
+
+        return {"ok": True, "count": len(by_id), "by_id": by_id, "by_url": by_url, "by_base": by_base}
+
     def do_OPTIONS(self) -> None:
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", "*")
@@ -254,6 +344,9 @@ class DualRootHTTPHandler(http.server.SimpleHTTPRequestHandler):
 
     def do_GET(self) -> None:
         split = urllib.parse.urlsplit(self.path)
+        if split.path == "/api/v1/spec-intel":
+            self._send_json(self._build_spec_intel_map())
+            return
         if split.path == "/health":
             opps_p, arch_p = self._resolve_opps_and_archive()
             cnt = 0

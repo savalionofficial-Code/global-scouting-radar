@@ -1146,6 +1146,49 @@
       document.head.appendChild(st);
     }
 
+    let localSpecMap = null;
+    let localSpecFetching = false;
+
+    function normBaseKey(opp) {
+      if (!opp) return "";
+      const org = String(opp.club_id || opp.org || opp.club || "unknown").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "unknown";
+      const title = String(opp.title || "role").toLowerCase().replace(/\([^)]*\)/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
+      return org + "|" + title;
+    }
+
+    function fetchLocalSpecMap() {
+      if (localSpecMap || localSpecFetching) return;
+      localSpecFetching = true;
+      fetch("/api/v1/spec-intel?t=" + Date.now(), { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d && d.ok) {
+            localSpecMap = d;
+            setTimeout(mountSpecIntel, 40);
+          }
+        })
+        .catch(() => {})
+        .finally(() => { localSpecFetching = false; });
+    }
+
+    function resolveSpecIntel(opp) {
+      if (!opp) return null;
+      if (opp.jd_intel && opp.jd_intel.spec_intel) return opp.jd_intel.spec_intel;
+      if (!localSpecMap) {
+        fetchLocalSpecMap();
+        return null;
+      }
+      const rid = String(opp.id || "");
+      const url = String(opp.url || opp.applyUrl || "");
+      const base = normBaseKey(opp);
+      return (localSpecMap.by_id && localSpecMap.by_id[rid])
+        || (localSpecMap.by_url && localSpecMap.by_url[url])
+        || (localSpecMap.by_base && localSpecMap.by_base[base])
+        || null;
+    }
+
+    fetchLocalSpecMap();
+
     function mountSpecIntel() {
       injectSpecStyles();
       const body = document.getElementById("gsrRiBody");
@@ -1153,7 +1196,7 @@
       if (!body || !tabFit || !tabFit.classList.contains("active")) return;
 
       const opp = window.GSRInspector && window.GSRInspector.getCurrent ? window.GSRInspector.getCurrent() : null;
-      const si = opp && opp.jd_intel && opp.jd_intel.spec_intel;
+      const si = resolveSpecIntel(opp);
       const existing = document.getElementById("gsrRiSpecIntelCard");
 
       if (!si || typeof si !== "object") {
