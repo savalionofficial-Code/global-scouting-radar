@@ -29,3 +29,6 @@ data/ui_debug_report.md
 
 # Local GeoNames & regional enrichment build cache
 data/cache/
+
+# Private local build caches & full JD spec archive
+data/cache/jd_archive.db

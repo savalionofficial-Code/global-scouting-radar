@@ -1,0 +1,1155 @@
+#!/usr/bin/env python3
+"""
+Global Scouting Radar -- Split-DB Full JD & PDF/DOCX Spec Archiver + Version Differ
+===================================================================================
+Captures full job descriptions and attached PDF/DOCX job packs locally while
+keeping the public GitHub repository completely free of verbatim club text:
+
+  1. Private Local Archive (`data/cache/jd_archive.db`, gitignored):
+       - `jd_fetch_state` : ETag, Last-Modified, HTTP status, drift schedule
+       - `jd_snapshots`   : Boilerplate-stripped HTML + PDF/DOCX attachment text,
+                            canonical combined_text, parsed Essential/Desirable
+                            rubric sections, and extracted hiring signals
+       - `jd_diffs`       : Full line-level diffs + softening & urgency flags
+  2. Public Derived Telemetry (`data/scouting_history.db`):
+       - `jd_spec_telemetry`: Copyright-safe hashes, word/rubric counts,
+                              softening/urgency flags & compact diff summaries
+                              (ZERO verbatim job description text)
+  3. Lean Projection (`data/opportunities.json`):
+       - Attaches compact `jd_intel.spec_intel` (~250 bytes/role) for UI badges.
+"""
+from __future__ import annotations
+
+import argparse
+import concurrent.futures
+import difflib
+import hashlib
+import html as html_lib
+import io
+import json
+import re
+import sqlite3
+import urllib.error
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+import zipfile
+from collections import Counter
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+try:
+    from pypdf import PdfReader  # type: ignore[import-not-found]
+except ImportError:
+    PdfReader = None  # type: ignore[assignment]
+
+ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_ARCHIVE_DB = ROOT / "data" / "cache" / "jd_archive.db"
+DEFAULT_PUBLIC_DB = ROOT / "data" / "scouting_history.db"
+DEFAULT_OPPS = ROOT / "data" / "opportunities.json"
+
+USER_AGENT = (
+    "GlobalScoutingRadar/1.0 "
+    "(https://github.com/savalionofficial-Code/global-scouting-radar; spec intelligence)"
+)
+MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024  # 10 MB cap per PDF/DOCX job pack
+MAX_ATTACHMENTS_PER_ROLE = 2
+
+ARCHIVE_DDL = """
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS jd_fetch_state (
+    role_key          TEXT PRIMARY KEY,
+    role_id           TEXT NOT NULL,
+    url               TEXT NOT NULL,
+    etag              TEXT,
+    last_modified     TEXT,
+    last_http_status  INTEGER,
+    last_checked_utc  TEXT NOT NULL,
+    last_changed_utc  TEXT,
+    latest_hash       TEXT,
+    snapshot_count    INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS jd_snapshots (
+    snapshot_id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    role_key          TEXT NOT NULL,
+    role_id           TEXT NOT NULL,
+    org               TEXT NOT NULL,
+    title             TEXT NOT NULL,
+    url               TEXT NOT NULL,
+    captured_utc      TEXT NOT NULL,
+    source_kind       TEXT NOT NULL,
+    attachment_urls   TEXT NOT NULL DEFAULT '[]',
+    content_hash      TEXT NOT NULL,
+    word_count        INTEGER NOT NULL,
+    clean_html_text   TEXT NOT NULL,
+    attachment_text   TEXT NOT NULL DEFAULT '',
+    combined_text     TEXT NOT NULL,
+    sections_json     TEXT NOT NULL DEFAULT '{}',
+    signals_json      TEXT NOT NULL DEFAULT '{}',
+    UNIQUE(role_key, content_hash)
+);
+
+CREATE INDEX IF NOT EXISTS idx_jd_snapshots_role_time
+    ON jd_snapshots(role_key, captured_utc DESC);
+
+CREATE TABLE IF NOT EXISTS jd_diffs (
+    diff_id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    role_key           TEXT NOT NULL,
+    prev_snapshot_id   INTEGER NOT NULL REFERENCES jd_snapshots(snapshot_id) ON DELETE CASCADE,
+    curr_snapshot_id   INTEGER NOT NULL REFERENCES jd_snapshots(snapshot_id) ON DELETE CASCADE,
+    diff_utc           TEXT NOT NULL,
+    days_between       REAL NOT NULL,
+    change_ratio       REAL NOT NULL,
+    added_lines_json   TEXT NOT NULL DEFAULT '[]',
+    removed_lines_json TEXT NOT NULL DEFAULT '[]',
+    softening_flags    TEXT NOT NULL DEFAULT '[]',
+    urgency_flags      TEXT NOT NULL DEFAULT '[]',
+    diff_summary       TEXT NOT NULL DEFAULT ''
+);
+
+CREATE INDEX IF NOT EXISTS idx_jd_diffs_role_time
+    ON jd_diffs(role_key, diff_utc DESC);
+"""
+
+PUBLIC_TELEMETRY_DDL = """
+CREATE TABLE IF NOT EXISTS jd_spec_telemetry (
+    role_key          TEXT PRIMARY KEY,
+    role_id           TEXT NOT NULL,
+    org               TEXT NOT NULL,
+    title             TEXT NOT NULL,
+    url               TEXT NOT NULL,
+    captured_utc      TEXT NOT NULL,
+    source_kind       TEXT NOT NULL,
+    content_hash      TEXT NOT NULL,
+    word_count        INTEGER NOT NULL,
+    snapshot_count    INTEGER NOT NULL DEFAULT 1,
+    essential_count   INTEGER NOT NULL DEFAULT 0,
+    desirable_count   INTEGER NOT NULL DEFAULT 0,
+    has_attachment    INTEGER NOT NULL DEFAULT 0,
+    attachment_url    TEXT NOT NULL DEFAULT '',
+    softening_flags   TEXT NOT NULL DEFAULT '[]',
+    urgency_flags     TEXT NOT NULL DEFAULT '[]',
+    diff_summary      TEXT NOT NULL DEFAULT ''
+);
+"""
+
+
+def utc_now_iso() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def parse_iso_utc(ts: str | None) -> datetime | None:
+    if not ts:
+        return None
+    try:
+        return datetime.fromisoformat(ts.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def make_role_key(opp: dict[str, Any]) -> str:
+    """Stable key linking reposts across URL changes: club_or_org|normalized_title."""
+    org = str(opp.get("club_id") or opp.get("org") or opp.get("club") or "unknown").lower()
+    org = re.sub(r"[^a-z0-9]+", "_", org).strip("_") or "unknown"
+    title = str(opp.get("title") or "role").lower()
+    title = re.sub(r"\([^)]*\)", " ", title)
+    title = re.sub(r"[^a-z0-9]+", " ", title).strip()
+    return f"{org}|{title}"[:160]
+
+
+def ensure_archive_schema(conn: sqlite3.Connection) -> None:
+    conn.executescript(ARCHIVE_DDL)
+    conn.commit()
+
+
+def ensure_public_telemetry_schema(conn: sqlite3.Connection) -> None:
+    conn.executescript(PUBLIC_TELEMETRY_DDL)
+    conn.commit()
+
+
+ATTACH_GOOD_RE = re.compile(
+    r"(job\s*desc|person\s*spec|role\s*profile|candidate\s*pack|application\s*pack|"
+    r"job\s*pack|job\s*spec|vacancy\s*pack|full\s*details|download\s*jd|jd[\s_-])",
+    re.I,
+)
+ATTACH_REJECT_RE = re.compile(
+    r"(privacy|cookie|gdpr|gender\s*pay|modern\s*slavery|equal\s*opportunit|"
+    r"safeguarding\s*policy|accessibility|terms\s*(?:of|&)|conditions|handbook|"
+    r"annual\s*report|sustainability|edi\s*policy|diversity\s*monitoring|charter)",
+    re.I,
+)
+HREF_LINK_RE = re.compile(
+    r'<a\b[^>]*\bhref\s*=\s*(?:"([^"]+)"|\'([^\']+)\'|([^\s>]+))[^>]*>(.*?)</a>',
+    re.I | re.S,
+)
+
+
+def discover_attachment_urls(raw_html: str, base_url: str) -> list[str]:
+    if not raw_html or not base_url:
+        return []
+    scored: list[tuple[int, str]] = []
+    seen: set[str] = set()
+
+    for m in HREF_LINK_RE.finditer(raw_html):
+        href = html_lib.unescape((m.group(1) or m.group(2) or m.group(3) or "").strip())
+        if not href or href.startswith(("#", "mailto:", "javascript:", "tel:")):
+            continue
+        anchor = re.sub(r"<[^>]+>", " ", m.group(4) or "")
+        anchor = re.sub(r"\s+", " ", html_lib.unescape(anchor)).strip()
+        abs_url = urllib.parse.urljoin(base_url, href)
+        if not abs_url.startswith(("http://", "https://")) or abs_url in seen:
+            continue
+
+        hay = f"{abs_url} {anchor}"
+        if ATTACH_REJECT_RE.search(hay):
+            continue
+
+        path_lc = urllib.parse.urlsplit(abs_url).path.lower()
+        is_pdf = path_lc.endswith(".pdf") or ".pdf?" in abs_url.lower()
+        is_docx = path_lc.endswith(".docx") or ".docx?" in abs_url.lower()
+        looks_dl = any(tok in abs_url.lower() for tok in ("/download", "/attachment", "getdocument", "jobpack", "file="))
+
+        score = 0
+        if is_pdf:
+            score += 6
+        elif is_docx:
+            score += 5
+        elif looks_dl:
+            score += 2
+        else:
+            continue
+
+        if ATTACH_GOOD_RE.search(hay):
+            score += 8
+        elif is_pdf or is_docx:
+            score += 1
+        else:
+            continue
+
+        seen.add(abs_url)
+        scored.append((score, abs_url))
+
+    scored.sort(key=lambda x: (-x[0], len(x[1])))
+    return [u for _, u in scored[:MAX_ATTACHMENTS_PER_ROLE]]
+
+
+def _strip_repeated_pdf_headers_footers(pages: list[str]) -> str:
+    if len(pages) < 3:
+        return "\n\n".join(pages)
+    line_doc_freq: Counter[str] = Counter()
+    page_lines: list[list[str]] = []
+    for pg in pages:
+        lines = [re.sub(r"\s+", " ", ln).strip() for ln in pg.splitlines() if ln.strip()]
+        page_lines.append(lines)
+        for ln in set(lines):
+            if len(ln) <= 100:
+                line_doc_freq[ln] += 1
+
+    threshold = max(2, int(len(pages) * 0.6))
+    repeated = {ln for ln, cnt in line_doc_freq.items() if cnt >= threshold}
+    cleaned_pages: list[str] = []
+    for lines in page_lines:
+        kept = [ln for ln in lines if ln not in repeated]
+        if kept:
+            cleaned_pages.append("\n".join(kept))
+    return "\n\n".join(cleaned_pages)
+
+
+def extract_pdf_text(blob: bytes) -> tuple[str, bool]:
+    if not blob.startswith(b"%PDF-"):
+        return "", False
+    if PdfReader is None:
+        return "", False
+    try:
+        reader = PdfReader(io.BytesIO(blob))
+        pages: list[str] = []
+        for page in reader.pages[:30]:
+            try:
+                t = page.extract_text() or ""
+                if t.strip():
+                    pages.append(t)
+            except Exception:
+                continue
+        text = _strip_repeated_pdf_headers_footers(pages).strip()
+        word_cnt = len(re.findall(r"[A-Za-z0-9]{2,}", text))
+        if word_cnt < 30:
+            return "", True
+        return text, False
+    except Exception:
+        return "", False
+
+
+def extract_docx_text(blob: bytes) -> str:
+    if not blob.startswith(b"PK\x03\x04"):
+        return ""
+    try:
+        with zipfile.ZipFile(io.BytesIO(blob)) as zf:
+            if "word/document.xml" not in zf.namelist():
+                return ""
+            xml_bytes = zf.read("word/document.xml")
+        root = ET.fromstring(xml_bytes)
+        ns = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+        out_lines: list[str] = []
+        body = root.find("w:body", ns)
+        if body is None:
+            return ""
+        for child in body:
+            tag = child.tag.rsplit("}", 1)[-1]
+            if tag == "p":
+                txt = "".join(t.text or "" for t in child.findall(".//w:t", ns)).strip()
+                if txt:
+                    out_lines.append(txt)
+            elif tag == "tbl":
+                for tr in child.findall(".//w:tr", ns):
+                    cells: list[str] = []
+                    for tc in tr.findall("./w:tc", ns):
+                        c_txt = " ".join(
+                            "".join(t.text or "" for t in p.findall(".//w:t", ns)).strip()
+                            for p in tc.findall(".//w:p", ns)
+                        ).strip()
+                        if c_txt:
+                            cells.append(re.sub(r"\s+", " ", c_txt))
+                    if cells:
+                        out_lines.append(" | ".join(cells))
+        return "\n".join(out_lines)
+    except Exception:
+        return ""
+
+
+def _http_download_limited(url: str, *, timeout: int = 20, max_bytes: int = MAX_ATTACHMENT_BYTES) -> tuple[bytes | None, str]:
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": USER_AGENT,
+            "Accept": "application/pdf, application/vnd.openxmlformats-officedocument.wordprocessingml.document, */*",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            ctype = str(resp.headers.get("Content-Type") or "").lower()
+            clen = resp.headers.get("Content-Length")
+            if clen and clen.isdigit() and int(clen) > max_bytes:
+                return None, ctype
+            chunks: list[bytes] = []
+            total = 0
+            while True:
+                chunk = resp.read(65536)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > max_bytes:
+                    return None, ctype
+                chunks.append(chunk)
+            return b"".join(chunks), ctype
+    except Exception:
+        return None, ""
+
+
+PRUNE_TAG_RE = re.compile(
+    r"<(script|style|noscript|svg|nav|header|footer|aside|form|iframe|button)\b[^>]*>.*?</\1>",
+    re.I | re.S,
+)
+PRUNE_NOISE_CONTAINER_RE = re.compile(
+    r'<(div|section)\b[^>]*(?:id|class)\s*=\s*["\'][^"\']*'
+    r'(?:cookie|consent|breadcrumb|share|social|related-job|similar-job|newsletter|sidebar|footer|navbar|nav-menu)'
+    r'[^"\']*["\'][^>]*>.*?</\1>',
+    re.I | re.S,
+)
+MAIN_CONTAINER_RE = re.compile(r"<(?:main|article)\b[^>]*>(.*?)</(?:main|article)>", re.I | re.S)
+BLOCK_BREAK_RE = re.compile(r"</?(?:p|div|li|tr|h[1-6]|br|section|article|dd|dt)\b[^>]*>", re.I)
+
+BOILERPLATE_LINE_RES = [
+    re.compile(r"^(?:apply\s+now|save\s+job|share\s+this\s+job|back\s+to\s+(?:search|jobs|results)|print\s+this\s+page|sign\s+in|register)$", re.I),
+    re.compile(r"^powered\s+by\s+(?:workday|tribepad|greenhouse|lever|teamwork|icims|smartrecruiters|ashby|bamboohr)", re.I),
+    re.compile(r"^(?:posted|updated)\s+\d+\s+(?:minute|hour|day|week|month)s?\s+ago$", re.I),
+    re.compile(r"^\d+\s+views?$", re.I),
+    re.compile(r"^page\s+\d+\s+of\s+\d+$", re.I),
+    re.compile(r"(?:we\s+use\s+cookies|manage\s+cookie\s+preferences|accept\s+all\s+cookies)", re.I),
+    re.compile(r"(?:is\s+an\s+equal\s+opportunit(?:y|ies)\s+employer|disability\s+confident\s+(?:committed|employer|leader))", re.I),
+    re.compile(r"(?:committed\s+to\s+safeguarding\s+and\s+promoting\s+the\s+welfare\s+of\s+(?:children|young\s+people))", re.I),
+    re.compile(r"(?:due\s+to\s+the\s+high\s+volume\s+of\s+applications.*unable\s+to\s+respond)", re.I),
+    re.compile(r"(?:general\s+data\s+protection\s+regulation|gdpr|privacy\s+notice\s+for\s+applicants)", re.I),
+]
+
+
+def _normalize_unicode(text: str) -> str:
+    rep = {
+        "\u2013": "-", "\u2014": "-", "\u2212": "-",
+        "\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"',
+        "\u00a0": " ", "\u2022": "- ", "\u25cf": "- ", "\u25aa": "- ", "\u00b7": " - ",
+    }
+    for k, v in rep.items():
+        text = text.replace(k, v)
+    return text
+
+
+def strip_boilerplate_lines(text: str) -> tuple[str, dict[str, bool]]:
+    text = _normalize_unicode(text or "")
+    flags = {"has_safeguarding_stmt": False, "has_eoe_stmt": False}
+    kept: list[str] = []
+    seen_recent: set[str] = set()
+
+    for raw_ln in text.splitlines():
+        ln = re.sub(r"\s+", " ", raw_ln).strip()
+        if not ln or len(ln) <= 1:
+            continue
+        low = ln.lower()
+        if "safeguarding" in low and ("children" in low or "welfare" in low):
+            flags["has_safeguarding_stmt"] = True
+        if "equal opportunit" in low or "disability confident" in low:
+            flags["has_eoe_stmt"] = True
+        if any(rx.search(ln) for rx in BOILERPLATE_LINE_RES):
+            continue
+        if ln in seen_recent and len(ln) < 60:
+            continue
+        seen_recent.add(ln)
+        kept.append(ln)
+
+    return "\n".join(kept), flags
+
+
+def strip_html_to_clean_text(raw_html: str) -> tuple[str, dict[str, bool]]:
+    if not raw_html:
+        return "", {"has_safeguarding_stmt": False, "has_eoe_stmt": False}
+
+    candidate = raw_html
+    m_main = MAIN_CONTAINER_RE.search(raw_html)
+    if m_main:
+        inner = PRUNE_TAG_RE.sub(" ", m_main.group(1))
+        inner_txt = re.sub(r"<[^>]+>", " ", inner)
+        if len(re.findall(r"[A-Za-z]{2,}", inner_txt)) >= 120:
+            candidate = m_main.group(1)
+
+    cleaned = PRUNE_TAG_RE.sub("\n", candidate)
+    cleaned = PRUNE_NOISE_CONTAINER_RE.sub("\n", cleaned)
+    cleaned = BLOCK_BREAK_RE.sub("\n", cleaned)
+    cleaned = re.sub(r"<[^>]+>", " ", cleaned)
+    cleaned = html_lib.unescape(cleaned)
+    return strip_boilerplate_lines(cleaned)
+
+
+def compute_canonical_hash(text: str) -> str:
+    norm = re.sub(r"\s+", " ", _normalize_unicode(text or "")).strip().lower()
+    return hashlib.sha256(norm.encode("utf-8")).hexdigest()
+
+
+SECTION_HEADING_RES: list[tuple[str, re.Pattern[str]]] = [
+    ("essential", re.compile(r"^(?:essential(?:\s+(?:criteria|requirements|skills|qualifications|experience))?|must\s+have|required\s+(?:skills|qualifications|experience)|person\s+specification\s*[-:]?\s*essential)\b", re.I)),
+    ("desirable", re.compile(r"^(?:desirable(?:\s+(?:criteria|requirements|skills|qualifications|experience))?|nice\s+to\s+have|preferred(?:\s+(?:skills|qualifications|experience))?|advantageous)\b", re.I)),
+    ("responsibilities", re.compile(r"^(?:key\s+responsibilities|main\s+duties|what\s+you(?:'ll|\s+will)\s+do|role\s+responsibilities|the\s+role|duties\s+and\s+responsibilities)\b", re.I)),
+    ("comp", re.compile(r"^(?:salary|remuneration|compensation|benefits|what\s+we\s+offer|package|contract\s+details)\b", re.I)),
+    ("closing", re.compile(r"^(?:closing\s+date|how\s+to\s+apply|application\s+process|interview\s+dates?)\b", re.I)),
+]
+
+URGENCY_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
+    ("immediate_start", re.compile(r"\b(?:immediate\s+start|start\s+immediately|available\s+immediately|asap)\b", re.I)),
+    ("rolling_interviews", re.compile(r"\b(?:rolling\s+(?:basis|interviews|shortlisting)|review(?:ing)?\s+applications\s+as\s+they\s+arrive|close\s+(?:this\s+vacancy\s+)?early|early\s+applications?\s+(?:are\s+)?encouraged)\b", re.I)),
+    ("urgent_hire", re.compile(r"\b(?:urgent(?:ly)?\s+(?:seeking|hiring|required|recruiting)|fast[- ]track\s+(?:process|interview))\b", re.I)),
+]
+
+YEARS_EXP_RE = re.compile(r"\b(\d{1,2})\s*(?:\+|plus)?\s*(?:-\s*\d{1,2}\s*)?years?\s+(?:of\s+)?(?:relevant\s+|proven\s+|professional\s+|football\s+)?experience\b", re.I)
+SALARY_BAND_RE = re.compile(r"(?:\u00a3|GBP|\u20ac|EUR|\$|USD)\s*([1-9]\d{1,2}(?:,\d{3})+|[1-9]\d\s*k)\b", re.I)
+BADGE_RE = re.compile(r"\b(UEFA\s*(?:Pro|A|B|C)|FA\s*Talent\s*ID(?:\s*L(?:evel)?\s*[1-5])?|PFSA(?:\s*Level\s*[1-3])?|BASES|UKSCA)\b", re.I)
+TOOL_RE = re.compile(r"\b(Python|R\b|SQL|PyTorch|Wyscout|Hudl|StatsBomb|Opta|SkillCorner|Second\s*Spectrum|Tableau|Power\s*BI|SportsCode|TransferRoom|Impect)\b", re.I)
+CLOSING_DATE_RE = re.compile(
+    r"(?:closing\s+date|applications?\s+close|deadline)\s*[:\-]?\s*(\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+20\d{2}|\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/20\d{2})",
+    re.I,
+)
+
+
+def parse_sections(combined_text: str) -> dict[str, list[str]]:
+    sections: dict[str, list[str]] = {
+        "summary": [],
+        "responsibilities": [],
+        "essential": [],
+        "desirable": [],
+        "comp": [],
+        "closing": [],
+    }
+    current = "summary"
+    for raw_ln in (combined_text or "").splitlines():
+        ln = raw_ln.strip()
+        if not ln:
+            continue
+
+        if " | " in ln:
+            parts = [p.strip() for p in ln.split(" | ") if p.strip()]
+            low_parts = [p.lower() for p in parts]
+            if len(parts) >= 2 and any(p in ("essential", "e") for p in low_parts[-1:]):
+                sections["essential"].append(" - ".join(parts[:-1]))
+                continue
+            if len(parts) >= 2 and any(p in ("desirable", "d") for p in low_parts[-1:]):
+                sections["desirable"].append(" - ".join(parts[:-1]))
+                continue
+
+        matched_heading = False
+        if len(ln) <= 85:
+            clean_h = ln.lstrip("-*# ").rstrip(":").strip()
+            for sec_name, rx in SECTION_HEADING_RES:
+                if rx.search(clean_h):
+                    current = sec_name
+                    matched_heading = True
+                    break
+        if matched_heading:
+            continue
+
+        item = ln.lstrip("-* ").strip()
+        if item and len(sections[current]) < 40:
+            sections[current].append(item)
+
+    return sections
+
+
+def _parse_salary_value(tok: str) -> int | None:
+    s = tok.lower().replace(",", "").strip()
+    if s.endswith("k"):
+        try:
+            return int(float(s[:-1]) * 1000)
+        except ValueError:
+            return None
+    try:
+        val = int(s)
+        return val if 12000 <= val <= 500000 else None
+    except ValueError:
+        return None
+
+
+def extract_spec_signals(combined_text: str, sections: dict[str, list[str]]) -> dict[str, Any]:
+    text = combined_text or ""
+    low = text.lower()
+
+    years_found = [int(m.group(1)) for m in YEARS_EXP_RE.finditer(text) if 1 <= int(m.group(1)) <= 15]
+    min_years = min(years_found) if years_found else None
+
+    if re.search(r"\b(?:fully\s+remote|remote\s+working|work\s+from\s+home)\b", low):
+        work_mode = "remote"
+    elif re.search(r"\b(?:hybrid|flexible\s+working)\b", low):
+        work_mode = "hybrid"
+    elif re.search(r"\b(?:on[- ]site|stadium[- ]based|training\s+ground\s+based)\b", low):
+        work_mode = "onsite"
+    else:
+        work_mode = "unspecified"
+
+    sal_nums = [v for m in SALARY_BAND_RE.finditer(text) if (v := _parse_salary_value(m.group(1))) is not None]
+    sal_mid = int(round(sum(sal_nums[:2]) / len(sal_nums[:2]))) if sal_nums else None
+
+    urgency_hits = [name for name, rx in URGENCY_PATTERNS if rx.search(text)]
+    badges = sorted({m.group(1).strip() for m in BADGE_RE.finditer(text)})
+    tools = sorted({m.group(1).strip() for m in TOOL_RE.finditer(text)})
+
+    m_close = CLOSING_DATE_RE.search(text)
+    closing_raw = m_close.group(1).strip() if m_close else ""
+
+    ess_text = " ".join(sections.get("essential", []))
+    des_text = " ".join(sections.get("desirable", []))
+    essential_tokens = sorted(
+        {m.group(1).strip().lower() for m in BADGE_RE.finditer(ess_text)}
+        | {m.group(1).strip().lower() for m in TOOL_RE.finditer(ess_text)}
+    )
+    desirable_tokens = sorted(
+        {m.group(1).strip().lower() for m in BADGE_RE.finditer(des_text)}
+        | {m.group(1).strip().lower() for m in TOOL_RE.finditer(des_text)}
+    )
+
+    return {
+        "min_years": min_years,
+        "work_mode": work_mode,
+        "salary_disclosed": sal_mid is not None,
+        "salary_mid": sal_mid,
+        "urgency_hits": urgency_hits,
+        "badges": badges,
+        "tools": tools,
+        "closing_raw": closing_raw,
+        "essential_tokens": essential_tokens,
+        "desirable_tokens": desirable_tokens,
+        "essential_count": len(sections.get("essential", [])),
+        "desirable_count": len(sections.get("desirable", [])),
+    }
+
+
+def compute_snapshot_diff(
+    prev_row: dict[str, Any],
+    curr_text: str,
+    curr_signals: dict[str, Any],
+    curr_utc: str,
+) -> dict[str, Any] | None:
+    prev_text = str(prev_row.get("combined_text") or "")
+    prev_signals = json.loads(prev_row.get("signals_json") or "{}")
+
+    prev_lines = [ln.strip() for ln in prev_text.splitlines() if ln.strip()]
+    curr_lines = [ln.strip() for ln in curr_text.splitlines() if ln.strip()]
+
+    sm = difflib.SequenceMatcher(None, prev_lines, curr_lines)
+    change_ratio = round(1.0 - sm.ratio(), 4)
+
+    added: list[str] = []
+    removed: list[str] = []
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag in ("insert", "replace"):
+            added.extend(curr_lines[j1:j2])
+        if tag in ("delete", "replace"):
+            removed.extend(prev_lines[i1:i2])
+
+    softening: list[str] = []
+    urgency: list[str] = []
+    notes: list[str] = []
+
+    p_yr, c_yr = prev_signals.get("min_years"), curr_signals.get("min_years")
+    if isinstance(p_yr, int) and (c_yr is None or (isinstance(c_yr, int) and c_yr < p_yr)):
+        softening.append("years_lowered")
+        notes.append(f"min experience lowered ({p_yr}y -> {f'{c_yr}y' if c_yr else 'removed'})")
+
+    p_ess = set(prev_signals.get("essential_tokens") or [])
+    c_ess = set(curr_signals.get("essential_tokens") or [])
+    c_des = set(curr_signals.get("desirable_tokens") or [])
+    demoted = sorted((p_ess - c_ess) & c_des)
+    dropped = sorted((p_ess - c_ess) - c_des)
+    if demoted:
+        softening.append("essential_to_desirable")
+        notes.append("moved essential -> desirable: " + ", ".join(demoted[:3]))
+    elif dropped:
+        softening.append("criteria_trimmed")
+        notes.append("dropped essential criteria: " + ", ".join(dropped[:3]))
+
+    p_wm, c_wm = prev_signals.get("work_mode"), curr_signals.get("work_mode")
+    if p_wm in ("onsite", "unspecified") and c_wm in ("hybrid", "remote"):
+        softening.append("hybrid_or_remote_unlocked")
+        notes.append(f"flexibility unlocked ({p_wm} -> {c_wm})")
+
+    p_sal, c_sal = prev_signals.get("salary_mid"), curr_signals.get("salary_mid")
+    if (not prev_signals.get("salary_disclosed") and curr_signals.get("salary_disclosed")) or (
+        isinstance(p_sal, int) and isinstance(c_sal, int) and c_sal > int(p_sal * 1.03)
+    ):
+        softening.append("salary_disclosed_or_raised")
+        notes.append("salary newly disclosed/raised")
+
+    new_urg = sorted(set(curr_signals.get("urgency_hits") or []) - set(prev_signals.get("urgency_hits") or []))
+    for u in new_urg:
+        urgency.append(u)
+    if new_urg:
+        notes.append("urgency added: " + ", ".join(new_urg))
+
+    p_cl, c_cl = prev_signals.get("closing_raw") or "", curr_signals.get("closing_raw") or ""
+    if p_cl and c_cl and p_cl != c_cl:
+        urgency.append("closing_date_changed")
+        notes.append(f"closing date shifted ({p_cl} -> {c_cl})")
+
+    if change_ratio < 0.015 and not softening and not urgency:
+        return None
+
+    t0 = parse_iso_utc(prev_row.get("captured_utc"))
+    t1 = parse_iso_utc(curr_utc)
+    days_between = round(max(0.0, (t1 - t0).total_seconds() / 86400.0), 1) if (t0 and t1) else 0.0
+
+    prefix = f"Updated after {days_between:.0f}d" if days_between >= 1.0 else "Updated"
+    summary = f"{prefix}: {'; '.join(notes)}" if notes else f"{prefix}: spec text revised ({int(change_ratio * 100)}% delta)."
+
+    return {
+        "days_between": days_between,
+        "change_ratio": change_ratio,
+        "added_lines": added[:40],
+        "removed_lines": removed[:40],
+        "softening_flags": softening,
+        "urgency_flags": urgency,
+        "diff_summary": summary[:280],
+    }
+
+
+def fetch_full_spec_payload(
+    url: str,
+    *,
+    etag: str | None = None,
+    last_modified: str | None = None,
+    timeout: int = 18,
+) -> dict[str, Any]:
+    headers = {
+        "User-Agent": USER_AGENT,
+        "Accept": "text/html, application/pdf, application/xhtml+xml, */*;q=0.8",
+    }
+    if etag:
+        headers["If-None-Match"] = etag
+    if last_modified:
+        headers["If-Modified-Since"] = last_modified
+
+    req = urllib.request.Request(url, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            status = int(getattr(resp, "status", 200) or 200)
+            new_etag = resp.headers.get("ETag")
+            new_lm = resp.headers.get("Last-Modified")
+            ctype = str(resp.headers.get("Content-Type") or "").lower()
+            raw_bytes = resp.read(MAX_ATTACHMENT_BYTES)
+    except urllib.error.HTTPError as exc:
+        if exc.code == 304:
+            return {"not_modified": True, "status": 304, "etag": etag, "last_modified": last_modified}
+        return {"error": f"HTTP {exc.code}", "status": exc.code}
+    except Exception as exc:
+        return {"error": str(exc), "status": 0}
+
+    if raw_bytes.startswith(b"%PDF-") or "application/pdf" in ctype:
+        pdf_txt, scanned = extract_pdf_text(raw_bytes)
+        clean_att, _ = strip_boilerplate_lines(pdf_txt)
+        return {
+            "status": status,
+            "etag": new_etag,
+            "last_modified": new_lm,
+            "source_kind": "pdf_scanned" if scanned else "pdf_only",
+            "attachment_urls": [url],
+            "clean_html_text": "",
+            "attachment_text": clean_att,
+            "combined_text": clean_att,
+        }
+
+    if raw_bytes.startswith(b"PK\x03\x04"):
+        docx_txt = extract_docx_text(raw_bytes)
+        clean_att, _ = strip_boilerplate_lines(docx_txt)
+        return {
+            "status": status,
+            "etag": new_etag,
+            "last_modified": new_lm,
+            "source_kind": "docx_only",
+            "attachment_urls": [url],
+            "clean_html_text": "",
+            "attachment_text": clean_att,
+            "combined_text": clean_att,
+        }
+
+    raw_html = raw_bytes.decode("utf-8", errors="replace")
+    clean_html, _ = strip_html_to_clean_text(raw_html)
+    att_urls = discover_attachment_urls(raw_html, url)
+
+    att_texts: list[str] = []
+    source_kind = "html"
+    for au in att_urls:
+        blob, actype = _http_download_limited(au)
+        if not blob:
+            continue
+        if blob.startswith(b"%PDF-") or "pdf" in actype:
+            ptxt, scanned = extract_pdf_text(blob)
+            if ptxt:
+                cleaned_p, _ = strip_boilerplate_lines(ptxt)
+                if cleaned_p:
+                    att_texts.append(cleaned_p)
+                    source_kind = "html+pdf"
+            elif scanned and source_kind == "html":
+                source_kind = "html+pdf_scanned"
+        elif blob.startswith(b"PK\x03\x04") or "wordprocessingml" in actype:
+            dtxt = extract_docx_text(blob)
+            if dtxt:
+                cleaned_d, _ = strip_boilerplate_lines(dtxt)
+                if cleaned_d:
+                    att_texts.append(cleaned_d)
+                    source_kind = "html+docx" if source_kind == "html" else "html+pdf+docx"
+
+    attachment_text = "\n\n".join(att_texts).strip()
+    combined = "\n\n".join(x for x in (clean_html, attachment_text) if x).strip()
+
+    return {
+        "status": status,
+        "etag": new_etag,
+        "last_modified": new_lm,
+        "source_kind": source_kind,
+        "attachment_urls": att_urls,
+        "clean_html_text": clean_html,
+        "attachment_text": attachment_text,
+        "combined_text": combined,
+    }
+
+
+def _load_latest_spec_projection(
+    archive_conn: sqlite3.Connection | None,
+    public_conn: sqlite3.Connection | None,
+    role_key: str,
+) -> dict[str, Any] | None:
+    if archive_conn is not None:
+        row = archive_conn.execute(
+            """
+            SELECT s.snapshot_id, s.source_kind, s.attachment_urls, s.word_count, s.signals_json,
+                   (SELECT COUNT(*) FROM jd_snapshots WHERE role_key = s.role_key) AS snap_cnt
+            FROM jd_snapshots s
+            WHERE s.role_key = ?
+            ORDER BY s.captured_utc DESC, s.snapshot_id DESC
+            LIMIT 1
+            """,
+            (role_key,),
+        ).fetchone()
+        if row:
+            diff_row = archive_conn.execute(
+                """
+                SELECT softening_flags, urgency_flags, diff_summary
+                FROM jd_diffs
+                WHERE role_key = ?
+                ORDER BY diff_utc DESC, diff_id DESC
+                LIMIT 1
+                """,
+                (role_key,),
+            ).fetchone()
+            sigs = json.loads(row[4] or "{}")
+            att_urls = json.loads(row[2] or "[]")
+            return {
+                "source_kind": row[1],
+                "word_count": int(row[3] or 0),
+                "snapshot_count": int(row[5] or 1),
+                "essential_count": int(sigs.get("essential_count", 0)),
+                "desirable_count": int(sigs.get("desirable_count", 0)),
+                "has_attachment": bool(att_urls),
+                "attachment_url": att_urls[0] if att_urls else "",
+                "softening_flags": json.loads(diff_row[0] or "[]") if diff_row else [],
+                "urgency_flags": json.loads(diff_row[1] or "[]") if diff_row else list(sigs.get("urgency_hits") or []),
+                "diff_summary": str(diff_row[2] or "") if diff_row else "",
+            }
+
+    if public_conn is not None:
+        prow = public_conn.execute(
+            """
+            SELECT source_kind, word_count, snapshot_count, essential_count, desirable_count,
+                   has_attachment, attachment_url, softening_flags, urgency_flags, diff_summary
+            FROM jd_spec_telemetry
+            WHERE role_key = ?
+            """,
+            (role_key,),
+        ).fetchone()
+        if prow:
+            return {
+                "source_kind": prow[0],
+                "word_count": int(prow[1] or 0),
+                "snapshot_count": int(prow[2] or 1),
+                "essential_count": int(prow[3] or 0),
+                "desirable_count": int(prow[4] or 0),
+                "has_attachment": bool(prow[5]),
+                "attachment_url": str(prow[6] or ""),
+                "softening_flags": json.loads(prow[7] or "[]"),
+                "urgency_flags": json.loads(prow[8] or "[]"),
+                "diff_summary": str(prow[9] or ""),
+            }
+    return None
+
+
+def sync_live_specs(
+    *,
+    opps_path: Path = DEFAULT_OPPS,
+    archive_db_path: Path = DEFAULT_ARCHIVE_DB,
+    public_db_path: Path = DEFAULT_PUBLIC_DB,
+    no_fetch: bool = False,
+    drift_hours: float = 24.0,
+    force_refetch: bool = False,
+    workers: int = 6,
+) -> dict[str, int]:
+    if not opps_path.exists():
+        return {"roles": 0, "fetched": 0, "not_modified": 0, "new_snapshots": 0, "new_diffs": 0, "attachments": 0, "projected": 0}
+
+    payload = json.loads(opps_path.read_text(encoding="utf-8"))
+    opps = payload.get("opportunities", payload) if isinstance(payload, dict) else payload
+    if not isinstance(opps, list):
+        return {"roles": 0, "fetched": 0, "not_modified": 0, "new_snapshots": 0, "new_diffs": 0, "attachments": 0, "projected": 0}
+
+    archive_db_path.parent.mkdir(parents=True, exist_ok=True)
+    archive_conn = sqlite3.connect(str(archive_db_path))
+    ensure_archive_schema(archive_conn)
+
+    public_conn: sqlite3.Connection | None = None
+    if public_db_path.parent.exists():
+        public_conn = sqlite3.connect(str(public_db_path))
+        ensure_public_telemetry_schema(public_conn)
+
+    now_dt = datetime.now(timezone.utc)
+    now_iso = utc_now_iso()
+
+    to_fetch: list[tuple[dict[str, Any], str, str, str | None, str | None]] = []
+    if not no_fetch:
+        for opp in opps:
+            if not isinstance(opp, dict):
+                continue
+            url = str(opp.get("url") or opp.get("applyUrl") or "").strip()
+            if not url.startswith(("http://", "https://")):
+                continue
+            rkey = make_role_key(opp)
+            st = archive_conn.execute(
+                "SELECT etag, last_modified, last_checked_utc FROM jd_fetch_state WHERE role_key = ?",
+                (rkey,),
+            ).fetchone()
+            etag = st[0] if st else None
+            lm = st[1] if st else None
+            last_chk = parse_iso_utc(st[2]) if st else None
+            if not force_refetch and last_chk is not None:
+                age_hrs = (now_dt - last_chk).total_seconds() / 3600.0
+                if age_hrs < drift_hours:
+                    continue
+            to_fetch.append((opp, rkey, url, etag, lm))
+
+    fetched = 0
+    not_modified = 0
+    new_snapshots = 0
+    new_diffs = 0
+    attachments_found = 0
+
+    if to_fetch:
+        def _worker(job: tuple[dict[str, Any], str, str, str | None, str | None]) -> tuple[dict[str, Any], str, str, dict[str, Any]]:
+            opp, rkey, url, etag, lm = job
+            res = fetch_full_spec_payload(url, etag=etag, last_modified=lm)
+            return opp, rkey, url, res
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(workers, len(to_fetch)))) as pool:
+            results = list(pool.map(_worker, to_fetch))
+
+        for opp, rkey, url, res in results:
+            rid = str(opp.get("id") or rkey)
+            org = str(opp.get("org") or opp.get("club") or "")
+            title = str(opp.get("title") or "")
+            status = int(res.get("status") or 0)
+
+            if res.get("not_modified"):
+                not_modified += 1
+                archive_conn.execute(
+                    "UPDATE jd_fetch_state SET last_http_status = 304, last_checked_utc = ? WHERE role_key = ?",
+                    (now_iso, rkey),
+                )
+                continue
+
+            if res.get("error"):
+                archive_conn.execute(
+                    """
+                    INSERT INTO jd_fetch_state (role_key, role_id, url, last_http_status, last_checked_utc)
+                    VALUES (?, ?, ?, ?, ?)
+                    ON CONFLICT(role_key) DO UPDATE SET
+                        last_http_status = excluded.last_http_status,
+                        last_checked_utc = excluded.last_checked_utc
+                    """,
+                    (rkey, rid, url, status, now_iso),
+                )
+                continue
+
+            fetched += 1
+            combined = str(res.get("combined_text") or "").strip()
+            word_count = len(re.findall(r"[A-Za-z0-9]{2,}", combined))
+            if word_count < 20:
+                archive_conn.execute(
+                    """
+                    INSERT INTO jd_fetch_state (role_key, role_id, url, etag, last_modified, last_http_status, last_checked_utc)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(role_key) DO UPDATE SET
+                        etag = excluded.etag,
+                        last_modified = excluded.last_modified,
+                        last_http_status = excluded.last_http_status,
+                        last_checked_utc = excluded.last_checked_utc
+                    """,
+                    (rkey, rid, url, res.get("etag"), res.get("last_modified"), status, now_iso),
+                )
+                continue
+
+            chash = compute_canonical_hash(combined)
+            sections = parse_sections(combined)
+            signals = extract_spec_signals(combined, sections)
+            att_urls = list(res.get("attachment_urls") or [])
+            if att_urls:
+                attachments_found += 1
+
+            prev_row = archive_conn.execute(
+                """
+                SELECT snapshot_id, captured_utc, content_hash, combined_text, signals_json
+                FROM jd_snapshots
+                WHERE role_key = ?
+                ORDER BY captured_utc DESC, snapshot_id DESC
+                LIMIT 1
+                """,
+                (rkey,),
+            ).fetchone()
+
+            is_new_hash = prev_row is None or prev_row[2] != chash
+            curr_snap_id: int | None = None
+            diff_obj: dict[str, Any] | None = None
+
+            if is_new_hash:
+                cur = archive_conn.execute(
+                    """
+                    INSERT OR IGNORE INTO jd_snapshots (
+                        role_key, role_id, org, title, url, captured_utc, source_kind,
+                        attachment_urls, content_hash, word_count, clean_html_text,
+                        attachment_text, combined_text, sections_json, signals_json
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        rkey, rid, org, title, url, now_iso, str(res.get("source_kind") or "html"),
+                        json.dumps(att_urls), chash, word_count,
+                        str(res.get("clean_html_text") or ""),
+                        str(res.get("attachment_text") or ""),
+                        combined,
+                        json.dumps(sections, ensure_ascii=False),
+                        json.dumps(signals, ensure_ascii=False),
+                    ),
+                )
+                if cur.rowcount > 0:
+                    curr_snap_id = int(cur.lastrowid)
+                    new_snapshots += 1
+                    if prev_row is not None:
+                        diff_obj = compute_snapshot_diff(
+                            {
+                                "snapshot_id": prev_row[0],
+                                "captured_utc": prev_row[1],
+                                "combined_text": prev_row[3],
+                                "signals_json": prev_row[4],
+                            },
+                            combined,
+                            signals,
+                            now_iso,
+                        )
+                        if diff_obj is not None:
+                            archive_conn.execute(
+                                """
+                                INSERT INTO jd_diffs (
+                                    role_key, prev_snapshot_id, curr_snapshot_id, diff_utc,
+                                    days_between, change_ratio, added_lines_json, removed_lines_json,
+                                    softening_flags, urgency_flags, diff_summary
+                                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                """,
+                                (
+                                    rkey, prev_row[0], curr_snap_id, now_iso,
+                                    diff_obj["days_between"], diff_obj["change_ratio"],
+                                    json.dumps(diff_obj["added_lines"], ensure_ascii=False),
+                                    json.dumps(diff_obj["removed_lines"], ensure_ascii=False),
+                                    json.dumps(diff_obj["softening_flags"]),
+                                    json.dumps(diff_obj["urgency_flags"]),
+                                    diff_obj["diff_summary"],
+                                ),
+                            )
+                            new_diffs += 1
+
+            snap_cnt = int(
+                archive_conn.execute("SELECT COUNT(*) FROM jd_snapshots WHERE role_key = ?", (rkey,)).fetchone()[0]
+            )
+            archive_conn.execute(
+                """
+                INSERT INTO jd_fetch_state (
+                    role_key, role_id, url, etag, last_modified, last_http_status,
+                    last_checked_utc, last_changed_utc, latest_hash, snapshot_count
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(role_key) DO UPDATE SET
+                    role_id = excluded.role_id,
+                    url = excluded.url,
+                    etag = excluded.etag,
+                    last_modified = excluded.last_modified,
+                    last_http_status = excluded.last_http_status,
+                    last_checked_utc = excluded.last_checked_utc,
+                    last_changed_utc = CASE WHEN ? THEN excluded.last_changed_utc ELSE jd_fetch_state.last_changed_utc END,
+                    latest_hash = excluded.latest_hash,
+                    snapshot_count = excluded.snapshot_count
+                """,
+                (
+                    rkey, rid, url, res.get("etag"), res.get("last_modified"), status,
+                    now_iso, now_iso, chash, snap_cnt, 1 if is_new_hash else 0,
+                ),
+            )
+
+            if public_conn is not None:
+                soft_flags = diff_obj["softening_flags"] if diff_obj else []
+                urg_flags = diff_obj["urgency_flags"] if diff_obj else list(signals.get("urgency_hits") or [])
+                d_sum = diff_obj["diff_summary"] if diff_obj else ""
+                public_conn.execute(
+                    """
+                    INSERT INTO jd_spec_telemetry (
+                        role_key, role_id, org, title, url, captured_utc, source_kind,
+                        content_hash, word_count, snapshot_count, essential_count,
+                        desirable_count, has_attachment, attachment_url,
+                        softening_flags, urgency_flags, diff_summary
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(role_key) DO UPDATE SET
+                        role_id = excluded.role_id,
+                        url = excluded.url,
+                        captured_utc = excluded.captured_utc,
+                        source_kind = excluded.source_kind,
+                        content_hash = excluded.content_hash,
+                        word_count = excluded.word_count,
+                        snapshot_count = excluded.snapshot_count,
+                        essential_count = excluded.essential_count,
+                        desirable_count = excluded.desirable_count,
+                        has_attachment = excluded.has_attachment,
+                        attachment_url = excluded.attachment_url,
+                        softening_flags = CASE WHEN excluded.diff_summary != '' THEN excluded.softening_flags ELSE jd_spec_telemetry.softening_flags END,
+                        urgency_flags = CASE WHEN excluded.diff_summary != '' THEN excluded.urgency_flags ELSE jd_spec_telemetry.urgency_flags END,
+                        diff_summary = CASE WHEN excluded.diff_summary != '' THEN excluded.diff_summary ELSE jd_spec_telemetry.diff_summary END
+                    """,
+                    (
+                        rkey, rid, org, title, url, now_iso, str(res.get("source_kind") or "html"),
+                        chash, word_count, snap_cnt,
+                        int(signals.get("essential_count", 0)),
+                        int(signals.get("desirable_count", 0)),
+                        1 if att_urls else 0,
+                        att_urls[0] if att_urls else "",
+                        json.dumps(soft_flags),
+                        json.dumps(urg_flags),
+                        d_sum,
+                    ),
+                )
+
+        archive_conn.commit()
+        if public_conn is not None:
+            public_conn.commit()
+
+    projected = 0
+    for opp in opps:
+        if not isinstance(opp, dict):
+            continue
+        rkey = make_role_key(opp)
+        spec_proj = _load_latest_spec_projection(archive_conn, public_conn, rkey)
+        if spec_proj:
+            jd_intel = opp.get("jd_intel")
+            if not isinstance(jd_intel, dict):
+                jd_intel = {}
+                opp["jd_intel"] = jd_intel
+            jd_intel["spec_intel"] = spec_proj
+            projected += 1
+
+    if projected > 0:
+        opps_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    archive_conn.close()
+    if public_conn is not None:
+        public_conn.close()
+
+    return {
+        "roles": len(opps),
+        "fetched": fetched,
+        "not_modified": not_modified,
+        "new_snapshots": new_snapshots,
+        "new_diffs": new_diffs,
+        "attachments": attachments_found,
+        "projected": projected,
+    }
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Split-DB Full JD & PDF/DOCX Spec Archiver + Version Differ")
+    ap.add_argument("--opps", type=Path, default=DEFAULT_OPPS)
+    ap.add_argument("--archive-db", type=Path, default=DEFAULT_ARCHIVE_DB, help="Private local SQLite archive (gitignored)")
+    ap.add_argument("--public-db", type=Path, default=DEFAULT_PUBLIC_DB, help="Public scouting_history.db (derived telemetry only)")
+    ap.add_argument("--enrich-live", action="store_true", help="Archive live role specs and project compact spec_intel into opportunities.json")
+    ap.add_argument("--no-fetch", action="store_true", help="Offline mode: project cached telemetry only")
+    ap.add_argument("--drift-hours", type=float, default=24.0, help="Skip HTTP re-check if checked within N hours")
+    ap.add_argument("--force-refetch", action="store_true", help="Bypass drift-hours window and re-check all live URLs")
+    ap.add_argument("--workers", type=int, default=6)
+    args = ap.parse_args()
+
+    if not args.enrich_live:
+        ap.print_help()
+        return
+
+    st = sync_live_specs(
+        opps_path=args.opps,
+        archive_db_path=args.archive_db,
+        public_db_path=args.public_db,
+        no_fetch=args.no_fetch,
+        drift_hours=args.drift_hours,
+        force_refetch=args.force_refetch,
+        workers=args.workers,
+    )
+    print(
+        f"[JD Archive] Roles={st['roles']} | Fetched={st['fetched']} (304={st['not_modified']}) | "
+        f"NewSnapshots={st['new_snapshots']} | Diffs={st['new_diffs']} | Attachments={st['attachments']} | Projected={st['projected']}"
+    )
+
+
+if __name__ == "__main__":
+    main()

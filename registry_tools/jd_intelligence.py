@@ -707,6 +707,9 @@ def main() -> None:
     ap.add_argument("--enrich-live", action="store_true", help="Run structured enrichment over opportunities.json")
     ap.add_argument("--no-fetch", action="store_true", help="Skip live HTTP fetches; extract from cached/inline text only")
     ap.add_argument("--refresh-days", type=int, default=14, help="Days before re-fetching cached JD bodies")
+    ap.add_argument("--archive-db", type=Path, default=ROOT / "data" / "cache" / "jd_archive.db", help="Private local SQLite archive for verbatim specs (gitignored)")
+    ap.add_argument("--drift-hours", type=float, default=24.0, help="Minimum hours between conditional HTTP drift checks per role")
+    ap.add_argument("--skip-archive", action="store_true", help="Skip split-DB full spec archiving & version diffing")
     args = ap.parse_args()
 
     if not args.enrich_live:
@@ -743,6 +746,28 @@ def main() -> None:
         f"high_conf={stats['high_conf']}, explicit_salary={stats['with_salary']})."
     )
 
+
+
+    if args.enrich_live and not args.skip_archive:
+        try:
+            try:
+                from registry_tools import jd_archive as _jd_archive
+            except ImportError:
+                import jd_archive as _jd_archive  # type: ignore[no-redef]
+            arch_st = _jd_archive.sync_live_specs(
+                opps_path=args.opps,
+                archive_db_path=args.archive_db,
+                public_db_path=args.db,
+                no_fetch=args.no_fetch,
+                drift_hours=args.drift_hours,
+            )
+            print(
+                f"[JD Archive] Roles={arch_st['roles']} | Fetched={arch_st['fetched']} (304={arch_st['not_modified']}) | "
+                f"NewSnapshots={arch_st['new_snapshots']} | Diffs={arch_st['new_diffs']} | "
+                f"Attachments={arch_st['attachments']} | Projected={arch_st['projected']}"
+            )
+        except Exception as _arch_exc:
+            print(f"[JD Archive WARN] Skipped spec archive sync: {_arch_exc}")
 
 if __name__ == "__main__":
     main()
