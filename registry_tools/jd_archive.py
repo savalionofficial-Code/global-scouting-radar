@@ -760,6 +760,255 @@ def _is_challenge_page(text: str, raw_html: str = "") -> bool:
     return bool(CHALLENGE_INTERSTITIAL_RE.search(sample))
 
 
+SOFT_404_RE = re.compile(
+    r"(?:page\s+not\s+found|404\s+(?:error|not\s+found)|vacancy\s+(?:is\s+)?no\s+longer\s+available|"
+    r"this\s+(?:job|role|position|vacancy)\s+(?:has\s+)?(?:expired|closed|been\s+filled)|"
+    r"no\s+longer\s+accepting\s+applications|position\s+no\s+longer\s+open|"
+    r"sorry,\s+we\s+couldn't\s+find\s+that\s+page)",
+    re.I,
+)
+SPEC_CUE_RE = re.compile(
+    r"\b(?:responsibilit|requirement|essential|desirable|qualification|person\s+spec|"
+    r"role\s+profile|key\s+duties|about\s+the\s+role|what\s+you(?:'ll|\s+will)\s+do|"
+    r"ideal\s+candidate|reporting\s+to|salary|remuneration|closing\s+date|how\s+to\s+apply)\b",
+    re.I,
+)
+NEWS_FEED_RE = re.compile(
+    r"(?:nieuws\s*&\s*media|\bartikels\b|latest\s+news|match\s+report|winter\s+break|"
+    r"three\s+points|\b\d-\d\s+draw\b|head\s+into\s+the)",
+    re.I,
+)
+
+
+def _is_invalid_spec_page(
+    text: str,
+    *,
+    role_title: str = "",
+    requested_url: str = "",
+    final_url: str = "",
+) -> str:
+    # Return a non-empty reason string if captured text is a soft-404, generic news index,
+    # or multi-opening job directory rather than an actual role specification.
+    clean = (text or "").strip()
+    if not clean:
+        return "empty_text"
+    sample = clean[:2500]
+    words = re.findall(r"[A-Za-z0-9]{2,}", clean)
+    wc = len(words)
+
+    if SOFT_404_RE.search(sample) and wc < 280:
+        return "soft_404_or_expired"
+
+    all_stems, core_stems = _distinctive_title_tokens(role_title)
+    body_toks = {_stem_token(w) for w in re.findall(r"[a-z]{3,}", clean.lower())}
+    has_title_hit = bool((core_stems & body_toks) or (len(all_stems & body_toks) >= 2))
+    spec_cue_hits = len(SPEC_CUE_RE.findall(clean))
+
+    if requested_url and final_url:
+        req_segs = [s for s in urllib.parse.urlsplit(requested_url).path.split("/") if s]
+        fin_segs = [s for s in urllib.parse.urlsplit(final_url).path.split("/") if s]
+        if len(req_segs) >= 3 and len(fin_segs) <= len(req_segs) - 2 and not has_title_hit and spec_cue_hits == 0:
+            return "redirected_to_hub"
+
+    posted_on_cnt = len(re.findall(r"\bposted\s+on\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)", clean, re.I))
+    has_dir_hdr = bool(re.search(r"current\s+openings|total\s*:\s*\d+|all\s+open\s+positions", sample, re.I))
+    if (has_dir_hdr and posted_on_cnt >= 3 and spec_cue_hits < 2) or (posted_on_cnt >= 6 and spec_cue_hits == 0):
+        return "directory_index"
+
+    read_more_cnt = len(re.findall(r"\bread\s+more\b", clean, re.I))
+    if not has_title_hit and spec_cue_hits == 0:
+        if NEWS_FEED_RE.search(sample) or read_more_cnt >= 2:
+            return "generic_news_feed"
+
+    return ""
+
+
+def _hibob_company_from_url(url: str) -> tuple[str, str]:
+    sp = urllib.parse.urlsplit(url or "")
+    host = (sp.hostname or "").lower()
+    if not host.endswith(".careers.hibob.com"):
+        return "", ""
+    company = host[: -len(".careers.hibob.com")].strip(".")
+    if not company or "." in company:
+        return "", ""
+    segs = [s for s in sp.path.split("/") if s]
+    job_id = ""
+    for idx, seg in enumerate(segs):
+        if seg.lower() in ("jobs", "job", "job-ad") and idx + 1 < len(segs):
+            cand = segs[idx + 1].strip()
+            if cand and cand.lower() not in ("apply", "search"):
+                job_id = cand
+            break
+    return company, job_id
+
+
+def _hibob_api_get_json(api_url: str, company: str, *, timeout: int = 18) -> Any:
+    headers = {
+        "User-Agent": USER_AGENT,
+        "Accept": "application/json, text/plain, */*",
+        "Accept-Language": "en-GB,en;q=0.9",
+        "companyIdentifier": company,
+        "Origin": f"https://{company}.careers.hibob.com",
+        "Referer": f"https://{company}.careers.hibob.com/jobs",
+    }
+    req = urllib.request.Request(api_url, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            raw_b = resp.read(MAX_ATTACHMENT_BYTES)
+            return json.loads(raw_b.decode("utf-8", errors="replace"))
+    except Exception:
+        pass
+
+    try:
+        from curl_cffi import requests as cf_requests  # type: ignore[import-not-found]
+        resp = cf_requests.get(api_url, impersonate="chrome", timeout=timeout, headers=headers)
+        if int(getattr(resp, "status_code", 0) or 0) == 200:
+            return resp.json()
+    except Exception:
+        pass
+    return None
+
+
+def _hibob_extract_items(payload: Any) -> list[dict[str, Any]]:
+    if isinstance(payload, list):
+        return [x for x in payload if isinstance(x, dict)]
+    if isinstance(payload, dict):
+        for k in ("jobAds", "jobAd", "items", "data", "jobs", "results"):
+            val = payload.get(k)
+            if isinstance(val, list):
+                return [x for x in val if isinstance(x, dict)]
+    return []
+
+
+def _hibob_field_text(ad: dict[str, Any], *keys: str) -> str:
+    for k in keys:
+        v = ad.get(k)
+        if isinstance(v, str) and v.strip():
+            return v.strip()
+        if isinstance(v, dict):
+            for sk in ("value", "name", "label", "en", "text", "html"):
+                sv = v.get(sk)
+                if isinstance(sv, str) and sv.strip():
+                    return sv.strip()
+    return ""
+
+
+def _fetch_hibob_spec(url: str, *, role_title: str = "", timeout: int = 18) -> dict[str, Any] | None:
+    company, url_job_id = _hibob_company_from_url(url)
+    if not company:
+        return None
+
+    base_api = f"https://{company}.careers.hibob.com/api/job-ad"
+    ad: dict[str, Any] | None = None
+
+    if url_job_id:
+        single = _hibob_api_get_json(f"{base_api}/{urllib.parse.quote(url_job_id)}", company, timeout=timeout)
+        if isinstance(single, dict) and (_hibob_field_text(single, "title", "name") or _hibob_field_text(single, "description", "responsibilities", "requirements")):
+            ad = single
+
+    if ad is None:
+        listing = _hibob_api_get_json(base_api, company, timeout=timeout)
+        items = _hibob_extract_items(listing)
+        if not items:
+            return {"error": "HiBob API empty or unreachable", "status": 0}
+
+        if url_job_id:
+            for item in items:
+                iid = str(item.get("id") or item.get("jobAdId") or "").strip()
+                if iid and iid == url_job_id:
+                    ad = item
+                    break
+
+        if ad is None and role_title:
+            norm_target = re.sub(r"[^a-z0-9]+", " ", role_title.lower()).strip()
+            all_stems, core_stems = _distinctive_title_tokens(role_title)
+            best_score = 0.0
+            best_item: dict[str, Any] | None = None
+            for item in items:
+                it_title = _hibob_field_text(item, "title", "name", "jobTitle")
+                if not it_title:
+                    continue
+                norm_it = re.sub(r"[^a-z0-9]+", " ", it_title.lower()).strip()
+                if norm_it == norm_target or (len(norm_target) >= 10 and (norm_target in norm_it or norm_it in norm_target)):
+                    best_score = 100.0
+                    best_item = item
+                    break
+                it_all, it_core = _distinctive_title_tokens(it_title)
+                core_ov = len(core_stems & it_core)
+                all_ov = len(all_stems & it_all)
+                if core_stems and core_ov == 0:
+                    continue
+                denom = max(1, len(all_stems))
+                ratio = all_ov / denom
+                if ratio >= 0.65 and all_ov >= 2:
+                    sc = (core_ov * 10.0) + (ratio * 10.0)
+                    if sc > best_score:
+                        best_score = sc
+                        best_item = item
+            ad = best_item
+
+        if ad is None:
+            return {"error": "HiBob role no longer listed on active board", "status": 404}
+
+        ad_id = str(ad.get("id") or ad.get("jobAdId") or "").strip()
+        list_body = " ".join(
+            _hibob_field_text(ad, k)
+            for k in ("description", "responsibilities", "requirements", "qualifications", "benefits")
+        )
+        if ad_id and len(re.findall(r"[A-Za-z0-9]{2,}", list_body)) < 40:
+            detail = _hibob_api_get_json(f"{base_api}/{urllib.parse.quote(ad_id)}", company, timeout=timeout)
+            if isinstance(detail, dict):
+                merged = dict(ad)
+                merged.update({k: v for k, v in detail.items() if v is not None})
+                ad = merged
+
+    ad_title = _hibob_field_text(ad, "title", "name", "jobTitle") or role_title
+    dept = _hibob_field_text(ad, "department", "departmentName")
+    site = _hibob_field_text(ad, "site", "jobAdSite", "location")
+    emp_type = _hibob_field_text(ad, "employmentType", "workspaceType")
+
+    raw_blocks: list[tuple[str, str]] = [
+        ("About the Role", _hibob_field_text(ad, "description", "about", "summary", "intro")),
+        ("Key Responsibilities", _hibob_field_text(ad, "responsibilities", "duties")),
+        ("Essential Requirements & Qualifications", _hibob_field_text(ad, "requirements", "qualifications", "skills")),
+        ("Desirable", _hibob_field_text(ad, "desirable", "preferred", "niceToHave")),
+        ("Benefits", _hibob_field_text(ad, "benefits", "perks")),
+    ]
+
+    html_chunks: list[str] = []
+    text_parts: list[str] = []
+    meta_bits = [x for x in (ad_title, dept, site, emp_type) if x]
+    if meta_bits:
+        text_parts.append(" | ".join(meta_bits))
+
+    for heading, val in raw_blocks:
+        if not val:
+            continue
+        html_chunks.append(val)
+        cleaned, _ = strip_html_to_clean_text(val) if ("<" in val and ">" in val) else strip_boilerplate_lines(val)
+        if cleaned:
+            text_parts.append(f"{heading}:\n{cleaned}")
+
+    combined = "\n\n".join(text_parts).strip()
+    if len(re.findall(r"[A-Za-z0-9]{2,}", combined)) < 20:
+        return {"error": "HiBob ad payload contained insufficient text", "status": 200}
+
+    ad_id = str(ad.get("id") or ad.get("jobAdId") or url_job_id or "").strip()
+    detail_url = f"https://{company}.careers.hibob.com/jobs/{ad_id}" if ad_id else url
+    att_urls = discover_attachment_urls("\n".join(html_chunks), detail_url, role_title=ad_title)
+
+    return {
+        "status": 200,
+        "etag": None,
+        "last_modified": None,
+        "source_kind": "hibob_api",
+        "attachment_urls": att_urls,
+        "clean_html_text": combined,
+        "attachment_text": "",
+        "combined_text": combined,
+    }
+
+
 def _curl_cffi_get(url: str, *, timeout: int = 18) -> tuple[int, bytes, str, str | None, str | None]:
     # Optional TLS-impersonated HTTP GET via curl_cffi (bypasses basic WAF/Cloudflare 403s).
     try:
@@ -912,8 +1161,13 @@ def _fetch_js_fallback_batch(
                         last_modified=lm,
                         base_source_kind="html",
                     )
-                    pl["via_js_fallback"] = True
-                    rescued[rkey] = pl
+                    comb_cffi = str(pl.get("combined_text") or "")
+                    bad_cffi = "" if pl.get("attachment_text") else _is_invalid_spec_page(
+                        comb_cffi, role_title=str(opp.get("title") or ""), requested_url=url, final_url=url
+                    )
+                    if not bad_cffi:
+                        pl["via_js_fallback"] = True
+                        rescued[rkey] = pl
                 continue
         need_browser.append(url)
 
@@ -1028,8 +1282,15 @@ def _fetch_js_fallback_batch(
                             rendered_text=role_txt,
                             base_source_kind="html+js",
                         )
-                        wc = len(re.findall(r"[A-Za-z0-9]{2,}", str(pl.get("combined_text") or "")))
-                        if wc >= 20 and not _is_challenge_page(str(pl.get("combined_text") or "")):
+                        comb_txt = str(pl.get("combined_text") or "")
+                        wc = len(re.findall(r"[A-Za-z0-9]{2,}", comb_txt))
+                        bad_pw = "" if pl.get("attachment_text") else _is_invalid_spec_page(
+                            comb_txt,
+                            role_title=rtitle,
+                            requested_url=url,
+                            final_url=str(page.url or role_url or url),
+                        )
+                        if wc >= 20 and not _is_challenge_page(comb_txt) and not bad_pw:
                             pl["via_js_fallback"] = True
                             rescued[rkey] = pl
                 except Exception:
@@ -1054,6 +1315,12 @@ def fetch_full_spec_payload(
     last_modified: str | None = None,
     timeout: int = 18,
 ) -> dict[str, Any]:
+    # Direct HiBob public JSON API resolution (avoids scraping 30-job SPA directory index)
+    if ".careers.hibob.com" in (url or "").lower():
+        hb = _fetch_hibob_spec(url, role_title=role_title, timeout=timeout)
+        if hb is not None:
+            return hb
+
     headers = {
         "User-Agent": USER_AGENT,
         "Accept": "text/html, application/pdf, application/xhtml+xml, */*;q=0.8",
@@ -1068,6 +1335,7 @@ def fetch_full_spec_payload(
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             status = int(getattr(resp, "status", 200) or 200)
+            final_url = str(resp.geturl() or url)
             new_etag = resp.headers.get("ETag")
             new_lm = resp.headers.get("Last-Modified")
             ctype = str(resp.headers.get("Content-Type") or "").lower()
@@ -1136,6 +1404,11 @@ def fetch_full_spec_payload(
 
     attachment_text = "\n\n".join(att_texts).strip()
     combined = "\n\n".join(x for x in (clean_html, attachment_text) if x).strip()
+
+    if not attachment_text:
+        bad_reason = _is_invalid_spec_page(combined, role_title=role_title, requested_url=url, final_url=final_url)
+        if bad_reason:
+            return {"error": f"Filtered invalid page ({bad_reason})", "status": status}
 
     return {
         "status": status,
@@ -1297,6 +1570,9 @@ def sync_live_specs(
                 if res.get("not_modified"):
                     continue
                 wc_chk = len(re.findall(r"[A-Za-z0-9]{2,}", str(res.get("combined_text") or "")))
+                err_s = str(res.get("error") or "")
+                if err_s.startswith("HiBob role no longer listed") or err_s.startswith("Filtered invalid page"):
+                    continue
                 if res.get("error") or wc_chk < 25:
                     retry_jobs.append((opp, rkey, url))
             if retry_jobs:
