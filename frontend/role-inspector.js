@@ -965,6 +965,104 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 
+  // Desktop 1-Click Application Pack & Local CV Bank Strip (Full Map Role Inspector)
+  (function initDesktopApplyPackStrip() {
+    let cvState = { loaded: false, filename: "", skill_count: 0 };
+
+    function getApi() {
+      return (window.pywebview && window.pywebview.api) || null;
+    }
+
+    function refreshCvState() {
+      const api = getApi();
+      if (!api || typeof api.get_cv_status !== "function") return;
+      Promise.resolve(api.get_cv_status()).then((st) => {
+        if (st && typeof st === "object") {
+          cvState = st;
+          mountStrip();
+        }
+      }).catch(() => {});
+    }
+
+    function mountStrip() {
+      const api = getApi();
+      if (!api || typeof api.generate_application_pack !== "function") return;
+      const body = document.getElementById("gsrRiBody");
+      const tabFit = document.getElementById("gsrRiTabFit");
+      if (!body || !tabFit || !tabFit.classList.contains("active")) return;
+      const opp = window.GSRInspector && window.GSRInspector.getCurrent ? window.GSRInspector.getCurrent() : null;
+      if (!opp) return;
+
+      let bar = document.getElementById("gsrRiApplyPackBar");
+      if (!bar) {
+        bar = document.createElement("div");
+        bar.id = "gsrRiApplyPackBar";
+        bar.style.cssText =
+          "display:flex;align-items:center;gap:6px;margin:0 0 10px 0;padding:7px 9px;" +
+          "background:rgba(124,58,237,0.12);border:1px solid rgba(167,139,250,0.42);" +
+          "border-radius:9px;font-size:11px;";
+        body.insertBefore(bar, body.firstChild);
+      }
+
+      const cvLabel = cvState.loaded
+        ? ("CV: " + String(cvState.filename || "Loaded").slice(0, 18) + " (" + (cvState.skill_count || 0) + " skills)")
+        : "Upload CV (.pdf/.docx/.md)";
+
+      bar.innerHTML =
+        '<button type="button" id="gsrRiPackBtn" style="flex:1;background:linear-gradient(135deg,#7c3aed,#5b21b6);color:#fff;border:1px solid #c4b5fd;border-radius:7px;padding:6px 9px;font-size:11px;font-weight:800;cursor:pointer;">1-Click Apply Pack (.md)</button>' +
+        '<button type="button" id="gsrRiCvBtn" style="background:rgba(20,184,166,0.14);color:#99f6e4;border:1px solid rgba(45,212,191,0.45);border-radius:7px;padding:6px 8px;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap;" title="Stored strictly locally in %APPDATA%">' + cvLabel.replace(/</g, "&lt;") + "</button>";
+
+      const packBtn = document.getElementById("gsrRiPackBtn");
+      const cvBtn = document.getElementById("gsrRiCvBtn");
+      if (packBtn) {
+        packBtn.onclick = async () => {
+          packBtn.textContent = "Building Pack...";
+          try {
+            const res = await api.generate_application_pack(opp, true);
+            if (res && res.saved) {
+              const st = res.stats || {};
+              packBtn.textContent = st.fit_pct != null ? ("Saved (" + st.fit_pct + "% fit)") : "Saved Pack!";
+            } else {
+              packBtn.textContent = "1-Click Apply Pack (.md)";
+            }
+          } catch (_) {
+            packBtn.textContent = "1-Click Apply Pack (.md)";
+          }
+          setTimeout(() => { if (packBtn) packBtn.textContent = "1-Click Apply Pack (.md)"; }, 2200);
+        };
+      }
+      if (cvBtn) {
+        cvBtn.onclick = async () => {
+          const res = await api.upload_cv_dialog();
+          if (res && res.ok && res.status) {
+            cvState = res.status;
+            mountStrip();
+          }
+        };
+      }
+    }
+
+    window.addEventListener("gsr-cv-updated", (ev) => {
+      if (ev && ev.detail) cvState = ev.detail;
+      mountStrip();
+    });
+    window.addEventListener("pywebviewready", refreshCvState, { once: true });
+    setTimeout(refreshCvState, 800);
+
+    document.addEventListener("click", (ev) => {
+      if (ev.target && ev.target.closest && ev.target.closest("#gsrRoleInspector, #sidebar .card, .leaflet-marker-icon")) {
+        setTimeout(mountStrip, 120);
+      }
+    }, true);
+
+    const obsTarget = document.getElementById("gsrRiBody") || document.body;
+    if (typeof MutationObserver !== "undefined" && obsTarget) {
+      new MutationObserver(() => {
+        if (!document.getElementById("gsrRiApplyPackBar")) setTimeout(mountStrip, 40);
+      }).observe(obsTarget, { childList: true, subtree: true });
+    }
+  })();
+
   window.GSRInspector = {
     open: renderInspector,
     close: closeInspector,

@@ -345,6 +345,17 @@
   }
 
   async function exportDossier(opp) {
+    const packRes = await apiCall("generate_application_pack", opp, true);
+    if (packRes && packRes.ok) {
+      if (packRes.saved) {
+        const st = packRes.stats || {};
+        const fitTxt = st.fit_pct != null ? (" (" + st.fit_pct + "% fit)") : "";
+        showToast("Saved Apply Pack" + fitTxt);
+        return;
+      }
+      if (packRes.cancelled) return;
+    }
+
     const md = generateMarkdownDossier(opp);
     const slug = String((opp.org || "club") + "-" + (opp.title || "role"))
       .toLowerCase()
@@ -664,7 +675,7 @@
           "</div>" +
           (chips.length ? '<div class="rc-badges">' + chips.join("") + "</div>" : "") +
           '<div class="rc-actions">' +
-            '<button type="button" class="act-btn star" data-pact="dossier" title="Save or copy Markdown Prep Dossier">Dossier .md</button>' +
+            '<button type="button" class="act-btn star" data-pact="dossier" title="Save or copy Markdown Prep Dossier">Apply Pack .md</button>' +
             '<button type="button" class="act-btn" data-pact="inspect">Inspect \u2197</button>' +
             (jdUrl ? '<button type="button" class="act-btn live" data-pact="jd" data-url="' + escHtml(jdUrl) + '">Open JD \u2197</button>' : "") +
           "</div>" +
@@ -739,6 +750,25 @@
         '<h4><span>Market Hiring Pulse</span><span style="color:#5eead4;text-transform:none">Seasonal</span></h4>' +
         seasHtml +
       "</div>" +
+      (function () {
+        const cv = (ds && ds.cv_status) || { loaded: false };
+        const badge = cv.loaded ? ('<span style="color:#34d399;text-transform:none">Loaded</span>') : ('<span style="color:#fbbf24;text-transform:none">Not Set</span>');
+        const detail = cv.loaded
+          ? '<div class="kv-row"><span>File</span><strong>' + escHtml(cv.filename) + '</strong></div>' +
+            '<div class="kv-row"><span>Evidence Bank</span><strong>' + escHtml(cv.bullet_count + " bullets / " + cv.skill_count + " skills") + '</strong></div>' +
+            '<div style="font-size:10px;color:#94a3b8;line-height:1.35">Private in %APPDATA% (never pushed to Git).</div>'
+          : '<div style="font-size:10.5px;color:#cbd5e1;line-height:1.4">Upload your CV (.pdf, .docx, .md) locally to unlock 1-click Rubric Scorecards &amp; grounded Cover Letter Packs.</div>';
+        return (
+          '<div class="pcard" id="gsrPulseCvCard">' +
+            '<h4><span>Local CV Evidence Bank</span>' + badge + '</h4>' +
+            detail +
+            '<div class="rc-actions">' +
+              '<button type="button" class="act-btn star" id="gsrPulseUploadCvBtn">' + (cv.loaded ? "Replace CV..." : "Upload CV...") + '</button>' +
+              (cv.loaded ? '<button type="button" class="act-btn dismiss" id="gsrPulseClearCvBtn" title="Remove local CV bank">Clear</button>' : "") +
+            '</div>' +
+          '</div>'
+        );
+      })() +
       '<div class="pcard">' +
         '<h4><span>Companion Preferences</span></h4>' +
         '<label class="toggle-row"><span>Always on Top</span><input type="checkbox" id="gsrPrefOnTop"' + (ds.widget_on_top ? " checked" : "") + " /></label>" +
@@ -765,6 +795,26 @@
     if (chkMute) chkMute.addEventListener("change", () => apiCall("toggle_mute"));
     const chkCol = document.getElementById("gsrPrefCollapsed");
     if (chkCol) chkCol.addEventListener("change", () => apiCall("set_start_expanded", !chkCol.checked));
+    const upCvBtn = document.getElementById("gsrPulseUploadCvBtn");
+    if (upCvBtn) upCvBtn.addEventListener("click", async () => {
+      const res = await apiCall("upload_cv_dialog");
+      if (res && res.ok && res.status) {
+        state.desktopStatus.cv_status = res.status;
+        showToast("CV Loaded: " + res.status.skill_count + " skills");
+        renderAll();
+      } else if (res && res.error) {
+        showToast("CV Error: " + res.error);
+      }
+    });
+    const clrCvBtn = document.getElementById("gsrPulseClearCvBtn");
+    if (clrCvBtn) clrCvBtn.addEventListener("click", async () => {
+      const res = await apiCall("clear_cv");
+      if (res && res.ok) {
+        state.desktopStatus.cv_status = { loaded: false };
+        showToast("Local CV cleared");
+        renderAll();
+      }
+    });
   }
 
   function renderAll() {

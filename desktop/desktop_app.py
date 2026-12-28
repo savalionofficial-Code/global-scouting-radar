@@ -30,6 +30,14 @@ import pystray
 import webview
 from PIL import Image, ImageDraw
 
+_REPO_ROOT_HINT = Path(__file__).resolve().parent.parent
+if str(_REPO_ROOT_HINT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT_HINT))
+try:
+    from registry_tools import cv_matcher  # type: ignore[import-not-found]
+except Exception:
+    cv_matcher = None  # type: ignore[assignment]
+
 try:
     from winotify import Notification, audio
 except ImportError:
@@ -263,10 +271,11 @@ def compute_anchored_resize(
 
 
 class ScoutingRadarController:
-    def __init__(self, base_url: str, local_port: int | None, config: dict[str, Any]) -> None:
+    def __init__(self, base_url: str, local_port: int | None, config: dict[str, Any], data_dir: Path | None = None) -> None:
         self.base_url = base_url
         self.local_port = local_port
         self.config = config
+        self.data_dir = data_dir
         self.state = load_json(STATE_PATH, {"seen_ids": [], "dismissed_ids": [], "gates": {}})
         self.seen_ids: set[str] = set(self.state.get("seen_ids", []))
         self.dismissed_ids: set[str] = set(self.state.get("dismissed_ids", []))
@@ -327,6 +336,7 @@ class ScoutingRadarController:
             "widget_expanded": self.widget_expanded,
             "widget_start_expanded": bool(self.config.get("widget_start_expanded", False)),
             "last_sync_utc": self.last_sync_utc,
+            "cv_status": cv_matcher.get_cv_status() if cv_matcher else {"loaded": False},
         }
 
     def _update_tray_visuals(self) -> None:
@@ -885,6 +895,118 @@ class DesktopJSBridge:
         self._ctrl.trigger_manual_check()
         return {"ok": True}
 
+    def _resolve_runtime_data_dir(self) -> Path:
+        if self._ctrl.data_dir and Path(self._ctrl.data_dir).exists():
+            return Path(self._ctrl.data_dir)
+        _, d = get_project_dirs()
+        return d
+
+    def get_cv_status(self) -> dict[str, Any]:
+        if cv_matcher is None:
+            return {"loaded": False, "error": "cv_matcher unavailable"}
+        return cv_matcher.get_cv_status()
+
+    def upload_cv_dialog(self) -> dict[str, Any]:
+        if cv_matcher is None:
+            return {"ok": False, "error": "cv_matcher unavailable"}
+        win = self._ctrl.full_window if self._ctrl.full_visible else (self._ctrl.widget_window or self._ctrl.full_window)
+        if win is None:
+            return {"ok": False, "error": "No active window"}
+
+        dialog_type = getattr(getattr(webview, "FileDialog", None), "OPEN", None)
+        if dialog_type is None:
+            dialog_type = getattr(webview, "OPEN_DIALOG", 10)
+
+        default_dir = str(Path.home() / "Documents")
+        if not Path(default_dir).exists():
+            default_dir = str(Path.home())
+
+        try:
+            chosen = win.create_file_dialog(
+                dialog_type,
+                directory=default_dir,
+                allow_multiple=False,
+                file_types=(
+                    "CV Files (*.pdf;*.docx;*.md;*.txt)",
+                    "PDF Files (*.pdf)",
+                    "Word Documents (*.docx)",
+                    "Markdown / Text (*.md;*.txt)",
+                    "All files (*.*)",
+                ),
+            )
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+        if not chosen:
+            return {"ok": False, "cancelled": True}
+
+        src = Path(chosen[0] if isinstance(chosen, (list, tuple)) else str(chosen))
+        try:
+            status = cv_matcher.import_cv_file(src)
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+        self._ctrl._push_status_to_widget()
+        if self._ctrl.full_window is not None:
+            try:
+                self._ctrl.full_window.evaluate_js(
+                    f"window.dispatchEvent(new CustomEvent('gsr-cv-updated', {{ detail: {json.dumps(status)} }}));"
+                )
+            except Exception:
+                pass
+        return {"ok": True, "status": status}
+
+    def clear_cv(self) -> dict[str, Any]:
+        if cv_matcher is None:
+            return {"ok": False}
+        status = cv_matcher.clear_cv_bank()
+        self._ctrl._push_status_to_widget()
+        if self._ctrl.full_window is not None:
+            try:
+                self._ctrl.full_window.evaluate_js(
+                    f"window.dispatchEvent(new CustomEvent('gsr-cv-updated', {{ detail: {json.dumps(status)} }}));"
+                )
+            except Exception:
+                pass
+        return {"ok": True, "status": status}
+
+    def generate_application_pack(self, opp: dict[str, Any], save_dialog: bool = True) -> dict[str, Any]:
+        if cv_matcher is None:
+            return {"ok": False, "error": "cv_matcher unavailable"}
+        if not isinstance(opp, dict):
+            return {"ok": False, "error": "Invalid opportunity payload"}
+
+        d_dir = self._resolve_runtime_data_dir()
+        archive_db = d_dir / "cache" / "jd_archive.db"
+        if not archive_db.exists():
+            alt = Path.cwd() / "data" / "cache" / "jd_archive.db"
+            if alt.exists():
+                archive_db = alt
+        profiles_p = d_dir / "region_profiles.json"
+
+        try:
+            pack = cv_matcher.build_application_pack(
+                opp,
+                archive_db_path=archive_db,
+                profiles_path=profiles_p,
+            )
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+        if not save_dialog:
+            return pack
+
+        save_res = self.save_text_file(pack["filename"], pack["markdown"])
+        return {
+            "ok": True,
+            "saved": bool(save_res.get("saved")),
+            "cancelled": bool(save_res.get("cancelled")),
+            "path": save_res.get("path", ""),
+            "error": save_res.get("error", ""),
+            "filename": pack["filename"],
+            "stats": pack["stats"],
+        }
+
     def save_text_file(self, filename: str, content: str) -> dict[str, Any]:
         safe_name = re.sub(r'[<>:"/\\|?*]+', "-", str(filename or "prep-dossier.md")).strip() or "prep-dossier.md"
         win = self._ctrl.full_window if self._ctrl.full_visible else (self._ctrl.widget_window or self._ctrl.full_window)
@@ -1011,7 +1133,7 @@ def main() -> None:
         else:
             widget_url = f"{base_url}?mode=widget"
 
-    controller = ScoutingRadarController(base_url, local_port, config)
+    controller = ScoutingRadarController(base_url, local_port, config, data_dir=data_dir)
     js_bridge = DesktopJSBridge(controller)
 
     webview.settings["ALLOW_DOWNLOADS"] = True

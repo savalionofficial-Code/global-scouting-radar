@@ -342,6 +342,7 @@ def test_purchasing_power_geojson_is_valid() -> None:
         "registry_tools/direct_scraper.py",
         "registry_tools/jd_intelligence.py",
         "registry_tools/jd_archive.py",
+        "registry_tools/cv_matcher.py",
         "registry_tools/ecosystem_scraper.py",
         "registry_tools/export_market_telemetry.py",
         "registry_tools/export_seasonal_hiring.py",
