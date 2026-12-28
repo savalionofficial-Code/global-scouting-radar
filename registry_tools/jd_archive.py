@@ -50,8 +50,8 @@ DEFAULT_PUBLIC_DB = ROOT / "data" / "scouting_history.db"
 DEFAULT_OPPS = ROOT / "data" / "opportunities.json"
 
 USER_AGENT = (
-    "GlobalScoutingRadar/1.0 "
-    "(https://github.com/savalionofficial-Code/global-scouting-radar; spec intelligence)"
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 )
 MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024  # 10 MB cap per PDF/DOCX job pack
 MAX_ATTACHMENTS_PER_ROLE = 2
@@ -150,14 +150,37 @@ def parse_iso_utc(ts: str | None) -> datetime | None:
         return None
 
 
-def make_role_key(opp: dict[str, Any]) -> str:
-    """Stable key linking reposts across URL changes: club_or_org|normalized_title."""
+def make_role_key(opp: dict[str, Any], *, disambig_url: bool = False) -> str:
+    """Stable key linking reposts across URL changes: club_or_org|normalized_title|location."""
     org = str(opp.get("club_id") or opp.get("org") or opp.get("club") or "unknown").lower()
     org = re.sub(r"[^a-z0-9]+", "_", org).strip("_") or "unknown"
     title = str(opp.get("title") or "role").lower()
     title = re.sub(r"\([^)]*\)", " ", title)
     title = re.sub(r"[^a-z0-9]+", " ", title).strip()
-    return f"{org}|{title}"[:160]
+    loc = str(opp.get("location") or "").lower()
+    loc = re.sub(r"[^a-z0-9]+", " ", loc).strip()[:40]
+    base = f"{org}|{title}|{loc}" if loc else f"{org}|{title}"
+    if disambig_url:
+        u = str(opp.get("url") or opp.get("applyUrl") or opp.get("id") or "")
+        uh = hashlib.sha1(u.encode("utf-8")).hexdigest()[:6]
+        return f"{base[:150]}#{uh}"
+    return base[:160]
+
+
+def assign_batch_role_keys(opps: list[dict[str, Any]]) -> dict[int, str]:
+    """Prevent simultaneous multi-posting collisions (e.g. Hudl Solutions Consultant II x3)."""
+    counts: Counter[str] = Counter()
+    base_keys: dict[int, str] = {}
+    for idx, opp in enumerate(opps):
+        if not isinstance(opp, dict):
+            continue
+        bk = make_role_key(opp, disambig_url=False)
+        base_keys[idx] = bk
+        counts[bk] += 1
+    out: dict[int, str] = {}
+    for idx, bk in base_keys.items():
+        out[idx] = make_role_key(opps[idx], disambig_url=True) if counts[bk] > 1 else bk
+    return out
 
 
 def ensure_archive_schema(conn: sqlite3.Connection) -> None:
@@ -171,26 +194,65 @@ def ensure_public_telemetry_schema(conn: sqlite3.Connection) -> None:
 
 
 ATTACH_GOOD_RE = re.compile(
-    r"(job\s*desc|person\s*spec|role\s*profile|candidate\s*pack|application\s*pack|"
-    r"job\s*pack|job\s*spec|vacancy\s*pack|full\s*details|download\s*jd|jd[\s_-])",
+    r"(job[\s_-]*desc|job[\s_-]*advert|person[\s_-]*spec|role[\s_-]*profile|"
+    r"candidate[\s_-]*pack|application[\s_-]*pack|job[\s_-]*pack|job[\s_-]*spec|"
+    r"vacancy[\s_-]*pack|download[\s_-]*jd|\bjd[\s_-]|[\s_-]jd\b)",
     re.I,
 )
 ATTACH_REJECT_RE = re.compile(
-    r"(privacy|cookie|gdpr|gender\s*pay|modern\s*slavery|equal\s*opportunit|"
-    r"safeguarding\s*policy|accessibility|terms\s*(?:of|&)|conditions|handbook|"
-    r"annual\s*report|sustainability|edi\s*policy|diversity\s*monitoring|charter)",
+    r"(privacy|cookie|gdpr|gender[\s_-]*pay|modern[\s_-]*slavery|equal[\s_-]*opportunit|"
+    r"safeguarding[\s_-]*policy|accessibility|general[\s_-]*terms|terms[\s_-]*(?:of|&|and)|"
+    r"disclaimer|conditions|handbook|annual[\s_-]*report|sustainability|edi[\s_-]*policy|"
+    r"diversity[\s_-]*monitoring|charter|media[\s_-]*kit|pitch[\s_-]*deck|sales[\s_-]*deck|"
+    r"strategic[\s_-]*plan|state[\s_-]*of[\s_-]*affairs|brochure|prospectus|fixture|schedule)",
     re.I,
 )
 HREF_LINK_RE = re.compile(
     r'<a\b[^>]*\bhref\s*=\s*(?:"([^"]+)"|\'([^\']+)\'|([^\s>]+))[^>]*>(.*?)</a>',
     re.I | re.S,
 )
+TITLE_STOPWORDS = {
+    "the", "and", "for", "with", "from", "into", "job", "advert", "role", "position",
+    "vacancy", "full", "part", "time", "fixed", "term", "permanent", "casual", "club",
+    "football", "fc", "afc", "united", "city", "town", "rovers", "wanderers", "athletic",
+    "january", "february", "march", "april", "may", "june", "july", "august",
+    "september", "october", "november", "december", "2025", "2026", "2027", "pdf", "docx",
+    "west", "east", "north", "south", "midlands", "regional", "local", "national", "uk",
+}
+GENERIC_MODIFIER_WORDS = {
+    "academy", "first", "team", "youth", "women", "womens", "men", "mens",
+    "senior", "junior", "lead", "head", "assistant", "associate", "volunteer",
+    "intern", "internship", "graduate", "placement", "pathway", "online",
+}
+GENERIC_JD_WORDS = {
+    "job", "description", "desc", "person", "spec", "specification",
+    "role", "profile", "pack", "advert", "candidate", "application",
+    "details", "download", "final", "eng", "new",
+}
 
 
-def discover_attachment_urls(raw_html: str, base_url: str) -> list[str]:
+def _stem_token(tok: str) -> str:
+    t = tok.lower()
+    for suf in ("ing", "tion", "ist", "sis", "er", "s"):
+        if len(t) > 5 and t.endswith(suf):
+            return t[: -len(suf)]
+    return t
+
+
+def _distinctive_title_tokens(role_title: str) -> tuple[set[str], set[str]]:
+    toks = [t for t in re.findall(r"[a-z]{3,}", (role_title or "").lower()) if t not in TITLE_STOPWORDS]
+    all_stems = {_stem_token(t) for t in toks}
+    core_stems = {_stem_token(t) for t in toks if t not in GENERIC_MODIFIER_WORDS}
+    return all_stems, core_stems
+
+
+def discover_attachment_urls(raw_html: str, base_url: str, role_title: str = "") -> list[str]:
+    """Discover role-specific PDF/DOCX job packs while filtering out site-wide & sibling-job PDFs."""
     if not raw_html or not base_url:
         return []
-    scored: list[tuple[int, str]] = []
+
+    all_title_stems, core_title_stems = _distinctive_title_tokens(role_title)
+    raw_candidates: list[dict[str, Any]] = []
     seen: set[str] = set()
 
     for m in HREF_LINK_RE.finditer(raw_html):
@@ -203,38 +265,65 @@ def discover_attachment_urls(raw_html: str, base_url: str) -> list[str]:
         if not abs_url.startswith(("http://", "https://")) or abs_url in seen:
             continue
 
-        hay = f"{abs_url} {anchor}"
-        if ATTACH_REJECT_RE.search(hay):
-            continue
-
         path_lc = urllib.parse.urlsplit(abs_url).path.lower()
+        fname_lc = path_lc.rsplit("/", 1)[-1]
         is_pdf = path_lc.endswith(".pdf") or ".pdf?" in abs_url.lower()
         is_docx = path_lc.endswith(".docx") or ".docx?" in abs_url.lower()
         looks_dl = any(tok in abs_url.lower() for tok in ("/download", "/attachment", "getdocument", "jobpack", "file="))
-
-        score = 0
-        if is_pdf:
-            score += 6
-        elif is_docx:
-            score += 5
-        elif looks_dl:
-            score += 2
-        else:
+        if not (is_pdf or is_docx or looks_dl):
             continue
 
-        if ATTACH_GOOD_RE.search(hay):
-            score += 8
-        elif is_pdf or is_docx:
-            score += 1
-        else:
+        hay = f"{fname_lc} {anchor} {abs_url}"
+        if ATTACH_REJECT_RE.search(hay):
+            continue
+
+        is_jd_named = bool(ATTACH_GOOD_RE.search(f"{fname_lc} {anchor}"))
+        hay_words = [w for w in re.findall(r"[a-z]{3,}", f"{fname_lc} {anchor}".lower()) if w not in TITLE_STOPWORDS]
+        hay_stems = {_stem_token(w) for w in hay_words}
+
+        all_overlap = all_title_stems & hay_stems
+        core_overlap = core_title_stems & hay_stems
+        overlap_ratio = (len(all_overlap) / len(all_title_stems)) if all_title_stems else 0.0
+
+        if not is_jd_named and not core_overlap:
             continue
 
         seen.add(abs_url)
-        scored.append((score, abs_url))
+        raw_candidates.append({
+            "url": abs_url,
+            "is_pdf": is_pdf,
+            "is_docx": is_docx,
+            "is_jd_named": is_jd_named,
+            "all_overlap_cnt": len(all_overlap),
+            "core_overlap_cnt": len(core_overlap),
+            "overlap_ratio": overlap_ratio,
+            "fname_extra_words": {w for w in re.findall(r"[a-z]{3,}", fname_lc) if w not in TITLE_STOPWORDS and w not in GENERIC_JD_WORDS},
+        })
+
+    if not raw_candidates:
+        return []
+
+    multi_pdf_page = len(raw_candidates) > 1
+    scored: list[tuple[float, str]] = []
+    for c in raw_candidates:
+        if multi_pdf_page and core_title_stems:
+            if c["core_overlap_cnt"] == 0:
+                continue
+        elif core_title_stems and c["core_overlap_cnt"] == 0:
+            if len(c["fname_extra_words"]) >= 2:
+                continue
+
+        sc = (c["core_overlap_cnt"] * 15.0) + (c["all_overlap_cnt"] * 6.0) + (c["overlap_ratio"] * 10.0)
+        if c["is_jd_named"]:
+            sc += 6.0
+        if c["is_pdf"]:
+            sc += 2.0
+        elif c["is_docx"]:
+            sc += 1.5
+        scored.append((sc, c["url"]))
 
     scored.sort(key=lambda x: (-x[0], len(x[1])))
     return [u for _, u in scored[:MAX_ATTACHMENTS_PER_ROLE]]
-
 
 def _strip_repeated_pdf_headers_footers(pages: list[str]) -> str:
     if len(pages) < 3:
@@ -661,6 +750,7 @@ def compute_snapshot_diff(
 def fetch_full_spec_payload(
     url: str,
     *,
+    role_title: str = "",
     etag: str | None = None,
     last_modified: str | None = None,
     timeout: int = 18,
@@ -668,6 +758,7 @@ def fetch_full_spec_payload(
     headers = {
         "User-Agent": USER_AGENT,
         "Accept": "text/html, application/pdf, application/xhtml+xml, */*;q=0.8",
+        "Accept-Language": "en-GB,en;q=0.9",
     }
     if etag:
         headers["If-None-Match"] = etag
@@ -719,7 +810,7 @@ def fetch_full_spec_payload(
 
     raw_html = raw_bytes.decode("utf-8", errors="replace")
     clean_html, _ = strip_html_to_clean_text(raw_html)
-    att_urls = discover_attachment_urls(raw_html, url)
+    att_urls = discover_attachment_urls(raw_html, url, role_title=role_title)
 
     att_texts: list[str] = []
     source_kind = "html"
@@ -858,15 +949,17 @@ def sync_live_specs(
     now_dt = datetime.now(timezone.utc)
     now_iso = utc_now_iso()
 
+    batch_keys = assign_batch_role_keys(opps)
+
     to_fetch: list[tuple[dict[str, Any], str, str, str | None, str | None]] = []
     if not no_fetch:
-        for opp in opps:
+        for idx, opp in enumerate(opps):
             if not isinstance(opp, dict):
                 continue
             url = str(opp.get("url") or opp.get("applyUrl") or "").strip()
             if not url.startswith(("http://", "https://")):
                 continue
-            rkey = make_role_key(opp)
+            rkey = batch_keys.get(idx) or make_role_key(opp)
             st = archive_conn.execute(
                 "SELECT etag, last_modified, last_checked_utc FROM jd_fetch_state WHERE role_key = ?",
                 (rkey,),
@@ -889,7 +982,7 @@ def sync_live_specs(
     if to_fetch:
         def _worker(job: tuple[dict[str, Any], str, str, str | None, str | None]) -> tuple[dict[str, Any], str, str, dict[str, Any]]:
             opp, rkey, url, etag, lm = job
-            res = fetch_full_spec_payload(url, etag=etag, last_modified=lm)
+            res = fetch_full_spec_payload(url, role_title=str(opp.get("title") or ""), etag=etag, last_modified=lm)
             return opp, rkey, url, res
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, min(workers, len(to_fetch)))) as pool:
@@ -1089,10 +1182,10 @@ def sync_live_specs(
             public_conn.commit()
 
     projected = 0
-    for opp in opps:
+    for idx, opp in enumerate(opps):
         if not isinstance(opp, dict):
             continue
-        rkey = make_role_key(opp)
+        rkey = batch_keys.get(idx) or make_role_key(opp)
         spec_proj = _load_latest_spec_projection(archive_conn, public_conn, rkey)
         if spec_proj:
             jd_intel = opp.get("jd_intel")
