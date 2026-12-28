@@ -16,6 +16,7 @@
     "data/region_profiles.json"
   ];
 
+  const HOUSEHOLD_KEY = "gsr_household_mode_v1";
   const RING_RADII_MILES = [10, 20, 35];
   const METERS_PER_MILE = 1609.344;
 
@@ -28,8 +29,27 @@
     activeOpp: null,
     activeRegion: null,
     activeTownKey: null,
-    activeContainer: null
+    activeContainer: null,
+    householdMode: "solo"
   };
+
+  function loadHouseholdMode() {
+    try {
+      const v = String(localStorage.getItem(HOUSEHOLD_KEY) || "solo").toLowerCase();
+      if (v === "solo" || v === "partner" || v === "family") return v;
+    } catch (_) {}
+    return "solo";
+  }
+
+  function setHouseholdMode(mode) {
+    if (mode !== "solo" && mode !== "partner" && mode !== "family") return;
+    state.householdMode = mode;
+    try { localStorage.setItem(HOUSEHOLD_KEY, mode); } catch (_) {}
+    if (state.activeContainer && state.activeOpp) {
+      renderLiveHere(state.activeContainer, state.activeOpp);
+    }
+  }
+  state.householdMode = loadHouseholdMode();
 
   function escHtml(s) {
     return String(s == null ? "" : s)
@@ -285,6 +305,50 @@
         gap: 10px; font-size: 11px; color: #cbd5e1;
       }
       .gsr-lb-foot a { color: #c4b5fd; font-weight: 700; text-decoration: none; }
+      .gsr-lh-hh-bar {
+        display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+        background: rgba(255, 255, 255, 0.04); padding: 3px; border-radius: 9px;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+      }
+      .gsr-lh-hh-btn {
+        background: transparent; border: 1px solid transparent; color: #94a3b8;
+        border-radius: 7px; padding: 5px 6px; font-size: 10.5px; font-weight: 800;
+        cursor: pointer; text-align: center; transition: all 0.15s ease;
+      }
+      .gsr-lh-hh-btn:hover { color: #e2e8f0; }
+      .gsr-lh-hh-btn.active {
+        background: rgba(124, 58, 237, 0.28); border-color: rgba(167, 139, 250, 0.65);
+        color: #ffffff;
+      }
+
+      .gsr-lh-kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+      .gsr-lh-kpi {
+        background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 8px; padding: 8px 9px; display: flex; flex-direction: column; gap: 2px;
+      }
+      .gsr-lh-kpi .k-lbl { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #94a3b8; }
+      .gsr-lh-kpi .k-val { font-size: 13px; font-weight: 800; color: #ffffff; line-height: 1.25; }
+      .gsr-lh-kpi .k-sub { font-size: 10px; color: #cbd5e1; line-height: 1.3; }
+      .gsr-lh-tier-high { color: #34d399; }
+      .gsr-lh-tier-mod  { color: #38bdf8; }
+      .gsr-lh-tier-iso  { color: #fbbf24; }
+
+      .gsr-lh-oecd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 10px; }
+      .gsr-lh-oecd-item { display: flex; flex-direction: column; gap: 3px; }
+      .gsr-lh-oecd-top { display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 700; color: #e2e8f0; }
+      .gsr-lh-oecd-track { height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+      .gsr-lh-oecd-fill { height: 100%; border-radius: 999px; }
+
+      .gsr-lh-policy-list { display: flex; flex-direction: column; gap: 6px; }
+      .gsr-lh-policy-row { display: flex; flex-direction: column; gap: 1px; }
+      .gsr-lh-policy-row .pk { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #a78bfa; }
+      .gsr-lh-policy-row .pv { font-size: 11px; color: #e2e8f0; line-height: 1.35; }
+      .gsr-lh-stress {
+        margin-top: 2px; padding: 7px 9px; border-radius: 8px;
+        background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(251, 191, 36, 0.35);
+        font-size: 10.5px; color: #fde68a; line-height: 1.4;
+      }
+
       .gsr-lb-close {
         background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2);
         color: #fff; border-radius: 6px; padding: 3px 9px; cursor: pointer; font-weight: 800;
@@ -440,7 +504,120 @@
     }
   }
 
-  function buildLiveHereHtml(region) {
+  function buildMigrationBaselineHtml(region, activeTown, opp) {
+    const mb = (region && region.migration_baseline) || {};
+    const cluster = (activeTown && activeTown.club_cluster_35mi) || mb.club_cluster_35mi || null;
+    const airport = (activeTown && activeTown.nearest_airport) || mb.nearest_airport || null;
+    const oecd = mb.oecd_wellbeing || null;
+    const policy = mb.family_policy || null;
+    const hh = state.householdMode || "solo";
+
+    if (!cluster && !airport && !oecd && !policy) return "";
+
+    let kpiHtml = "";
+    if (cluster || airport) {
+      const tierCls = cluster
+        ? (cluster.tier === "High Density" ? "gsr-lh-tier-high" : (cluster.tier === "Moderate" ? "gsr-lh-tier-mod" : "gsr-lh-tier-iso"))
+        : "";
+      const sampleTxt = cluster && Array.isArray(cluster.sample_clubs) && cluster.sample_clubs.length
+        ? cluster.sample_clubs.slice(0, 3).join(", ")
+        : "No other tracked clubs <=35m";
+
+      const apVal = airport ? (airport.iata + " \u00b7 " + airport.distance_miles + " mi") : "N/A";
+      const apSub = airport
+        ? (airport.name + (airport.major_hub ? (" | Hub: " + airport.major_hub.iata + " (" + airport.major_hub.distance_miles + "m)") : " (Major Hub)"))
+        : "Run builder to map airports";
+
+      kpiHtml =
+        '<div class="gsr-lh-kpi-grid" id="gsrLhMigrationKpis">' +
+          '<div class="gsr-lh-kpi" title="' + escHtml(cluster && cluster.sample_clubs ? cluster.sample_clubs.join(", ") : "") + '">' +
+            '<span class="k-lbl">Career Safety Net (35m)</span>' +
+            '<span class="k-val">' + (cluster ? (cluster.count_35mi + ' clubs <span class="' + tierCls + '" style="font-size:10.5px">\u00b7 ' + escHtml(cluster.tier) + "</span>") : "N/A") + "</span>" +
+            '<span class="k-sub">' + escHtml(sampleTxt) + "</span>" +
+          "</div>" +
+          '<div class="gsr-lh-kpi">' +
+            '<span class="k-lbl">Nearest Airport</span>' +
+            '<span class="k-val">' + escHtml(apVal) + "</span>" +
+            '<span class="k-sub">' + escHtml(apSub) + "</span>" +
+          "</div>" +
+        "</div>";
+    }
+
+    let oecdHtml = "";
+    if (oecd) {
+      const dims = [
+        ["Education", oecd.education],
+        ["Safety", oecd.safety],
+        ["Health", oecd.health],
+        ["Environment", oecd.environment]
+      ];
+      oecdHtml =
+        '<div class="gsr-ri-sec" id="gsrLhOecdCard">' +
+          '<h4><span>Quality of Life Baseline</span><span style="color:#94a3b8;text-transform:none">' + escHtml(oecd.source || "OECD") + " (0-10)</span></h4>" +
+          '<div class="gsr-lh-oecd-grid">' +
+            dims.map(([lbl, val]) => {
+              const num = Number(val);
+              const pct = Number.isFinite(num) ? Math.max(8, Math.min(100, Math.round(num * 10))) : 0;
+              const color = num >= 7.8 ? "#34d399" : (num >= 6.5 ? "#a78bfa" : "#fbbf24");
+              return (
+                '<div class="gsr-lh-oecd-item">' +
+                  '<div class="gsr-lh-oecd-top"><span>' + escHtml(lbl) + '</span><span style="color:' + color + '">' + (Number.isFinite(num) ? num.toFixed(1) : "--") + "</span></div>" +
+                  '<div class="gsr-lh-oecd-track"><div class="gsr-lh-oecd-fill" style="width:' + pct + "%;background:" + color + '"></div></div>' +
+                "</div>"
+              );
+            }).join("") +
+          "</div>" +
+        "</div>";
+    }
+
+    let policyHtml = "";
+    if (policy) {
+      const rows = [];
+      if (hh !== "solo") {
+        rows.push(["Partner Visa & Work Rights", policy.partner_work_rights]);
+      }
+      rows.push(["Healthcare & Upfront Cost", policy.healthcare_model]);
+      if (hh === "family") {
+        rows.push(["Childcare & Early Years", policy.childcare_tier]);
+      }
+      rows.push(["Long-Term Residency (PR)", policy.pr_pathway]);
+
+      let stressHtml = "";
+      if (hh !== "solo" && opp && window.GSRSuitability && typeof window.GSRSuitability.computeNetSurplus === "function") {
+        try {
+          const s = window.GSRSuitability.computeNetSurplus(opp);
+          if (s && Number.isFinite(s.monthlyCostGbp)) {
+            const mult = hh === "family" ? Number(policy.family_housing_mult || 1.68) : Number(policy.partner_housing_mult || 1.26);
+            const adjCost = Math.round(s.monthlyCostGbp * mult);
+            const singleEarnerSurplus = s.monthlyNetGbp != null ? (s.monthlyNetGbp - adjCost) : null;
+            const surpTxt = singleEarnerSurplus != null
+              ? (" | Single-earner surplus: " + (singleEarnerSurplus >= 0 ? "+" : "-") + "\u00a3" + Math.abs(singleEarnerSurplus).toLocaleString() + "/mo")
+              : "";
+            stressHtml =
+              '<div class="gsr-lh-stress">' +
+                '<strong>' + (hh === "family" ? "Family (3-Bed) Stress-Test:" : "Partner (2-Bed) Stress-Test:") + "</strong> " +
+                "Est. household base ~\u00a3" + adjCost.toLocaleString() + "/mo (vs \u00a3" + s.monthlyCostGbp.toLocaleString() + " solo)" + escHtml(surpTxt) +
+              "</div>";
+          }
+        } catch (_) {}
+      }
+
+      policyHtml =
+        '<div class="gsr-ri-sec" id="gsrLhFamilyPolicyCard">' +
+          '<h4><span>' + (hh === "family" ? "Family Migration Policy" : (hh === "partner" ? "Partner Migration Policy" : "Healthcare & Residency")) + '</span><span style="color:#a78bfa;text-transform:none">' + escHtml(region.country_name || region.country_code || "") + "</span></h4>" +
+          '<div class="gsr-lh-policy-list">' +
+            rows.map(([k, v]) =>
+              '<div class="gsr-lh-policy-row"><span class="pk">' + escHtml(k) + '</span><span class="pv">' + escHtml(v) + "</span></div>"
+            ).join("") +
+          "</div>" +
+          stressHtml +
+        "</div>";
+    }
+
+    return kpiHtml + oecdHtml + policyHtml;
+  }
+
+  function buildLiveHereHtml(region, opp) {
     const towns = Array.isArray(region.commuter_towns) ? region.commuter_towns : [];
     const activeTown = state.activeTownKey ? towns.find((t) => t.key === state.activeTownKey) : null;
 
@@ -552,6 +729,9 @@
     if (rentalUrl) {
       portals.push({ k: "Housing Check", v: rentalLbl + " \u2197", url: rentalUrl });
     }
+    if (links.intl_schools_url) {
+      portals.push({ k: "Schooling (IB)", v: "Find IB / Intl Schools \u2197", url: links.intl_schools_url });
+    }
     if (Array.isArray(region.extra_links)) {
       region.extra_links.forEach((ex) => {
         if (ex && ex.url && ex.label) {
@@ -560,8 +740,17 @@
       });
     }
 
+    const hhBarHtml =
+      '<div class="gsr-lh-hh-bar" role="group" aria-label="Household Mode">' +
+        '<button type="button" class="gsr-lh-hh-btn' + (state.householdMode === "solo" ? " active" : "") + '" data-lh-hh="solo">Solo</button>' +
+        '<button type="button" class="gsr-lh-hh-btn' + (state.householdMode === "partner" ? " active" : "") + '" data-lh-hh="partner">Partner</button>' +
+        '<button type="button" class="gsr-lh-hh-btn' + (state.householdMode === "family" ? " active" : "") + '" data-lh-hh="family">Family</button>' +
+      "</div>";
+    const migrationHtml = buildMigrationBaselineHtml(region, activeTown, opp);
+
     return (
       '<div class="gsr-lh-wrap">' +
+        hhBarHtml +
         '<div class="gsr-lh-head">' +
           '<div style="min-width:0">' +
             '<div class="gsr-lh-place">' + escHtml(placeName) + "</div>" +
@@ -577,6 +766,7 @@
           "</button>" +
           townPillsHtml +
         "</div>" +
+        migrationHtml +
         '<div class="gsr-ri-sec">' +
           '<h4><span>Local Lifestyle &amp; Area Video</span></h4>' +
           videoHtml +
@@ -646,7 +836,7 @@
       return;
     }
 
-    container.innerHTML = buildLiveHereHtml(region);
+    container.innerHTML = buildLiveHereHtml(region, opp);
 
     if (state.ringsVisible) {
       renderRelocationRings(region, false);
@@ -661,6 +851,12 @@
       card.addEventListener("click", () => {
         const idx = Number(card.getAttribute("data-lh-photo-idx"));
         if (photos[idx]) openLightbox(photos[idx]);
+      });
+    });
+
+    container.querySelectorAll("[data-lh-hh]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        setHouseholdMode(btn.getAttribute("data-lh-hh"));
       });
     });
 
@@ -726,7 +922,9 @@
       loaded: Boolean(state.data),
       ringsVisible: state.ringsVisible,
       activeRegionKey: state.activeRegion ? state.activeRegion.key : null,
-      activeTownKey: state.activeTownKey
-    })
+      activeTownKey: state.activeTownKey,
+      householdMode: state.householdMode
+    }),
+    setHouseholdMode: setHouseholdMode
   };
 })();

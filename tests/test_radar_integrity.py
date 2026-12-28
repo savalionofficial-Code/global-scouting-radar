@@ -398,3 +398,7 @@ def test_region_profiles_json_is_valid() -> None:
     sample = next(iter(rp["regions"].values()))
     assert isinstance(sample.get("links"), dict)
     assert isinstance(sample.get("commuter_towns"), list)
+    mb = sample.get("migration_baseline")
+    if isinstance(mb, dict):
+        assert isinstance(mb.get("club_cluster_35mi"), dict)
+        assert "count_35mi" in mb["club_cluster_35mi"]

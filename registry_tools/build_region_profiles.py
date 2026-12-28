@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import csv
 import io
 import json
 import math
@@ -187,6 +188,362 @@ def http_get_json(url: str, timeout: int = 20) -> dict[str, Any] | None:
         return data if isinstance(data, dict) else None
     except Exception:
         return None
+
+
+
+OURAIRPORTS_CSV_URL = "https://davidmegginson.github.io/ourairports-data/airports.csv"
+
+# OECD Better Life Index (0-10 normalized country baselines: Education, Safety, Health, Environment)
+OECD_WELLBEING_BY_COUNTRY: dict[str, dict[str, Any]] = {
+    "GB": {"education": 7.6, "safety": 8.6, "health": 7.9, "environment": 7.6, "source": "OECD BLI"},
+    "DE": {"education": 7.9, "safety": 8.4, "health": 7.6, "environment": 8.1, "source": "OECD BLI"},
+    "ES": {"education": 6.8, "safety": 8.9, "health": 8.4, "environment": 7.3, "source": "OECD BLI"},
+    "FR": {"education": 7.1, "safety": 8.1, "health": 8.0, "environment": 7.7, "source": "OECD BLI"},
+    "IT": {"education": 6.6, "safety": 8.2, "health": 8.2, "environment": 6.4, "source": "OECD BLI"},
+    "NL": {"education": 8.2, "safety": 8.9, "health": 8.4, "environment": 8.1, "source": "OECD BLI"},
+    "BE": {"education": 7.7, "safety": 7.9, "health": 8.1, "environment": 7.2, "source": "OECD BLI"},
+    "PT": {"education": 6.5, "safety": 8.6, "health": 7.2, "environment": 8.2, "source": "OECD BLI"},
+    "DK": {"education": 8.3, "safety": 9.1, "health": 8.2, "environment": 8.6, "source": "OECD BLI"},
+    "CH": {"education": 8.1, "safety": 9.2, "health": 8.9, "environment": 8.7, "source": "OECD BLI"},
+    "AT": {"education": 7.8, "safety": 9.0, "health": 8.0, "environment": 8.0, "source": "OECD BLI"},
+    "TR": {"education": 5.5, "safety": 7.0, "health": 7.0, "environment": 4.9, "source": "OECD BLI"},
+    "US": {"education": 7.8, "safety": 7.4, "health": 8.2, "environment": 8.0, "source": "OECD BLI"},
+    "CA": {"education": 8.2, "safety": 8.6, "health": 8.7, "environment": 8.6, "source": "OECD BLI"},
+    "SE": {"education": 8.4, "safety": 8.6, "health": 8.5, "environment": 9.1, "source": "OECD BLI"},
+    "NO": {"education": 8.1, "safety": 9.3, "health": 8.5, "environment": 9.2, "source": "OECD BLI"},
+    "BR": {"education": 5.2, "safety": 4.5, "health": 6.7, "environment": 6.6, "source": "OECD BLI"},
+    "JP": {"education": 8.5, "safety": 8.8, "health": 7.7, "environment": 7.5, "source": "OECD BLI"},
+    "KR": {"education": 8.4, "safety": 8.5, "health": 6.8, "environment": 5.8, "source": "OECD BLI"},
+    "AU": {"education": 8.4, "safety": 8.1, "health": 8.9, "environment": 8.8, "source": "OECD BLI"},
+    "NZ": {"education": 7.9, "safety": 8.0, "health": 8.8, "environment": 8.9, "source": "OECD BLI"},
+    "IE": {"education": 8.0, "safety": 8.6, "health": 8.6, "environment": 8.3, "source": "OECD BLI"},
+    "MC": {"education": 7.5, "safety": 9.4, "health": 8.8, "environment": 7.8, "source": "Regional Est."},
+}
+
+# Family, Partner Visa, Healthcare & Childcare Policy Reference (2026 baseline)
+FAMILY_POLICY_BY_COUNTRY: dict[str, dict[str, Any]] = {
+    "GB": {
+        "partner_work_rights": "Unrestricted (Skilled Worker Dependant)",
+        "healthcare_model": "Universal NHS (+ GBP 1,035/yr adult & GBP 776/yr child IHS upfront)",
+        "childcare_tier": "High cost (30h funded from 9m in England for eligible workers)",
+        "pr_pathway": "5 yrs (ILR)",
+        "partner_housing_mult": 1.28,
+        "family_housing_mult": 1.72,
+    },
+    "DE": {
+        "partner_work_rights": "Unrestricted (EU Blue Card / Work Permit spouse)",
+        "healthcare_model": "Statutory public (~7.3% split w/ employer; covers family)",
+        "childcare_tier": "Heavily subsidised Kita (free or low income-capped fee)",
+        "pr_pathway": "21-33 mos (EU Blue Card)",
+        "partner_housing_mult": 1.25,
+        "family_housing_mult": 1.62,
+    },
+    "NL": {
+        "partner_work_rights": "Unrestricted (Highly Skilled Migrant partner)",
+        "healthcare_model": "Mandatory private basic (~EUR 150/mo/adult; kids free)",
+        "childcare_tier": "High sticker price w/ income-based Kinderopvangtoeslag rebate",
+        "pr_pathway": "5 yrs (PR; civic integration)",
+        "partner_housing_mult": 1.26,
+        "family_housing_mult": 1.68,
+    },
+    "FR": {
+        "partner_work_rights": "Unrestricted (Passeport Talent Famille)",
+        "healthcare_model": "Universal public (PUMa) + employer Mutuelle top-up",
+        "childcare_tier": "Income-scaled public creche + free ecole maternelle from age 3",
+        "pr_pathway": "5 yrs (Carte de resident)",
+        "partner_housing_mult": 1.25,
+        "family_housing_mult": 1.65,
+    },
+    "ES": {
+        "partner_work_rights": "Unrestricted (Highly Qualified / EU Blue Card spouse)",
+        "healthcare_model": "Universal public SNS via Social Security (covers family)",
+        "childcare_tier": "Moderate-low; public infantil free from age 3",
+        "pr_pathway": "5 yrs (Long-term residence)",
+        "partner_housing_mult": 1.24,
+        "family_housing_mult": 1.60,
+    },
+    "IT": {
+        "partner_work_rights": "Allowed (Family Reunification / EU Blue Card)",
+        "healthcare_model": "Universal public SSN (covers registered dependants)",
+        "childcare_tier": "Moderate; public scuola dell'infanzia free from age 3",
+        "pr_pathway": "5 yrs (EU Long-term permit)",
+        "partner_housing_mult": 1.24,
+        "family_housing_mult": 1.58,
+    },
+    "BE": {
+        "partner_work_rights": "Unrestricted (Single Permit / EU Blue Card spouse)",
+        "healthcare_model": "Statutory mutuelle (~low monthly fee; family covered)",
+        "childcare_tier": "Income-scaled subsidised creche + free preschool at 2.5 yrs",
+        "pr_pathway": "5 yrs (Long-term residence)",
+        "partner_housing_mult": 1.24,
+        "family_housing_mult": 1.60,
+    },
+    "PT": {
+        "partner_work_rights": "Unrestricted (D3 / Tech / Family Reunification)",
+        "healthcare_model": "Universal public SNS + affordable private top-up",
+        "childcare_tier": "Free creche expansion (Creche Feliz) for eligible infants",
+        "pr_pathway": "5 yrs (PR / Citizenship eligible)",
+        "partner_housing_mult": 1.25,
+        "family_housing_mult": 1.62,
+    },
+    "DK": {
+        "partner_work_rights": "Unrestricted (Accompanying Family Work Permit)",
+        "healthcare_model": "Universal tax-funded public healthcare (CPR)",
+        "childcare_tier": "Municipal guarantee; capped at <=25% of cost (~EUR 450/mo)",
+        "pr_pathway": "8 yrs (4 yrs fast-track)",
+        "partner_housing_mult": 1.26,
+        "family_housing_mult": 1.64,
+    },
+    "SE": {
+        "partner_work_rights": "Unrestricted (Work Permit dependant)",
+        "healthcare_model": "Universal public healthcare (nominal copay; kids free)",
+        "childcare_tier": "Maxtaxa cap (~1-3% income; ~EUR 150/mo max)",
+        "pr_pathway": "4 yrs (Permanent residence)",
+        "partner_housing_mult": 1.25,
+        "family_housing_mult": 1.60,
+    },
+    "NO": {
+        "partner_work_rights": "Unrestricted (Family Immigration w/ Skilled Worker)",
+        "healthcare_model": "Universal public (annual deductible cap; kids free)",
+        "childcare_tier": "National fee cap (~EUR 175/mo max for Barnehage)",
+        "pr_pathway": "3 yrs (PR w/ language test)",
+        "partner_housing_mult": 1.25,
+        "family_housing_mult": 1.62,
+    },
+    "CH": {
+        "partner_work_rights": "Allowed (B-Permit spouse; local market access)",
+        "healthcare_model": "Mandatory private LAMal (~CHF 350-500/mo/adult + kids)",
+        "childcare_tier": "Very high cost (Kita often CHF 2,000-2,800/mo full-time)",
+        "pr_pathway": "5-10 yrs (C-Permit)",
+        "partner_housing_mult": 1.30,
+        "family_housing_mult": 1.85,
+    },
+    "AT": {
+        "partner_work_rights": "Unrestricted (Red-White-Red Card Plus for spouse)",
+        "healthcare_model": "Statutory public (OGK; non-working family co-insured)",
+        "childcare_tier": "Heavily subsidised (free kindergarten in Vienna & several states)",
+        "pr_pathway": "5 yrs (Long-term EU)",
+        "partner_housing_mult": 1.25,
+        "family_housing_mult": 1.60,
+    },
+    "US": {
+        "partner_work_rights": "Visa-dependent (L-2/E-2 yes; O-3/P-4/H-4 mostly restricted)",
+        "healthcare_model": "Employer-tied private insurance (~$400-$950/mo family + deductibles)",
+        "childcare_tier": "Very high cost (private daycare often $1,200-$2,400/mo/child)",
+        "pr_pathway": "Employer Green Card (2-5+ yrs)",
+        "partner_housing_mult": 1.30,
+        "family_housing_mult": 1.85,
+    },
+    "CA": {
+        "partner_work_rights": "Open Work Permit (for eligible skilled work permit spouses)",
+        "healthcare_model": "Universal provincial healthcare (after 0-3 mo wait)",
+        "childcare_tier": "Federal $10/day subsidised childcare rollout (waitlists vary)",
+        "pr_pathway": "1-3 yrs (Express Entry / PNP)",
+        "partner_housing_mult": 1.28,
+        "family_housing_mult": 1.72,
+    },
+    "AU": {
+        "partner_work_rights": "Unrestricted (Skills in Demand 482 dependant)",
+        "healthcare_model": "Private OVHC required on temporary visa (Medicare reciprocal for UK)",
+        "childcare_tier": "High cost for non-PR (Child Care Subsidy mainly for PR/citizens)",
+        "pr_pathway": "2-3 yrs (ENS 186)",
+        "partner_housing_mult": 1.28,
+        "family_housing_mult": 1.76,
+    },
+    "JP": {
+        "partner_work_rights": "Restricted (Dependant visa capped at 28 hrs/wk w/ permit)",
+        "healthcare_model": "Universal National/Employer Health Insurance (30% copay cap)",
+        "childcare_tier": "Free preschool ages 3-5; municipal daycare income-scaled",
+        "pr_pathway": "1-3 yrs (HSP) / 10 yrs standard",
+        "partner_housing_mult": 1.24,
+        "family_housing_mult": 1.60,
+    },
+    "KR": {
+        "partner_work_rights": "Restricted on F-3 dependant (separate work visa needed)",
+        "healthcare_model": "Universal NHIS (covers dependants at low payroll rate)",
+        "childcare_tier": "Moderate-low locally; international schools costly",
+        "pr_pathway": "3-5 yrs (F-2 / F-5 points)",
+        "partner_housing_mult": 1.24,
+        "family_housing_mult": 1.62,
+    },
+    "BR": {
+        "partner_work_rights": "Allowed (Family Reunification residence permit)",
+        "healthcare_model": "Universal public SUS + common employer private plan",
+        "childcare_tier": "Private bilingual/international schools usually preferred by expats",
+        "pr_pathway": "4 yrs (or 1 yr w/ Brazilian child)",
+        "partner_housing_mult": 1.26,
+        "family_housing_mult": 1.70,
+    },
+    "TR": {
+        "partner_work_rights": "Requires separate work permit (not automatic on family permit)",
+        "healthcare_model": "Public SGK (employer-paid) + affordable private clinics",
+        "childcare_tier": "Affordable local options; international schools USD/EUR priced",
+        "pr_pathway": "8 yrs (Long-term residence)",
+        "partner_housing_mult": 1.24,
+        "family_housing_mult": 1.62,
+    },
+    "IE": {
+        "partner_work_rights": "Unrestricted (Critical Skills Stamp 1G spouse)",
+        "healthcare_model": "Mixed public HSE + common employer private insurance",
+        "childcare_tier": "High cost (NCS universal subsidy reduces hourly fee)",
+        "pr_pathway": "2 yrs (Critical Skills -> Stamp 4)",
+        "partner_housing_mult": 1.30,
+        "family_housing_mult": 1.76,
+    },
+    "MC": {
+        "partner_work_rights": "Allowed via local Monaco work permit / French cross-border",
+        "healthcare_model": "Monaco CCSS social security (high quality)",
+        "childcare_tier": "High local housing cost; many staff commute from Nice/Menton",
+        "pr_pathway": "10 yrs residence card",
+        "partner_housing_mult": 1.32,
+        "family_housing_mult": 1.85,
+    },
+    "NZ": {
+        "partner_work_rights": "Partner of a Worker Open Work Visa (role-tier dependent)",
+        "healthcare_model": "Universal public healthcare (2+ yr work visa holders)",
+        "childcare_tier": "20 hrs/wk free ECE for ages 3-5; infant care higher",
+        "pr_pathway": "2 yrs (Green List / Straight to Residence)",
+        "partner_housing_mult": 1.26,
+        "family_housing_mult": 1.68,
+    },
+}
+
+
+def ensure_airports_csv(cache_dir: Path, offline: bool = False) -> Path | None:
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    csv_path = cache_dir / "airports.csv"
+    if not csv_path.exists() and not offline:
+        print("[Airports] Downloading OurAirports airports.csv into data/cache/ ...")
+        blob = http_get_bytes(OURAIRPORTS_CSV_URL, timeout=45, retries=2)
+        if blob:
+            csv_path.write_bytes(blob)
+            print(f"[Airports] Cached {csv_path.name} ({csv_path.stat().st_size:,} bytes).")
+    return csv_path if csv_path.exists() else None
+
+
+def load_commercial_airports(path: Path | None) -> list[dict[str, Any]]:
+    airports: list[dict[str, Any]] = []
+    if not path or not path.exists():
+        return airports
+    with path.open("r", encoding="utf-8", errors="ignore", newline="") as fh:
+        reader = csv.DictReader(fh)
+        for row in reader:
+            atype = (row.get("type") or "").strip()
+            if atype not in ("large_airport", "medium_airport"):
+                continue
+            if (row.get("scheduled_service") or "").strip().lower() != "yes":
+                continue
+            iata = (row.get("iata_code") or "").strip().upper()
+            if len(iata) != 3 or not iata.isalpha():
+                continue
+            try:
+                lat = float(row["latitude_deg"])
+                lon = float(row["longitude_deg"])
+            except (ValueError, KeyError, TypeError):
+                continue
+            name = (row.get("name") or "").strip()
+            name = re.sub(r"\s+International\s+Airport$", " Intl", name, flags=re.I)
+            name = re.sub(r"\s+Airport$", "", name, flags=re.I)
+            airports.append({
+                "iata": iata,
+                "name": name[:52],
+                "type": atype,
+                "lat": lat,
+                "lon": lon,
+                "cc": (row.get("iso_country") or "").strip().upper(),
+            })
+    return airports
+
+
+def find_nearest_airports(lat: float, lon: float, airports: list[dict[str, Any]]) -> dict[str, Any] | None:
+    if not airports:
+        return None
+    best_any: tuple[float, dict[str, Any]] | None = None
+    best_large: tuple[float, dict[str, Any]] | None = None
+    for ap in airports:
+        if abs(ap["lat"] - lat) > 4.5 or abs(ap["lon"] - lon) > 8.0:
+            continue
+        d = haversine_miles(lat, lon, ap["lat"], ap["lon"])
+        if best_any is None or d < best_any[0]:
+            best_any = (d, ap)
+        if ap["type"] == "large_airport" and (best_large is None or d < best_large[0]):
+            best_large = (d, ap)
+
+    if best_any is None:
+        for ap in airports:
+            d = haversine_miles(lat, lon, ap["lat"], ap["lon"])
+            if best_any is None or d < best_any[0]:
+                best_any = (d, ap)
+            if ap["type"] == "large_airport" and (best_large is None or d < best_large[0]):
+                best_large = (d, ap)
+
+    if best_any is None:
+        return None
+
+    d_any, ap_any = best_any
+    out: dict[str, Any] = {
+        "iata": ap_any["iata"],
+        "name": ap_any["name"],
+        "distance_miles": round(d_any, 1),
+        "is_major_hub": ap_any["type"] == "large_airport",
+    }
+    if best_large is not None and best_large[1]["iata"] != ap_any["iata"] and best_large[0] <= 180.0:
+        out["major_hub"] = {
+            "iata": best_large[1]["iata"],
+            "name": best_large[1]["name"],
+            "distance_miles": round(best_large[0], 1),
+        }
+    return out
+
+
+def load_all_registry_clubs(registry_path: Path) -> list[dict[str, Any]]:
+    if not registry_path.exists():
+        return []
+    try:
+        reg = json.loads(registry_path.read_text(encoding="utf-8"))
+        clubs = reg.get("clubs", reg) if isinstance(reg, dict) else reg
+        out: list[dict[str, Any]] = []
+        for c in clubs:
+            if not isinstance(c, dict):
+                continue
+            lat, lon = c.get("lat"), c.get("lon")
+            if isinstance(lat, (int, float)) and isinstance(lon, (int, float)):
+                out.append({
+                    "club_id": str(c.get("club_id") or ""),
+                    "name": str(c.get("name") or "").strip(),
+                    "league_id": str(c.get("league_id") or ""),
+                    "lat": float(lat),
+                    "lon": float(lon),
+                })
+        return out
+    except Exception:
+        return []
+
+
+def compute_club_cluster(
+    lat: float,
+    lon: float,
+    all_clubs: list[dict[str, Any]],
+    *,
+    radius_miles: float = 35.0,
+) -> dict[str, Any]:
+    nearby: list[tuple[float, str]] = []
+    seen_names: set[str] = set()
+    for c in all_clubs:
+        if abs(c["lat"] - lat) > 0.7 or abs(c["lon"] - lon) > 1.2:
+            continue
+        d = haversine_miles(lat, lon, c["lat"], c["lon"])
+        if d <= radius_miles and c["name"] and c["name"] not in seen_names:
+            seen_names.add(c["name"])
+            nearby.append((d, c["name"]))
+    nearby.sort(key=lambda x: x[0])
+    cnt = len(nearby)
+    tier = "High Density" if cnt >= 8 else ("Moderate" if cnt >= 3 else "Isolated")
+    return {
+        "count_35mi": cnt,
+        "tier": tier,
+        "sample_clubs": [f"{nm} ({d:.0f}m)" for d, nm in nearby[:5]],
+    }
 
 
 def ensure_geonames_files(cache_dir: Path, offline: bool = False) -> tuple[Path | None, Path | None]:
@@ -508,6 +865,10 @@ def build_practical_links(
         "rental_url": rental_url,
         "rental_label": rental_label,
         "video_search_url": f"https://www.youtube.com/results?search_query={vid_q}",
+        "intl_schools_url": (
+            f"https://www.ibo.org/programmes/find-an-ib-school/?SearchFields.Country={urllib.parse.quote(cc.upper())}"
+            if cc else "https://www.ibo.org/programmes/find-an-ib-school/"
+        ),
     }
 
 
@@ -1039,6 +1400,9 @@ def build_region_profiles(
     cities_txt, admin1_txt = ensure_geonames_files(cache_dir, offline=offline)
     admin1_map = load_geonames_admin1(admin1_txt)
     geo_cities = load_geonames_cities(cities_txt)
+    airports_csv = ensure_airports_csv(cache_dir, offline=offline)
+    commercial_airports = load_commercial_airports(airports_csv)
+    all_registry_clubs = load_all_registry_clubs(registry_path)
 
     enrichment_cache_path = cache_dir / "region_enrichment_cache.json"
     enrichment_cache: dict[str, Any] = {}
@@ -1349,6 +1713,8 @@ def build_region_profiles(
                 "street_level_url": ct_links["street_level_url"],
                 "rental_url": ct_links["rental_url"],
                 "rental_label": ct_links["rental_label"],
+                "club_cluster_35mi": compute_club_cluster(ct["lat"], ct["lon"], all_registry_clubs),
+                "nearest_airport": find_nearest_airports(ct["lat"], ct["lon"], commercial_airports),
             })
         total_commuters += len(commuters_out)
 
@@ -1368,6 +1734,12 @@ def build_region_profiles(
             "photos": ec.get("photos") or [],
             "video": ec.get("video"),
             "links": links,
+            "migration_baseline": {
+                "club_cluster_35mi": compute_club_cluster(loc["lat"], loc["lon"], all_registry_clubs),
+                "nearest_airport": find_nearest_airports(loc["lat"], loc["lon"], commercial_airports),
+                "oecd_wellbeing": OECD_WELLBEING_BY_COUNTRY.get(cc.upper()),
+                "family_policy": FAMILY_POLICY_BY_COUNTRY.get(cc.upper()),
+            },
             "commuter_towns": commuters_out,
         }
 
@@ -1385,6 +1757,9 @@ def build_region_profiles(
         "with_video": sum(1 for r in regions_out.values() if r.get("video")),
         "with_wikivoyage": sum(1 for r in regions_out.values() if (r.get("links") or {}).get("wikivoyage_url")),
         "commuter_towns_total": total_commuters,
+        "with_airports": sum(1 for r in regions_out.values() if (r.get("migration_baseline") or {}).get("nearest_airport")),
+        "with_oecd_wellbeing": sum(1 for r in regions_out.values() if (r.get("migration_baseline") or {}).get("oecd_wellbeing")),
+        "high_density_clusters": sum(1 for r in regions_out.values() if ((r.get("migration_baseline") or {}).get("club_cluster_35mi") or {}).get("tier") == "High Density"),
     }
 
     payload = {
@@ -1435,6 +1810,7 @@ def main() -> None:
     print(f"  Official Videos    : {st['with_video']}/{st['unique_regions']}")
     print(f"  Wikivoyage Guides  : {st['with_wikivoyage']}/{st['unique_regions']}")
     print(f"  Commuter Towns     : {st['commuter_towns_total']} linked across rings")
+    print(f"  Airports Mapped    : {st['with_airports']}/{st['unique_regions']} | OECD: {st['with_oecd_wellbeing']}/{st['unique_regions']} | High-Density Clusters: {st['high_density_clusters']}")
 
 
 if __name__ == "__main__":

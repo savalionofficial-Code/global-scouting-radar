@@ -432,6 +432,13 @@ def run_browser_audit(port: int, headed: bool = False) -> dict[str, Any]:
                             pb["live_here_explorer"] = page.evaluate(
                                 "() => ({ loaded: Boolean(window.GSRRegionExplorer && window.GSRRegionExplorer.getState().loaded), ringsVisible: Boolean(window.GSRRegionExplorer && window.GSRRegionExplorer.getState().ringsVisible), photosRendered: document.querySelectorAll('#gsrRiBody .gsr-lh-photo-card').length, townPills: document.querySelectorAll('#gsrRiBody .gsr-lh-town-pill').length, portals: document.querySelectorAll('#gsrRiBody .gsr-lh-portal').length, mapCommuterPins: document.querySelectorAll('.gsr-commuter-pin').length })"
                             )
+                            fam_btn = page.locator('#gsrRiBody [data-lh-hh="family"]')
+                            if fam_btn.count() > 0:
+                                fam_btn.click()
+                                page.wait_for_timeout(300)
+                            pb["migration_baseline_ui"] = page.evaluate(
+                                "() => ({ householdMode: window.GSRRegionExplorer ? window.GSRRegionExplorer.getState().householdMode : null, kpis: document.querySelectorAll('#gsrLhMigrationKpis .gsr-lh-kpi').length, oecdBars: document.querySelectorAll('#gsrLhOecdCard .gsr-lh-oecd-item').length, familyPolicyRows: document.querySelectorAll('#gsrLhFamilyPolicyCard .gsr-lh-policy-row').length, hasStressTest: Boolean(document.querySelector('#gsrLhFamilyPolicyCard .gsr-lh-stress')) })"
+                            )
                             page.screenshot(path=str(ARTIFACTS_DIR / "08_live_here_region_explorer.png"), full_page=False)
                             tab_fit = page.locator("#gsrRiTabFit")
                             if tab_fit.count() > 0:
