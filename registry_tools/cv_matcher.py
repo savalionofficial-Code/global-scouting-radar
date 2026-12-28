@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """
-Global Scouting Radar -- Local CV Evidence Bank & 1-Click Application Pack
-==========================================================================
-Strictly local module (reads/writes `%APPDATA%/GlobalScoutingRadar/candidate_cv.json`,
-NEVER committed to Git) that cross-references the user's uploaded CV
-(`.pdf`, `.docx`, `.md`, or `.txt`) against full archived job specs in
-`data/cache/jd_archive.db` and regional intelligence in `data/region_profiles.json`.
+Global Scouting Radar -- Local CV Evidence Bank & 1-Click Application Pack (v2.0)
+=================================================================================
+Strictly local module (`%APPDATA%/GlobalScoutingRadar/candidate_cv.json`, NEVER
+committed to Git) that cross-references the user's uploaded CV (`.pdf`, `.docx`,
+`.md`, `.txt`) against full archived specs in `data/cache/jd_archive.db`.
 """
 from __future__ import annotations
 
@@ -52,21 +51,34 @@ SKILL_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("Excel", re.compile(r"\b(?:excel|vba|spreadsheet)\b", re.I)),
     ("Data Visualization", re.compile(r"\b(?:mplsoccer|matplotlib|seaborn|pyvista|data\s+vis(?:ualisation|ualization)|dashboard)\b", re.I)),
     ("Machine Learning", re.compile(r"\b(?:machine\s+learning|deep\s+learning|scikit-learn|neural\s+network|predictive\s+model|statistical\s+model)\b", re.I)),
-    ("Spatial / Tactical Analysis", re.compile(r"\b(?:tactical\s+analysis|passing\s+network|spatial|formation|opposition\s+analysis|match\s+analysis)\b", re.I)),
-    ("Video Analysis", re.compile(r"\b(?:video\s+analysis|coding|tagging|clipping|match\s+footage)\b", re.I)),
-    ("Live Scouting", re.compile(r"\b(?:live\s+scout(?:ing)?|talent\s+id(?:entification)?|recruitment\s+scout|player\s+identification|shortlist(?:ing)?)\b", re.I)),
+    ("Spatial / Tactical Analysis", re.compile(r"\b(?:tactical\s+analysis|passing\s+network|spatial|formation|opposition\s+analysis|match\s+analysis|performance\s+analysis)\b", re.I)),
+    ("Video Analysis", re.compile(r"\b(?:video\s+analysis|video\s+telestration|coding\s+and\s+capture|non-linear\s+video|tagging|clipping|match\s+footage)\b", re.I)),
+    ("Video Coding & Telestration", re.compile(r"\b(?:telestration|coding\s+and\s+capture|live\s+coding|capture\s+of\s+matches)\b", re.I)),
+    ("Live Scouting", re.compile(r"\b(?:live\s+scout(?:ing)?|talent\s+id(?:entification)?|recruitment\s+scout|player\s+identification|shortlist(?:ing)?|scouting\s+dossiers?)\b", re.I)),
     ("PFSA Scouting", re.compile(r"\bpfsa\b", re.I)),
     ("FA Talent ID", re.compile(r"\bfa\s*talent\s*id\b", re.I)),
-    ("UEFA Licence", re.compile(r"\buefa\s*(?:pro|a|b|c)\b", re.I)),
+    ("UEFA Licence", re.compile(r"\buefa\s*(?:pro|a(?:\s+or\s+b)?|b|c)\b", re.I)),
     ("BASES / UKSCA", re.compile(r"\b(?:bases|uksca)\b", re.I)),
+    ("Undergraduate Degree", re.compile(r"\b(?:undergraduate\s+degree|bachelor(?:'s)?|b\.?sc\b|b\.?a\b|honours\s+degree|hons\b)\b", re.I)),
     ("MSc / Postgraduate Degree", re.compile(r"\b(?:msc|m\.sc|master(?:'s)?|phd|postgraduate)\b", re.I)),
-    ("Computer Science / AI", re.compile(r"\b(?:computer\s+science|artificial\s+intelligence|data\s+science)\b", re.I)),
+    ("Computer Science / AI", re.compile(r"\b(?:computer\s+science|artificial\s+intelligence|data\s+science|football\s+analytics)\b", re.I)),
+    ("Staff Leadership", re.compile(r"\b(?:lead\s+and\s+develop\s+staff|line\s+manage|manage\s+(?:a\s+)?(?:team|staff|analysts)|head\s+of\s+(?:academy|recruitment|analysis))\b", re.I)),
+    ("Performance Environment", re.compile(r"\b(?:performance\s+environment|first[- ]team\s+environment|elite\s+football\s+environment|academy\s+environment)\b", re.I)),
+    ("Right to Work (UK)", re.compile(r"\b(?:right\s+to\s+work\s+in\s+the\s+uk|uk\s+right\s+to\s+work|eligible\s+to\s+work\s+in\s+the\s+uk)\b", re.I)),
     ("Git / Software Engineering", re.compile(r"\b(?:git|github|javascript|html|css|kotlin|api|pipeline|automation)\b", re.I)),
     ("Keynote", re.compile(r"\bkeynote\b", re.I)),
     ("PowerPoint / Presentation", re.compile(r"\b(?:powerpoint|presentation|presenting|stakeholder|report\s+writing)\b", re.I)),
     ("Driving Licence", re.compile(r"\b(?:driving\s+licen[cs]e|driver'?s\s+licen[cs]e|own\s+transport|clean\s+driving)\b", re.I)),
     ("Safeguarding / DBS", re.compile(r"\b(?:dbs|safeguarding|crc|disclosure\s+and\s+barring)\b", re.I)),
 ]
+
+ADMIN_COMPLIANCE_SKILLS = {"Safeguarding / DBS", "Driving Licence", "Right to Work (UK)"}
+
+ADAPTABLE_CONTEXT_RE = re.compile(
+    r"\b(?:adaptable\s+to|willing\s+to\s+learn|eager\s+to\s+learn|transferable\s+to|"
+    r"platforms?\s+like|tools?\s+like|familiarising|no\s+prior\s+experience|learning\s+to\s+use)\b",
+    re.I,
+)
 
 TRANSFERABLE_MAP: dict[str, list[tuple[str, str]]] = {
     "R": [("Python", "Production Python (NumPy/SciPy/Pandas/scikit-learn) transfers directly to statistical workflows in R")],
@@ -93,12 +105,15 @@ TRANSFERABLE_MAP: dict[str, list[tuple[str, str]]] = {
         ("StatsBomb", "Line-breaking and passing-network analytics on StatsBomb map directly to Impect"),
     ],
     "Wyscout": [
-        ("Live Scouting", "Technical scouting report workflows transfer quickly to Wyscout video/data platform"),
+        ("Live Scouting", "Technical scouting report workflows transfer rapidly to Wyscout video/data platform"),
         ("PFSA Scouting", "PFSA technical scouting methodology maps cleanly to Wyscout review workflows"),
     ],
     "Hudl / SportsCode": [
-        ("Video Analysis", "Tactical video breakdown principles transfer to Hudl/SportsCode (be transparent about needing brief tool onboarding)"),
-        ("Spatial / Tactical Analysis", "Tactical match-analysis experience translates to Hudl workflows (frame honestly as fast ramp-up, not prior tool usage)"),
+        ("Video Analysis", "Strong non-linear video & tactical breakdown foundations transfer to Hudl/SportsCode (frame transparently as rapid ramp-up, not prior Hudl usage)"),
+        ("Spatial / Tactical Analysis", "Tactical match-analysis workflows translate to Hudl/SportsCode (note rapid onboarding rather than prior tool usage)"),
+    ],
+    "Video Coding & Telestration": [
+        ("Video Analysis", "Non-linear video production & tactical match breakdown transfer cleanly to live coding and telestration tools"),
     ],
     "Keynote": [
         ("PowerPoint / Presentation", "Visual reporting and slide presentation workflows transfer immediately to Keynote (note no prior Keynote usage)"),
@@ -108,7 +123,10 @@ TRANSFERABLE_MAP: dict[str, list[tuple[str, str]]] = {
         ("PFSA Scouting", "PFSA Level 2 Technical Scouting certification provides strong equivalent foundation alongside FA Talent ID"),
     ],
     "UEFA Licence": [
-        ("PFSA Scouting", "PFSA Technical Scouting certification offers tactical grounding, though a formal UEFA badge remains a distinct credential"),
+        ("PFSA Scouting", "PFSA Technical Scouting certification provides tactical grounding, though a formal UEFA coaching badge remains a separate credential"),
+    ],
+    "Undergraduate Degree": [
+        ("MSc / Postgraduate Degree", "Postgraduate MSc study in Computer Science & AI demonstrates strong quantitative/analytical degree-level capability"),
     ],
     "SQL": [
         ("Python", "Data wrangling in Pandas/Python + SQLite schema design transfers cleanly to SQL querying"),
@@ -134,7 +152,21 @@ STOPWORDS = {
     "skills", "proven", "demonstrated", "relevant", "including", "such", "ensure", "support",
     "must", "should", "would", "required", "essential", "desirable", "criteria", "football",
     "level", "high", "both", "well", "other", "all", "are", "our", "you", "who", "can",
+    "improve", "improvement", "continuous", "effective", "build", "develop", "development",
+    "current", "related", "field", "previous", "environment", "deliver", "assist", "assisted",
+    "ensured", "maintain", "maintained", "individual", "products", "standard",
+    "industry", "trends", "ideal", "candidate", "interpersonal",
 }
+
+BULLET_START_RE = re.compile(r"^(?:[-*\u2022\u25cf\u25aa\u25e6>]+|\d+[.)])\s+")
+TRAILING_CONT_WORDS = {
+    "and", "or", "of", "to", "in", "for", "with", "on", "at", "by", "from", "as",
+    "a", "an", "the", "that", "which", "who", "including", "such", "their", "our",
+    "your", "his", "her", "its", "like", "into", "across", "through", "individual",
+    "player", "video", "relevant", "interpersonal", "capture",
+}
+HEADING_COLON_RE = re.compile(r"^[A-Z][A-Za-z0-9 &/\-]{2,58}:$")
+CERT_LINE_PREFIX_RE = re.compile(r"^(?:PFSA|FA|UEFA|MSc|BSc|BA|PhD|BASES|UKSCA)\b")
 
 
 def utc_now_iso() -> str:
@@ -150,6 +182,68 @@ def _normalize_text(text: str) -> str:
     for k, v in rep.items():
         text = text.replace(k, v)
     return text
+
+
+def _trim_words(text: str, limit: int = 195) -> str:
+    t = re.sub(r"\s+", " ", (text or "")).strip()
+    if len(t) <= limit:
+        return t
+    cut = t[: limit - 3].rsplit(" ", 1)[0].rstrip(" ,;:-")
+    return (cut or t[: limit - 3]) + "..."
+
+
+def reflow_pdf_lines(text: str) -> str:
+    """Rejoin hard-wrapped PDF lines into complete bullets and sentences without merging headings or cert lists."""
+    if not text:
+        return ""
+    raw_lines = [re.sub(r"\s+", " ", ln).strip() for ln in _normalize_text(text).splitlines()]
+    out: list[str] = []
+
+    for ln in raw_lines:
+        if not ln:
+            continue
+        if not out:
+            out.append(ln)
+            continue
+
+        prev = out[-1]
+        is_curr_bullet = bool(BULLET_START_RE.match(ln))
+        is_curr_table = " | " in ln
+        is_prev_table = " | " in prev
+        is_prev_heading = bool(HEADING_COLON_RE.match(prev)) or (len(prev) <= 45 and prev.isupper())
+        is_curr_heading = bool(HEADING_COLON_RE.match(ln)) or (len(ln) <= 45 and ln.isupper())
+        is_curr_cert = bool(CERT_LINE_PREFIX_RE.match(ln))
+        is_prev_cert = bool(CERT_LINE_PREFIX_RE.match(prev)) and len(prev) <= 68 and not prev.endswith(",")
+
+        if is_curr_bullet or is_curr_table or is_prev_table or is_prev_heading or is_curr_heading or (is_curr_cert and is_prev_cert):
+            out.append(ln)
+            continue
+
+        if prev.endswith("-") and len(prev) >= 3 and ln[0].islower():
+            out[-1] = prev + ln
+            continue
+
+        prev_ends_sent = prev.endswith((".", "!", "?", ";", ":"))
+        prev_last_word = prev.rstrip(",;").split()[-1].lower() if prev.split() else ""
+        curr_starts_lower = ln[0].islower()
+
+        should_merge = False
+        if not prev_ends_sent:
+            if curr_starts_lower:
+                should_merge = True
+            elif prev.endswith(","):
+                should_merge = True
+            elif prev_last_word in TRAILING_CONT_WORDS:
+                should_merge = True
+            elif len(prev) >= 50 and not is_curr_cert and ("," in ln[:22] or ln.endswith((".", ")"))) and len(ln.split()) <= 14:
+                should_merge = True
+
+        if should_merge:
+            out[-1] = prev + " " + ln
+        else:
+            out.append(ln)
+
+    return "\n".join(out)
 
 
 def _stem(tok: str) -> str:
@@ -173,12 +267,39 @@ def extract_skills_from_text(text: str) -> list[str]:
     return found
 
 
+def extract_cv_skills_with_context(clean_text: str) -> tuple[list[str], list[str]]:
+    """Split CV skill mentions into (direct_skills, adaptable_only_skills) so 'adaptable to Hudl' is NEVER mis-scored as direct experience."""
+    direct: set[str] = set()
+    adaptable: set[str] = set()
+
+    chunks = re.split(r"(?<=[.!?])\s+|\n+", clean_text or "")
+    for ch in chunks:
+        c = ch.strip()
+        if not c:
+            continue
+        is_adapt = bool(ADAPTABLE_CONTEXT_RE.search(c))
+        for name, rx in SKILL_PATTERNS:
+            if rx.search(c):
+                if is_adapt and name in ("Wyscout", "Hudl / SportsCode", "Opta", "SkillCorner", "Second Spectrum", "TransferRoom", "Tableau", "Power BI", "Keynote"):
+                    adaptable.add(name)
+                else:
+                    direct.add(name)
+
+    if re.search(r"\b(?:united\s+kingdom|newcastle|south\s+shields|sunderland|tyne|hertfordshire|cardiff|london|manchester|edinburgh|uk\b|\+44)\b", clean_text or "", re.I):
+        direct.add("Right to Work (UK)")
+
+    adaptable -= direct
+    ordered_direct = [name for name, _ in SKILL_PATTERNS if name in direct]
+    ordered_adapt = [name for name, _ in SKILL_PATTERNS if name in adaptable]
+    return ordered_direct, ordered_adapt
+
+
 def _read_pdf_file(path: Path) -> str:
     if PdfReader is None:
         raise RuntimeError("pypdf is not installed. Run: pip install pypdf")
     reader = PdfReader(str(path))
     pages = [(pg.extract_text() or "").strip() for pg in reader.pages[:20]]
-    return "\n\n".join(p for p in pages if p)
+    return reflow_pdf_lines("\n\n".join(p for p in pages if p))
 
 
 def _read_docx_file(path: Path) -> str:
@@ -219,7 +340,7 @@ def read_cv_raw_text(path: Path) -> str:
 
 
 def parse_cv_evidence_bank(raw_text: str, source_filename: str = "candidate_cv.md") -> dict[str, Any]:
-    clean = _normalize_text(raw_text or "")
+    clean = reflow_pdf_lines(raw_text or "")
     sections: dict[str, list[str]] = {
         "summary": [],
         "experience": [],
@@ -232,8 +353,7 @@ def parse_cv_evidence_bank(raw_text: str, source_filename: str = "candidate_cv.m
     current_sec = "summary"
     candidate_name = ""
 
-    raw_lines = [re.sub(r"\s+", " ", ln).strip() for ln in clean.splitlines()]
-    non_empty = [ln for ln in raw_lines if ln]
+    non_empty = [re.sub(r"\s+", " ", ln).strip() for ln in clean.splitlines() if ln.strip()]
 
     if non_empty:
         first = non_empty[0].lstrip("#* ").strip()
@@ -253,7 +373,7 @@ def parse_cv_evidence_bank(raw_text: str, source_filename: str = "candidate_cv.m
         if matched_heading:
             continue
 
-        is_bullet_line = ln.startswith(("-", "*", ">")) or bool(re.match(r"^\d+[.)]\s+", ln))
+        is_bullet_line = bool(BULLET_START_RE.match(ln))
         item = re.sub(r"^(?:[-*>]+|\d+[.)])\s*", "", ln).strip()
         if not item:
             continue
@@ -265,25 +385,27 @@ def parse_cv_evidence_bank(raw_text: str, source_filename: str = "candidate_cv.m
             key = item.lower()
             if key not in seen_bullets:
                 seen_bullets.add(key)
-                b_skills = extract_skills_from_text(item)
+                b_direct, b_adapt = extract_cv_skills_with_context(item)
                 has_metric = bool(re.search(r"\b\d+(?:\.\d+)?\s*(?:%|k\b|m\b|years?|months?|clubs?|matches?|roles?|tflops|gb)\b", item, re.I))
                 bullets.append({
                     "section": current_sec,
                     "text": item,
-                    "skills": b_skills,
+                    "skills": b_direct,
+                    "adaptable_skills": b_adapt,
                     "has_metric": has_metric,
                 })
 
-    all_skills = extract_skills_from_text(clean)
+    direct_skills, adaptable_skills = extract_cv_skills_with_context(clean)
     word_count = len(re.findall(r"[A-Za-z0-9]{2,}", clean))
 
     return {
-        "schema_version": "1.0",
+        "schema_version": "2.0",
         "source_filename": source_filename,
         "candidate_name": candidate_name,
         "updated_utc": utc_now_iso(),
         "word_count": word_count,
-        "skills": all_skills,
+        "skills": direct_skills,
+        "adaptable_skills": adaptable_skills,
         "sections": sections,
         "bullets": bullets[:120],
         "raw_text": clean[:40000],
@@ -308,7 +430,19 @@ def load_cv_bank(bank_path: Path = DEFAULT_CV_BANK_PATH) -> dict[str, Any] | Non
         return None
     try:
         data = json.loads(bank_path.read_text(encoding="utf-8"))
-        return data if isinstance(data, dict) and data.get("raw_text") else None
+        if not isinstance(data, dict) or not data.get("raw_text"):
+            return None
+        if data.get("schema_version") != "2.0":
+            upgraded = parse_cv_evidence_bank(
+                str(data.get("raw_text") or ""),
+                source_filename=str(data.get("source_filename") or "candidate_cv.pdf"),
+            )
+            try:
+                bank_path.write_text(json.dumps(upgraded, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            except Exception:
+                pass
+            return upgraded
+        return data
     except Exception:
         return None
 
@@ -368,38 +502,20 @@ def lookup_archived_spec(opp: dict[str, Any], archive_db_path: Path = DEFAULT_AR
         row = None
         if rid:
             row = conn.execute(
-                """
-                SELECT snapshot_id, role_key, source_kind, attachment_urls, word_count,
-                       combined_text, sections_json, signals_json, captured_utc
-                FROM jd_snapshots
-                WHERE role_id = ?
-                ORDER BY captured_utc DESC, snapshot_id DESC
-                LIMIT 1
-                """,
+                "SELECT snapshot_id, role_key, source_kind, attachment_urls, word_count, combined_text, sections_json, signals_json, captured_utc "
+                "FROM jd_snapshots WHERE role_id = ? ORDER BY captured_utc DESC, snapshot_id DESC LIMIT 1",
                 (rid,),
             ).fetchone()
         if row is None and url:
             row = conn.execute(
-                """
-                SELECT snapshot_id, role_key, source_kind, attachment_urls, word_count,
-                       combined_text, sections_json, signals_json, captured_utc
-                FROM jd_snapshots
-                WHERE url = ?
-                ORDER BY captured_utc DESC, snapshot_id DESC
-                LIMIT 1
-                """,
+                "SELECT snapshot_id, role_key, source_kind, attachment_urls, word_count, combined_text, sections_json, signals_json, captured_utc "
+                "FROM jd_snapshots WHERE url = ? ORDER BY captured_utc DESC, snapshot_id DESC LIMIT 1",
                 (url,),
             ).fetchone()
         if row is None:
             row = conn.execute(
-                """
-                SELECT snapshot_id, role_key, source_kind, attachment_urls, word_count,
-                       combined_text, sections_json, signals_json, captured_utc
-                FROM jd_snapshots
-                WHERE role_key LIKE ?
-                ORDER BY captured_utc DESC, snapshot_id DESC
-                LIMIT 1
-                """,
+                "SELECT snapshot_id, role_key, source_kind, attachment_urls, word_count, combined_text, sections_json, signals_json, captured_utc "
+                "FROM jd_snapshots WHERE role_key LIKE ? ORDER BY captured_utc DESC, snapshot_id DESC LIMIT 1",
                 (base_prefix + "%",),
             ).fetchone()
 
@@ -409,13 +525,8 @@ def lookup_archived_spec(opp: dict[str, Any], archive_db_path: Path = DEFAULT_AR
 
         rkey = row[1]
         diff_row = conn.execute(
-            """
-            SELECT softening_flags, urgency_flags, diff_summary, added_lines_json, removed_lines_json
-            FROM jd_diffs
-            WHERE role_key = ?
-            ORDER BY diff_utc DESC, diff_id DESC
-            LIMIT 1
-            """,
+            "SELECT softening_flags, urgency_flags, diff_summary, added_lines_json, removed_lines_json "
+            "FROM jd_diffs WHERE role_key = ? ORDER BY diff_utc DESC, diff_id DESC LIMIT 1",
             (rkey,),
         ).fetchone()
         snap_cnt = int(conn.execute("SELECT COUNT(*) FROM jd_snapshots WHERE role_key = ?", (rkey,)).fetchone()[0])
@@ -444,27 +555,41 @@ def lookup_archived_spec(opp: dict[str, Any], archive_db_path: Path = DEFAULT_AR
         return None
 
 
+INLINE_DESIRABLE_RE = re.compile(r"(?:\(\s*desirable\s*\)|\[\s*desirable\s*\]|\bdesirable\s*\.?$)", re.I)
+
+
 def _extract_rubric_items(opp: dict[str, Any], spec: dict[str, Any] | None) -> list[dict[str, str]]:
+    """Reflow wrapped PDF rubric lines, strip headings, and honour inline (Desirable) markers."""
     items: list[dict[str, str]] = []
     seen: set[str] = set()
 
     def _add(priority: str, text: str) -> None:
         t = re.sub(r"\s+", " ", (text or "").strip(" -*\u2022\t"))
-        if len(t) < 12 or len(t) > 260:
+        if len(t) < 16 or len(t) > 280:
+            return
+        if t.endswith(":") and len(t) <= 65:
             return
         low = t.lower()
-        if any(skip in low for skip in ("click here", "apply now", "equal opportunit", "safeguarding policy", "closing date")):
+        if any(skip in low for skip in (
+            "click here", "apply now", "equal opportunit", "safeguarding policy",
+            "safeguarding statement", "adults at risk", "share this commitment",
+            "uphold the club's commitment", "closing date", "how to apply",
+            "prevent duty", "safer recruitment",
+        )):
             return
         if low in seen:
             return
         seen.add(low)
-        items.append({"priority": priority, "text": t})
+        eff_prio = "Desirable" if INLINE_DESIRABLE_RE.search(t) else priority
+        items.append({"priority": eff_prio, "text": t})
 
     if spec and isinstance(spec.get("sections"), dict):
         secs = spec["sections"]
-        for ln in (secs.get("essential") or [])[:14]:
+        ess_reflowed = reflow_pdf_lines("\n".join(secs.get("essential") or []))
+        des_reflowed = reflow_pdf_lines("\n".join(secs.get("desirable") or []))
+        for ln in ess_reflowed.splitlines()[:14]:
             _add("Essential", ln)
-        for ln in (secs.get("desirable") or [])[:10]:
+        for ln in des_reflowed.splitlines()[:10]:
             _add("Desirable", ln)
 
     if len(items) < 4 and spec and spec.get("combined_text"):
@@ -473,7 +598,7 @@ def _extract_rubric_items(opp: dict[str, Any], spec: dict[str, Any] | None) -> l
             r"licen[cs]e|qualif|familiar|knowledge\s+of|strong\s+skills|ability\s+to|desirable|preferred)\b",
             re.I,
         )
-        for ln in str(spec["combined_text"]).splitlines():
+        for ln in reflow_pdf_lines(str(spec["combined_text"])).splitlines():
             if len(items) >= 14:
                 break
             if req_cue.search(ln):
@@ -491,72 +616,103 @@ def _extract_rubric_items(opp: dict[str, Any], spec: dict[str, Any] | None) -> l
         if opp.get("summary"):
             _add("Essential", str(opp["summary"])[:220])
 
+    items.sort(key=lambda x: 0 if x["priority"] == "Essential" else 1)
     return items[:18]
 
 
 def _score_rubric_item(item_text: str, cv_bank: dict[str, Any]) -> dict[str, Any]:
     cv_skills = set(cv_bank.get("skills") or [])
+    cv_adapt = set(cv_bank.get("adaptable_skills") or [])
     cv_bullets = list(cv_bank.get("bullets") or [])
     req_skills = extract_skills_from_text(item_text)
     req_tokens = _content_tokens(item_text)
 
+    if "Right to Work (UK)" in req_skills:
+        if "Right to Work (UK)" in cv_skills:
+            return {"status": "Matched", "skills_hit": ["Right to Work (UK)"], "evidence": "UK-based candidate (confirmed from CV location / UK study)."}
+        return {"status": "Gap", "skills_hit": [], "evidence": "Confirm UK Right to Work explicitly on CV header."}
+
     best_bullet = ""
     best_overlap = 0.0
+    best_inter_cnt = 0
     for b in cv_bullets:
         b_txt = str(b.get("text") or "")
         b_tokens = _content_tokens(b_txt)
         if not b_tokens or not req_tokens:
             continue
         inter = req_tokens & b_tokens
-        score = len(inter) / max(1, min(len(req_tokens), 8))
         b_sk = set(b.get("skills") or [])
-        if req_skills and (b_sk & set(req_skills)):
-            score += 0.35
+        sk_inter = b_sk & set(req_skills)
+        score = (len(inter) / max(2, min(len(req_tokens), 8))) + (0.45 * len(sk_inter))
+        # Prefer actual degree bullet when requirement asks for MSc / Degree
+        if "MSc / Postgraduate Degree" in req_skills and "MSc / Postgraduate Degree" in b_sk:
+            score += 0.65
+        if "Undergraduate Degree" in req_skills and "Undergraduate Degree" in b_sk:
+            score += 0.75
         if score > best_overlap:
             best_overlap = score
             best_bullet = b_txt
+            best_inter_cnt = len(inter)
 
     direct_hits = [s for s in req_skills if s in cv_skills]
     missing_skills = [s for s in req_skills if s not in cv_skills]
 
     if direct_hits and not missing_skills:
-        ev = best_bullet if best_bullet else f"CV skill match: {', '.join(direct_hits)}"
-        return {"status": "Matched", "skills_hit": direct_hits, "evidence": ev[:190]}
+        ev = best_bullet if (best_bullet and best_overlap >= 0.30) else f"CV evidence: {', '.join(direct_hits)}"
+        return {"status": "Matched", "skills_hit": direct_hits, "evidence": _trim_words(ev, 195)}
 
     bridges: list[str] = []
     for ms in missing_skills:
+        if ms in cv_adapt:
+            bridges.append(f"{ms} (Adaptable): CV highlights transferable foundations for rapid ramp-up on {ms}")
+            continue
         for cv_alt, expl in TRANSFERABLE_MAP.get(ms, []):
             if cv_alt in cv_skills:
                 bridges.append(f"{ms} <- {cv_alt}: {expl}")
                 break
 
-    if direct_hits and (bridges or best_overlap >= 0.25):
+    if direct_hits and (bridges or best_overlap >= 0.35):
         is_or_clause = bool(re.search(r"\b(?:or|either)\b", item_text, re.I))
+        if "Undergraduate Degree" in missing_skills or "Staff Leadership" in missing_skills or "Performance Environment" in missing_skills:
+            is_or_clause = False
         ev_parts = ["Direct: " + ", ".join(direct_hits)]
         if bridges:
             ev_parts.append("Transferable: " + bridges[0])
-        elif best_bullet:
-            ev_parts.append(best_bullet[:130])
+        elif best_bullet and best_inter_cnt >= 2:
+            ev_parts.append(_trim_words(best_bullet, 130))
         return {
-            "status": "Matched" if is_or_clause else "Transferable",
+            "status": "Matched" if (is_or_clause and not missing_skills) else "Transferable",
             "skills_hit": direct_hits,
-            "evidence": " | ".join(ev_parts)[:210],
+            "evidence": _trim_words(" | ".join(ev_parts), 215),
         }
 
     if bridges:
-        return {"status": "Transferable", "skills_hit": [], "evidence": bridges[0][:210]}
+        return {"status": "Transferable", "skills_hit": [], "evidence": _trim_words(bridges[0], 215)}
 
     if not req_skills:
-        if best_overlap >= 0.32 and best_bullet:
-            return {"status": "Matched", "skills_hit": [], "evidence": best_bullet[:190]}
-        if best_overlap >= 0.16 and best_bullet:
-            return {"status": "Transferable", "skills_hit": [], "evidence": "Related: " + best_bullet[:175]}
+        if best_inter_cnt >= 3 and best_overlap >= 0.45 and best_bullet:
+            return {"status": "Matched", "skills_hit": [], "evidence": _trim_words(best_bullet, 195)}
+        if best_inter_cnt >= 2 and best_overlap >= 0.25 and best_bullet:
+            return {"status": "Transferable", "skills_hit": [], "evidence": _trim_words("Related CV experience: " + best_bullet, 195)}
 
     if missing_skills:
-        gap_note = f"Not listed on CV ({', '.join(missing_skills)}). Address transparently or highlight ramp-up speed."
+        gap_note = f"Not directly evidenced on CV ({', '.join(missing_skills)}). Address honestly or emphasise fast ramp-up."
     else:
-        gap_note = "No direct CV bullet matched -- tailor a brief example if applicable."
+        gap_note = "Not explicitly evidenced on CV -- prepare a concrete example if applicable."
     return {"status": "Gap", "skills_hit": [], "evidence": gap_note}
+
+
+def _detect_other_club_mentions(bullets: list[dict[str, Any]], target_org: str) -> list[str]:
+    t_low = (target_org or "").lower()
+    club_re = re.compile(r"\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2}\s+(?:FC|AFC|United|City|Wanderers|Rovers|Albion|Athletic|Hotspur|Celtic|Rangers))\b")
+    found: list[str] = []
+    for b in bullets:
+        for m in club_re.finditer(str(b.get("text") or "")):
+            cname = m.group(1).strip()
+            if cname.lower() not in t_low and t_low not in cname.lower():
+                if cname not in found:
+                    found.append(cname)
+    return found[:3]
 
 
 def _rank_cv_bullets_for_role(
@@ -575,25 +731,39 @@ def _rank_cv_bullets_for_role(
 
     scored: list[tuple[float, dict[str, Any]]] = []
     for b in cv_bank.get("bullets") or []:
-        b_txt = str(b.get("text") or "")
+        b_txt = str(b.get("text") or "").strip()
+        if len(b_txt.split()) < 7:
+            continue
         b_toks = _content_tokens(b_txt)
         if not b_toks:
             continue
         tok_hits = len(b_toks & jd_tokens)
-        skill_hits = sorted(set(b.get("skills") or []) & jd_skills)
-        sc = (len(skill_hits) * 4.5) + (tok_hits * 1.1) + (1.5 if b.get("has_metric") else 0.0)
-        if b.get("section") in ("experience", "projects"):
-            sc += 0.8
-        if sc >= 2.0:
+        direct_sk = set(b.get("skills") or [])
+        core_hits = sorted((direct_sk & jd_skills) - ADMIN_COMPLIANCE_SKILLS)
+        admin_hits = sorted((direct_sk & jd_skills) & ADMIN_COMPLIANCE_SKILLS)
+
+        sc = (len(core_hits) * 5.0) + (len(admin_hits) * 1.0) + (tok_hits * 1.15) + (1.5 if b.get("has_metric") else 0.0)
+        if b.get("section") in ("experience", "projects", "skills"):
+            sc += 1.2
+        if re.match(r"^(?:A\s+data-driven|An?\s+aspiring)\b", b_txt, re.I):
+            sc -= 1.8
+        if sc >= 2.5:
             scored.append((sc, {
                 "section": str(b.get("section") or "cv"),
                 "text": b_txt,
-                "matched_skills": skill_hits,
+                "matched_skills": core_hits or admin_hits,
                 "score": round(sc, 1),
             }))
 
     scored.sort(key=lambda x: (-x[0], len(x[1]["text"])))
     return [item for _, item in scored[:top_n]]
+
+
+def _ensure_period(s: str) -> str:
+    t = (s or "").strip()
+    if not t:
+        return ""
+    return t if t.endswith((".", "!", "?")) else (t + ".")
 
 
 def _lookup_region_context(opp: dict[str, Any], profiles_path: Path = DEFAULT_PROFILES) -> dict[str, Any] | None:
@@ -632,6 +802,7 @@ def build_application_pack(
     rubric_raw = _extract_rubric_items(opp, spec)
     scorecard: list[dict[str, Any]] = []
     top_bullets: list[dict[str, Any]] = []
+    other_clubs: list[str] = []
 
     if cv_bank:
         for it in rubric_raw:
@@ -643,6 +814,7 @@ def build_application_pack(
                 "evidence": res["evidence"],
             })
         top_bullets = _rank_cv_bullets_for_role(opp, spec, cv_bank, top_n=6)
+        other_clubs = _detect_other_club_mentions(cv_bank.get("bullets") or [], org)
 
     n_total = len(scorecard)
     n_matched = sum(1 for r in scorecard if r["status"] == "Matched")
@@ -660,7 +832,9 @@ def build_application_pack(
         if spec else "Summary fallback (run jd_intelligence.py --enrich-live for full spec)"
     )
     cv_desc = (
-        f"{cv_file} ({len(cv_bank.get('skills') or [])} detected skills)"
+        f"{cv_file} ({len(cv_bank.get('skills') or [])} direct skills"
+        + (f", {len(cv_bank.get('adaptable_skills') or [])} adaptable" if cv_bank.get("adaptable_skills") else "")
+        + ")"
         if cv_bank else "Not uploaded (upload CV in Companion Widget -> Pulse tab or Role Inspector)"
     )
 
@@ -681,6 +855,11 @@ def build_application_pack(
             f"- **Rubric Coverage:** **{fit_pct}% weighted fit** "
             f"({n_matched} Matched, {n_trans} Transferable, {n_gap} Gap | "
             f"Essential covered: {ess_covered}/{len(ess_rows)})"
+        )
+    if other_clubs:
+        lines.append(
+            f"- **Tailoring Warning:** Your currently uploaded CV mentions another club ({', '.join(other_clubs)}). "
+            f"Replace or generalise those references before submitting to **{org}**!"
         )
     lines.append("")
 
@@ -708,8 +887,7 @@ def build_application_pack(
             lines.append("| Priority | Extracted JD Requirement |")
             lines.append("| :--- | :--- |")
             for it in rubric_raw:
-                req_c = it["text"].replace("|", "/")
-                lines.append(f"| {it['priority']} | {req_c} |")
+                lines.append(f"| {it['priority']} | {it['text'].replace('|', '/')} |")
             lines.append("")
     else:
         if scorecard:
@@ -736,17 +914,38 @@ def build_application_pack(
     lines.append("")
 
     lines.append("## 4. Grounded Cover Letter Draft (Zero-Fabrication Skeleton)")
-    top_trans = [r for r in scorecard if r["status"] == "Transferable"][:2]
-    lead_bullet = top_bullets[0]["text"] if top_bullets else "[Insert your strongest relevant football/analytics project]"
-    second_bullet = top_bullets[1]["text"] if len(top_bullets) > 1 else "[Insert a second concrete technical or scouting outcome]"
-    focus_skills = sorted({s for b in top_bullets[:3] for s in b.get("matched_skills", [])})[:4] or ["tactical analysis and player evaluation"]
+    cl_bullets = [
+        b for b in top_bullets
+        if not any(oc.lower() in b["text"].lower() for oc in other_clubs)
+        and not re.match(r"^(?:A\s+data-driven|An?\s+aspiring)\b", b["text"], re.I)
+    ]
+    if len(cl_bullets) < 2:
+        cl_bullets = top_bullets
+
+    lead_bullet = _ensure_period(cl_bullets[0]["text"]) if cl_bullets else "[Insert your strongest relevant football/analytics project]."
+    second_bullet = _ensure_period(cl_bullets[1]["text"]) if len(cl_bullets) > 1 else "[Insert a second concrete technical or scouting outcome]."
+
+    focus_skills = sorted({
+        s for b in cl_bullets[:3]
+        for s in b.get("matched_skills", [])
+        if s not in ADMIN_COMPLIANCE_SKILLS
+    })[:4] or ["tactical video breakdown and analytical player evaluation"]
+
+    structured_bridges = []
+    for r in scorecard:
+        if r["status"] == "Transferable":
+            ev = r["evidence"]
+            if "<-" in ev or "(Adaptable)" in ev:
+                head = ev.split(" | ")[-1].replace("Transferable: ", "").split(":")[0].strip()
+                if head and head not in structured_bridges:
+                    structured_bridges.append(head)
+    structured_bridges = structured_bridges[:3]
 
     trans_sentence = ""
-    if top_trans:
-        bridges_short = "; ".join(t["evidence"].split(":")[0] for t in top_trans)
+    if structured_bridges:
         trans_sentence = (
-            f"Where your specification references adjacent tools or workflows ({bridges_short}), "
-            "I bring proven transferable foundations and ramp up rapidly in production environments without overstating prior tool-specific usage. "
+            f"Where your specification highlights adjacent tools or credentials ({'; '.join(structured_bridges)}), "
+            "I bring solid transferable foundations and ramp up rapidly in production environments without overstating prior tool-specific usage. "
         )
 
     lines.extend([
@@ -754,11 +953,11 @@ def build_application_pack(
         "",
         f"I am writing to apply for the **{title}** position at **{org}**. "
         f"[Insert 1 concise sentence on why {org}'s specific football model, academy pathway, or tactical profile appeals to you.] "
-        "My background combines hands-on football analysis and technical scouting with rigorous quantitative execution aligned directly to the core demands of this role.",
+        "My background combines structured football analysis and technical scouting with rigorous quantitative execution aligned directly to the core demands of this role.",
         "",
-        f"In my recent work, I have delivered directly relevant outcomes: {lead_bullet} "
-        f"Additionally, {second_bullet} "
-        f"This maps directly to your specification around {', '.join(focus_skills)}.",
+        f"In my recent work, I have delivered directly relevant outcomes. {lead_bullet} "
+        f"In addition, {second_bullet} "
+        f"Together, this maps directly to your specification around {', '.join(focus_skills)}.",
         "",
         trans_sentence
         + f"I would welcome the opportunity to share concrete portfolio examples relevant to {org}'s {title} remit and discuss how I can contribute immediately.",
@@ -821,10 +1020,6 @@ def build_application_pack(
     }
 
 
-
-# -----------------------------------------------------------------------------
-# In-Process Semantic CV Drawer API Support (Zero External Uvicorn Required)
-# -----------------------------------------------------------------------------
 PII_EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 PII_PHONE_RE = re.compile(r"(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{3,5}\)?[\s.-]?)\d{3,4}[\s.-]?\d{3,4}\b")
 PII_UK_POSTCODE_RE = re.compile(r"\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b")
@@ -844,7 +1039,7 @@ DISCIPLINE_KEYWORDS = [
     ("Technical Scouting", re.compile(r"\b(?:technical\s+scout|live\s+scout|talent\s+id|player\s+identification)\b", re.I)),
     ("Recruitment Analysis", re.compile(r"\b(?:recruitment\s+analy|player\s+recruitment|shortlist|scouting\s+analyst)\b", re.I)),
     ("Data / Quantitative Analytics", re.compile(r"\b(?:data\s+scien|quantitative|pytorch|gnn|spatial|tracking\s+data|statsbomb|python)\b", re.I)),
-    ("Performance / Video Analysis", re.compile(r"\b(?:performance\s+analy|video\s+analy|opposition\s+analy|match\s+analy|wyscout|hudl)\b", re.I)),
+    ("Performance / Video Analysis", re.compile(r"\b(?:performance\s+analy|video\s+analy|opposition\s+analy|match\s+analy)\b", re.I)),
     ("Sports Science", re.compile(r"\b(?:sports?\s+scien|biomechan|strength\s+and\s+conditioning|gps\s+load)\b", re.I)),
 ]
 LEAGUE_KEYWORDS = [
@@ -900,13 +1095,12 @@ def redact_pii(raw_text: str) -> tuple[str, dict[str, int]]:
 
 
 def import_cv_bytes(filename: str, blob: bytes, bank_path: Path = DEFAULT_CV_BANK_PATH) -> tuple[dict[str, Any], dict[str, int]]:
-    """Persist uploaded CV bytes locally into APPDATA bank & return (bank, pii_audit)."""
     ext = Path(filename or "cv.pdf").suffix.lower()
     if ext == ".pdf" or blob.startswith(b"%PDF-"):
         if PdfReader is None:
             raise RuntimeError("pypdf is not installed.")
         reader = PdfReader(io.BytesIO(blob))
-        raw = "\n\n".join((pg.extract_text() or "").strip() for pg in reader.pages[:20])
+        raw = reflow_pdf_lines("\n\n".join((pg.extract_text() or "").strip() for pg in reader.pages[:20]))
     elif ext == ".docx" or blob.startswith(b"PK\x03\x04"):
         with zipfile.ZipFile(io.BytesIO(blob)) as zf:
             if "word/document.xml" not in zf.namelist():
@@ -956,7 +1150,8 @@ def build_semantic_profile(bank: dict[str, Any]) -> dict[str, Any]:
     leagues = [lbl for lbl, rx in LEAGUE_KEYWORDS if rx.search(raw)] or ["Premier League", "EFL (Championship / L1 / L2)"]
     langs = [lbl for lbl, rx in LANG_KEYWORDS if rx.search(raw)] or ["English"]
 
-    tech_stack = [s for s in skills if s not in ("PFSA Scouting", "FA Talent ID", "UEFA Licence", "BASES / UKSCA", "MSc / Postgraduate Degree", "Driving Licence", "Safeguarding / DBS")]
+    exclude_tech = {"PFSA Scouting", "FA Talent ID", "UEFA Licence", "BASES / UKSCA", "MSc / Postgraduate Degree", "Undergraduate Degree", "Driving Licence", "Safeguarding / DBS", "Right to Work (UK)", "Staff Leadership", "Performance Environment"}
+    tech_stack = [s for s in skills if s not in exclude_tech]
     regions = ["Europe"]
     if re.search(r"\b(?:usa|united\s+states|canada|mls|nwsl|north\s+america)\b", raw, re.I):
         regions.append("North America")
@@ -1053,7 +1248,7 @@ def match_profile_against_opportunities(
             str((spec or {}).get("combined_text") or "")[:4000],
         ])
         opp_tokens = _content_tokens(jd_text)
-        opp_skills = extract_skills_from_text(jd_text)
+        opp_skills = [s for s in extract_skills_from_text(jd_text) if s not in ADMIN_COMPLIANCE_SKILLS]
 
         tok_inter = prof_tokens & opp_tokens
         bm25_raw = round(len(tok_inter) * 1.15, 2)
@@ -1118,7 +1313,7 @@ def match_profile_against_opportunities(
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Local CV Evidence Bank & 1-Click Application Pack Generator")
+    ap = argparse.ArgumentParser(description="Local CV Evidence Bank & 1-Click Application Pack Generator (v2.0)")
     ap.add_argument("--import-cv", type=Path, help="Import a local CV (.pdf, .docx, .md, .txt) into APPDATA")
     ap.add_argument("--status", action="store_true", help="Show local CV Evidence Bank status")
     ap.add_argument("--clear-cv", action="store_true", help="Delete local CV Evidence Bank from APPDATA")
