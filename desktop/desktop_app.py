@@ -1,32 +1,9 @@
 #!/usr/bin/env python3
 """
-Global Football Scouting & Analysis Radar — Windows Dual-Window Desktop App (v2.1)
-==================================================================================
-Restores the full dual-window experience (frameless bottom-right compact mini-map
-widget + expandable full map window) and merges live Coverage & Health telemetry:
-
-  1. Dual Windows (Original UX Restored):
-       - Compact frameless always-on-top mini-map widget (`?mode=widget`, 430x360)
-         docked bottom-right with "Full Map" and "Hide" controls.
-       - Expandable Full Map window (`1360x860`, hidden until opened).
-       - Fixed localhost port `18472` + persistent WebView2 storage preserves
-         localStorage across restarts.
-  2. Automatic Startup Live Sync (51 Roles):
-       - Defaults `feed_url` to your live GitHub Pages `opportunities.json`
-         (auto-migrates blank `feed_url: ""` in existing config.json).
-       - Serves both `frontend/` (at `/`) and `data/` (at `/data/`) locally as
-         an offline fallback.
-       - Pushes live feed sync into BOTH mini-map and full map as soon as each
-         window finishes loading.
-  3. Live Coverage & Health System-Tray Monitor:
-       - Polls `opportunities.json` AND `coverage_summary.json` every 30 min.
-       - Color-codes the Windows tray radar dot by live mapped reliability:
-           Emerald (>=90%) | Amber (80-89.9%) | Rose (<80%)
-       - Shows live status line in tray menu + hover tooltip.
-       - Direct "Open Coverage & Health Tab" shortcut opens the full map straight
-         to the Coverage & Health drawer.
-       - Sends native Windows toast alerts for NEW roles (respecting Alert Filter)
-         AND if scraper health drops below `min_health_alert_pct` (default 85%).
+Global Football Scouting & Analysis Radar -- Windows Dual-Window Desktop App (v3.0)
+===================================================================================
+Companion Widget v3 (Collapsed Ambient Pill <-> Expandable Triage Cockpit) +
+Full Desktop Map sharing WebView2 localStorage natively on 127.0.0.1:18472.
 """
 
 from __future__ import annotations
@@ -35,8 +12,8 @@ import functools
 import http.server
 import json
 import os
-import re
 import posixpath
+import re
 import socketserver
 import subprocess
 import sys
@@ -45,6 +22,7 @@ import time
 import urllib.parse
 import urllib.request
 import webbrowser
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -60,7 +38,11 @@ except ImportError:
 
 APP_NAME = "Global Scouting Radar"
 HTML_FILENAME = "global-scouting-map.html"
-DEFAULT_LOCAL_PORT = 18472  # Fixed port preserves WebView2 localStorage across restarts
+WIDGET_HTML_FILENAME = "widget.html"
+DEFAULT_LOCAL_PORT = 18472  # Fixed port preserves shared WebView2 localStorage across restarts
+
+WIDGET_COLLAPSED_W, WIDGET_COLLAPSED_H = 304, 46
+WIDGET_EXPANDED_W, WIDGET_EXPANDED_H = 408, 560
 
 DEFAULT_FEED_URL = (
     "https://savalionofficial-code.github.io/global-scouting-radar/data/opportunities.json"
@@ -83,11 +65,12 @@ WEBVIEW_STORAGE_DIR.mkdir(parents=True, exist_ok=True)
 
 DEFAULT_CONFIG: dict[str, Any] = {
     "feed_url": DEFAULT_FEED_URL,
-    "coverage_url": "",  # Auto-derived from feed_url when blank
+    "coverage_url": "",
     "remote_app_url": "",
     "poll_interval_minutes": 30,
     "widget_on_top": True,
-    "alert_filter": "all",  # "all" | "paid" | "volunteer" | "intern"
+    "widget_start_expanded": False,
+    "alert_filter": "all",
     "mute_sound": False,
     "notify_health_drop": True,
     "min_health_alert_pct": 85.0,
@@ -95,7 +78,6 @@ DEFAULT_CONFIG: dict[str, Any] = {
 
 
 def get_project_dirs() -> tuple[Path, Path]:
-    """Resolve (frontend_dir, data_dir) in repo layout or PyInstaller bundle."""
     candidates: list[Path] = []
     if getattr(sys, "frozen", False):
         exe_dir = Path(sys.executable).resolve().parent
@@ -165,16 +147,12 @@ def resolve_coverage_url(config: dict[str, Any]) -> str:
 
 
 def make_radar_icon(status_color: str = "#7C3AED", save_png: bool = False) -> Image.Image:
-    """Generate a dark-mode purple radar icon with a live health center dot."""
     img = Image.new("RGBA", (128, 128), (13, 13, 13, 255))
     draw = ImageDraw.Draw(img)
-    # Outer ring & inner ring in signature purple
     draw.ellipse((10, 10, 118, 118), outline=(124, 58, 237, 255), width=8)
     draw.ellipse((32, 32, 96, 96), outline=(167, 139, 250, 190), width=4)
-    # Radar crosshairs
     draw.line((64, 18, 64, 110), fill=(124, 58, 237, 120), width=3)
     draw.line((18, 64, 110, 64), fill=(124, 58, 237, 120), width=3)
-    # Center status dot (emerald / amber / rose / purple)
     hx = status_color.lstrip("#")
     rgb = tuple(int(hx[i : i + 2], 16) for i in (0, 2, 4))
     draw.ellipse((46, 46, 82, 82), fill=rgb + (255,), outline=(255, 255, 255, 235), width=4)
@@ -187,8 +165,6 @@ def make_radar_icon(status_color: str = "#7C3AED", save_png: bool = False) -> Im
 
 
 class DualRootHTTPHandler(http.server.SimpleHTTPRequestHandler):
-    """Serves frontend/ at `/` and data/ at `/data/` while keeping origin http://127.0.0.1:18472."""
-
     extensions_map = {
         **http.server.SimpleHTTPRequestHandler.extensions_map,
         ".js": "application/javascript; charset=utf-8",
@@ -244,7 +220,7 @@ def start_local_server(frontend_dir: Path, data_dir: Path) -> tuple[ReusableThre
 def fetch_json_url(url: str, timeout: int = 18) -> Any | None:
     sep = "&" if "?" in url else "?"
     target = f"{url}{sep}t={int(time.time() * 1000)}"
-    req = urllib.request.Request(target, headers={"User-Agent": "GlobalScoutingRadarDesktop/2.1"})
+    req = urllib.request.Request(target, headers={"User-Agent": "GlobalScoutingRadarDesktop/3.0"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8"))
@@ -252,32 +228,79 @@ def fetch_json_url(url: str, timeout: int = 18) -> Any | None:
         return None
 
 
+def get_primary_screen_size() -> tuple[int, int]:
+    try:
+        if webview.screens:
+            s = webview.screens[0]
+            return int(s.width), int(s.height)
+    except Exception:
+        pass
+    return 1920, 1080
+
+
+def compute_widget_position(width: int, height: int) -> tuple[int, int]:
+    sw, sh = get_primary_screen_size()
+    x = max(16, int(sw - width - 24))
+    y = max(16, int(sh - height - 64))
+    return x, y
+
+
+def compute_anchored_resize(
+    cur_x: int,
+    cur_y: int,
+    cur_w: int,
+    cur_h: int,
+    new_w: int,
+    new_h: int,
+    screen_w: int,
+    screen_h: int,
+) -> tuple[int, int]:
+    right = cur_x + cur_w
+    bottom = cur_y + cur_h
+    new_x = max(12, min(right - new_w, max(12, screen_w - new_w - 12)))
+    new_y = max(12, min(bottom - new_h, max(12, screen_h - new_h - 48)))
+    return int(new_x), int(new_y)
+
+
 class ScoutingRadarController:
     def __init__(self, base_url: str, local_port: int | None, config: dict[str, Any]) -> None:
         self.base_url = base_url
         self.local_port = local_port
         self.config = config
-        self.state = load_json(STATE_PATH, {"seen_ids": []})
+        self.state = load_json(STATE_PATH, {"seen_ids": [], "dismissed_ids": [], "gates": {}})
         self.seen_ids: set[str] = set(self.state.get("seen_ids", []))
+        self.dismissed_ids: set[str] = set(self.state.get("dismissed_ids", []))
+        self.synced_gates: dict[str, Any] = dict(self.state.get("gates", {}) or {})
 
         self.widget_window: webview.Window | None = None
         self.full_window: webview.Window | None = None
         self.tray_icon: pystray.Icon | None = None
 
         self.widget_visible: bool = True
+        self.widget_expanded: bool = bool(config.get("widget_start_expanded", False))
         self.full_visible: bool = False
         self.is_quitting: bool = False
         self.stop_event = threading.Event()
         self.check_now_event = threading.Event()
         self._lock = threading.Lock()
 
-        # Live Coverage & Health telemetry state
         self.health_pct: float | None = None
-        self.health_label: str = "Health: syncing…"
+        self.health_label: str = "Health: syncing..."
         self.total_roles_count: int = 0
         self.direct_roles_count: int = 0
         self.triage_count: int = 0
+        self.last_sync_utc: str = ""
         self._last_health_alert_below: bool = False
+
+    def _save_state(self) -> None:
+        save_json(
+            STATE_PATH,
+            {
+                "seen_ids": sorted(self.seen_ids),
+                "dismissed_ids": sorted(self.dismissed_ids),
+                "gates": self.synced_gates,
+            },
+        )
 
     def _status_color(self) -> str:
         if self.health_pct is None:
@@ -288,6 +311,24 @@ class ScoutingRadarController:
             return "#f59e0b"
         return "#ef4444"
 
+    def get_widget_status(self) -> dict[str, Any]:
+        return {
+            "health_pct": self.health_pct,
+            "health_color": self._status_color(),
+            "health_label": self.health_label,
+            "total_roles": self.total_roles_count,
+            "direct_roles": self.direct_roles_count,
+            "triage_count": self.triage_count,
+            "feed_url": resolve_feed_url(self.config),
+            "coverage_url": resolve_coverage_url(self.config),
+            "widget_on_top": bool(self.config.get("widget_on_top", True)),
+            "mute_sound": bool(self.config.get("mute_sound", False)),
+            "alert_filter": str(self.config.get("alert_filter", "all")),
+            "widget_expanded": self.widget_expanded,
+            "widget_start_expanded": bool(self.config.get("widget_start_expanded", False)),
+            "last_sync_utc": self.last_sync_utc,
+        }
+
     def _update_tray_visuals(self) -> None:
         if not self.tray_icon:
             return
@@ -295,10 +336,58 @@ class ScoutingRadarController:
             self.tray_icon.icon = make_radar_icon(self._status_color(), save_png=False)
             pct_str = f"{self.health_pct:.1f}%" if self.health_pct is not None else "syncing"
             roles_str = f"{self.total_roles_count} roles" if self.total_roles_count else "syncing"
-            self.tray_icon.title = f"{APP_NAME} • {pct_str} • {roles_str}"
+            self.tray_icon.title = f"{APP_NAME} - {pct_str} - {roles_str}"
             self.tray_icon.update_menu()
         except Exception:
             pass
+
+    def set_widget_expanded(self, expanded: bool) -> dict[str, Any]:
+        win = self.widget_window
+        target = bool(expanded)
+        self.widget_expanded = target
+        if win is not None:
+            new_w, new_h = (
+                (WIDGET_EXPANDED_W, WIDGET_EXPANDED_H)
+                if target
+                else (WIDGET_COLLAPSED_W, WIDGET_COLLAPSED_H)
+            )
+            sw, sh = get_primary_screen_size()
+            try:
+                cur_x = int(getattr(win, "x", 0) or 0)
+                cur_y = int(getattr(win, "y", 0) or 0)
+                cur_w = int(getattr(win, "width", new_w) or new_w)
+                cur_h = int(getattr(win, "height", new_h) or new_h)
+                if cur_w <= 0 or cur_h <= 0:
+                    nx, ny = compute_widget_position(new_w, new_h)
+                else:
+                    nx, ny = compute_anchored_resize(cur_x, cur_y, cur_w, cur_h, new_w, new_h, sw, sh)
+                win.resize(new_w, new_h)
+                win.move(nx, ny)
+            except Exception:
+                try:
+                    nx, ny = compute_widget_position(new_w, new_h)
+                    win.resize(new_w, new_h)
+                    win.move(nx, ny)
+                except Exception:
+                    pass
+        if self.tray_icon:
+            try:
+                self.tray_icon.update_menu()
+            except Exception:
+                pass
+        return {"ok": True, "expanded": self.widget_expanded}
+
+    def toggle_widget_expanded(self, *_: Any) -> None:
+        if not self.widget_visible:
+            self.toggle_widget()
+        self.set_widget_expanded(not self.widget_expanded)
+        if self.widget_window:
+            try:
+                self.widget_window.evaluate_js(
+                    f"if (window.GSRWidget && window.GSRWidget.setExpandedUI) window.GSRWidget.setExpandedUI({json.dumps(self.widget_expanded)});"
+                )
+            except Exception:
+                pass
 
     def show_full_app(self, *_: Any, open_health: bool = False) -> None:
         if not self.full_window:
@@ -314,6 +403,47 @@ class ScoutingRadarController:
                 )
             except Exception:
                 pass
+
+    def open_role_in_full_app(self, role_id: str, tab: str = "fit") -> dict[str, Any]:
+        if not self.full_window:
+            return {"ok": False}
+        self.show_full_app(open_health=False)
+        clean_id = str(role_id or "").strip()
+        clean_tab = "live" if str(tab or "").lower() == "live" else "fit"
+        if not clean_id:
+            return {"ok": True}
+
+        js = (
+            "(function(rid, tabName){"
+            "  var tries = 0;"
+            "  function go(){"
+            "    var opps = (window.GSR_STATE && window.GSR_STATE.opportunities) || [];"
+            "    var opp = opps.find(function(o){ return String(o && o.id) === String(rid); });"
+            "    if (!opp && tries++ < 15) { setTimeout(go, 250); return; }"
+            "    if (!opp) return;"
+            "    if (window.GSR_MAP && Number.isFinite(Number(opp.lat))) {"
+            "      var lon = Number(opp.lon != null ? opp.lon : opp.lng);"
+            "      if (Number.isFinite(lon)) {"
+            "        try { window.GSR_MAP.setView([Number(opp.lat), lon], Math.max(window.GSR_MAP.getZoom(), 8), { animate: true }); } catch(e) {}"
+            "      }"
+            "    }"
+            "    if (window.GSRInspector && typeof window.GSRInspector.open === 'function') {"
+            "      window.GSRInspector.open(opp);"
+            "      if (tabName === 'live') {"
+            "        setTimeout(function(){ var b = document.getElementById('gsrRiTabLive'); if (b) b.click(); }, 70);"
+            "      } else {"
+            "        setTimeout(function(){ var b = document.getElementById('gsrRiTabFit'); if (b) b.click(); }, 70);"
+            "      }"
+            "    }"
+            "  }"
+            "  go();"
+            f"}})({json.dumps(clean_id)}, {json.dumps(clean_tab)});"
+        )
+        try:
+            self.full_window.evaluate_js(js)
+        except Exception:
+            pass
+        return {"ok": True, "role_id": clean_id, "tab": clean_tab}
 
     def show_health_tab(self, *_: Any) -> None:
         self.show_full_app(open_health=True)
@@ -340,7 +470,7 @@ class ScoutingRadarController:
             except Exception:
                 pass
 
-    def toggle_widget_on_top(self, *_: Any) -> None:
+    def toggle_widget_on_top(self, *_: Any) -> bool:
         new_state = not bool(self.config.get("widget_on_top", True))
         self.config["widget_on_top"] = new_state
         save_json(CONFIG_PATH, self.config)
@@ -351,6 +481,22 @@ class ScoutingRadarController:
                 self.tray_icon.update_menu()
             except Exception:
                 pass
+        self._push_status_to_widget()
+        return new_state
+
+    def toggle_mute_sound(self, *_: Any) -> bool:
+        new_state = not bool(self.config.get("mute_sound", False))
+        self.config["mute_sound"] = new_state
+        save_json(CONFIG_PATH, self.config)
+        self._push_status_to_widget()
+        return new_state
+
+    def set_start_expanded(self, val: bool) -> bool:
+        new_state = bool(val)
+        self.config["widget_start_expanded"] = new_state
+        save_json(CONFIG_PATH, self.config)
+        self._push_status_to_widget()
+        return new_state
 
     def set_alert_filter(self, mode: str) -> None:
         self.config["alert_filter"] = mode
@@ -360,6 +506,18 @@ class ScoutingRadarController:
                 self.tray_icon.update_menu()
             except Exception:
                 pass
+        self._push_status_to_widget()
+
+    def sync_widget_filters(self, payload: dict[str, Any]) -> dict[str, Any]:
+        if not isinstance(payload, dict):
+            return {"ok": False}
+        with self._lock:
+            if isinstance(payload.get("dismissed_ids"), list):
+                self.dismissed_ids = {str(x) for x in payload["dismissed_ids"] if x}
+            if isinstance(payload.get("gates"), dict):
+                self.synced_gates = dict(payload["gates"])
+            self._save_state()
+        return {"ok": True, "dismissed_count": len(self.dismissed_ids)}
 
     def trigger_manual_check(self, *_: Any) -> None:
         self.check_now_event.set()
@@ -380,21 +538,37 @@ class ScoutingRadarController:
             self.full_visible = False
         return False
 
-    def sync_window_on_load(self, win: webview.Window | None) -> None:
-        """Immediately inject live feed + coverage URLs and pull the 51 live roles into a loaded window."""
+    def _push_status_to_widget(self) -> None:
+        if self.widget_window is None:
+            return
+        try:
+            self.widget_window.evaluate_js(
+                f"if (window.GSRWidget && window.GSRWidget.onDesktopSync) window.GSRWidget.onDesktopSync({json.dumps(self.get_widget_status())});"
+            )
+        except Exception:
+            pass
+
+    def sync_window_on_load(self, win: webview.Window | None, is_widget: bool = False) -> None:
         if win is None:
             return
         feed_url = resolve_feed_url(self.config)
         cov_url = resolve_coverage_url(self.config)
-        js = (
-            "try { if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())); if (window.caches) caches.keys().then(ks => ks.forEach(k => caches.delete(k))); } catch(e) {}"
-            f"window.GSR_FEED_URL = {json.dumps(feed_url)};"
-            f"window.GSR_COVERAGE_URL = {json.dumps(cov_url)};"
-            f"window.GSR_PPP_URL = \"/data/regional_purchasing_power.geojson\";"
-            f"try {{ if (!localStorage.getItem('gsr_feed_url')) localStorage.setItem('gsr_feed_url', {json.dumps(feed_url)}); }} catch(e) {{}}"
-            f"if (window.refreshOpportunities) window.refreshOpportunities({json.dumps(feed_url)});"
-            f"if (window.GSRHealth) window.GSRHealth.setCoverageUrl({json.dumps(cov_url)});"
-        )
+        if is_widget:
+            js = (
+                f"window.GSR_FEED_URL = {json.dumps(feed_url)};"
+                f"window.GSR_COVERAGE_URL = {json.dumps(cov_url)};"
+                f"if (window.GSRWidget && window.GSRWidget.onDesktopSync) window.GSRWidget.onDesktopSync({json.dumps(self.get_widget_status())});"
+            )
+        else:
+            js = (
+                "try { if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())); if (window.caches) caches.keys().then(ks => ks.forEach(k => caches.delete(k))); } catch(e) {}"
+                f"window.GSR_FEED_URL = {json.dumps(feed_url)};"
+                f"window.GSR_COVERAGE_URL = {json.dumps(cov_url)};"
+                f"window.GSR_PPP_URL = \"/data/regional_purchasing_power.geojson\";"
+                f"try {{ if (!localStorage.getItem('gsr_feed_url')) localStorage.setItem('gsr_feed_url', {json.dumps(feed_url)}); }} catch(e) {{}}"
+                f"if (window.refreshOpportunities) window.refreshOpportunities({json.dumps(feed_url)});"
+                f"if (window.GSRHealth) window.GSRHealth.setCoverageUrl({json.dumps(cov_url)});"
+            )
         try:
             win.evaluate_js(js)
         except Exception:
@@ -403,18 +577,23 @@ class ScoutingRadarController:
     def push_refresh_to_views(self, feed_url: str | None = None, cov_url: str | None = None) -> None:
         f_url = feed_url or resolve_feed_url(self.config)
         c_url = cov_url or resolve_coverage_url(self.config)
-        js = (
-            f"window.GSR_FEED_URL = {json.dumps(f_url)};"
-            f"window.GSR_COVERAGE_URL = {json.dumps(c_url)};"
-            f"window.GSR_PPP_URL = \"/data/regional_purchasing_power.geojson\";"
-            f"if (window.refreshOpportunities) window.refreshOpportunities({json.dumps(f_url)});"
-            f"if (window.GSRHealth) window.GSRHealth.setCoverageUrl({json.dumps(c_url)});"
-        )
-        for win in (self.widget_window, self.full_window):
-            if win is None:
-                continue
+        if self.full_window is not None:
+            js = (
+                f"window.GSR_FEED_URL = {json.dumps(f_url)};"
+                f"window.GSR_COVERAGE_URL = {json.dumps(c_url)};"
+                f"window.GSR_PPP_URL = \"/data/regional_purchasing_power.geojson\";"
+                f"if (window.refreshOpportunities) window.refreshOpportunities({json.dumps(f_url)});"
+                f"if (window.GSRHealth) window.GSRHealth.setCoverageUrl({json.dumps(c_url)});"
+            )
             try:
-                win.evaluate_js(js)
+                self.full_window.evaluate_js(js)
+            except Exception:
+                pass
+        if self.widget_window is not None:
+            try:
+                self.widget_window.evaluate_js(
+                    f"if (window.GSRWidget && window.GSRWidget.onDesktopSync) window.GSRWidget.onDesktopSync({json.dumps(self.get_widget_status())}, true);"
+                )
             except Exception:
                 pass
 
@@ -475,9 +654,11 @@ class ScoutingRadarController:
         return []
 
     def _matches_alert_filter(self, item: dict[str, Any]) -> bool:
+        item_id = str(item.get("id") or f"{item.get('org', '')}-{item.get('title', '')}")
+        if item_id in self.dismissed_ids:
+            return False
+
         mode = self.config.get("alert_filter", "all")
-        if mode == "all":
-            return True
         track = str(
             item.get("roleTrack")
             or item.get("role_track")
@@ -485,7 +666,14 @@ class ScoutingRadarController:
             or item.get("type")
             or ""
         ).lower()
-        return mode in track
+        if mode != "all" and mode not in track:
+            return False
+
+        paid_gate = str((self.synced_gates or {}).get("paidGate") or "all").lower()
+        if paid_gate == "paid" and ("volunteer" in track or "unpaid" in track or "intern" in track):
+            return False
+
+        return True
 
     def _poll_coverage_health(self, cov_url: str) -> None:
         cov_data = fetch_json_url(cov_url)
@@ -535,14 +723,15 @@ class ScoutingRadarController:
         if items:
             self.total_roles_count = len(items)
             self.direct_roles_count = sum(1 for i in items if i.get("source_type") == "direct_club_scrape")
+            self.last_sync_utc = datetime.now(timezone.utc).strftime("%H:%M UTC")
 
-        # Always poll live Coverage & Health telemetry alongside the job feed
         self._poll_coverage_health(cov_url)
         self._update_tray_visuals()
 
         if not items:
             if manual:
                 self.send_toast("Feed Sync Failed", f"Could not reach live feed:\n{feed_url}")
+            self._push_status_to_widget()
             return
 
         with self._lock:
@@ -553,7 +742,7 @@ class ScoutingRadarController:
 
             if not self.seen_ids:
                 self.seen_ids = current_ids
-                save_json(STATE_PATH, {"seen_ids": sorted(self.seen_ids)})
+                self._save_state()
                 self.push_refresh_to_views(used_url, cov_url)
                 if manual:
                     pct_txt = f" | Health {self.health_pct:.1f}%" if self.health_pct is not None else ""
@@ -571,7 +760,7 @@ class ScoutingRadarController:
 
             if new_items:
                 self.seen_ids.update(current_ids)
-                save_json(STATE_PATH, {"seen_ids": sorted(self.seen_ids)})
+                self._save_state()
                 self.push_refresh_to_views(used_url, cov_url)
 
                 alertable = [i for i in new_items if self._matches_alert_filter(i)]
@@ -587,26 +776,26 @@ class ScoutingRadarController:
                         badge = f"[{track}] " if track else ""
                         self.send_toast(
                             f"{badge}{title}",
-                            f"{org} · {loc}",
+                            f"{org} - {loc}",
                             action_label="Open Listing" if url else None,
                             action_url=url or None,
                         )
                 else:
                     self.send_toast(
                         f"{len(alertable)} New Scouting Opportunities",
-                        "Multiple new roles matched your radar filter. Open the map to review.",
+                        "Multiple new roles matched your radar filter. Open the widget or map to review.",
                     )
             else:
                 self.push_refresh_to_views(used_url, cov_url)
                 if manual:
-                    pct_txt = f"Health {self.health_pct:.1f}% · " if self.health_pct is not None else ""
+                    pct_txt = f"Health {self.health_pct:.1f}% - " if self.health_pct is not None else ""
                     self.send_toast(
                         "Radar Up to Date",
-                        f"{pct_txt}{len(items)} roles ({self.direct_roles_count} direct) — no new openings yet.",
+                        f"{pct_txt}{len(items)} roles ({self.direct_roles_count} direct) -- no new openings yet.",
                     )
 
     def poll_loop(self) -> None:
-        if self.stop_event.wait(2.5):
+        if self.stop_event.wait(2.0):
             return
         self.check_feed_once(manual=False)
 
@@ -647,9 +836,37 @@ class DesktopJSBridge:
         self._ctrl.show_full_app(open_health=False)
         return {"ok": True}
 
+    def open_role_in_full_app(self, role_id: str, tab: str = "fit") -> dict[str, Any]:
+        return self._ctrl.open_role_in_full_app(role_id, tab)
+
     def open_health_tab(self) -> dict[str, bool]:
         self._ctrl.show_full_app(open_health=True)
         return {"ok": True}
+
+    def set_widget_expanded(self, expanded: bool) -> dict[str, Any]:
+        return self._ctrl.set_widget_expanded(bool(expanded))
+
+    def get_widget_status(self) -> dict[str, Any]:
+        return self._ctrl.get_widget_status()
+
+    def toggle_on_top(self) -> dict[str, Any]:
+        return {"ok": True, "widget_on_top": self._ctrl.toggle_widget_on_top()}
+
+    def toggle_mute(self) -> dict[str, Any]:
+        return {"ok": True, "mute_sound": self._ctrl.toggle_mute_sound()}
+
+    def set_start_expanded(self, val: bool) -> dict[str, Any]:
+        return {"ok": True, "widget_start_expanded": self._ctrl.set_start_expanded(bool(val))}
+
+    def sync_widget_filters(self, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._ctrl.sync_widget_filters(payload)
+
+    def open_external_url(self, url: str) -> dict[str, bool]:
+        u = str(url or "").strip()
+        if u.startswith(("http://", "https://")):
+            webbrowser.open(u)
+            return {"ok": True}
+        return {"ok": False}
 
     def hide_widget(self) -> dict[str, bool]:
         if self._ctrl.widget_window:
@@ -669,9 +886,8 @@ class DesktopJSBridge:
         return {"ok": True}
 
     def save_text_file(self, filename: str, content: str) -> dict[str, Any]:
-        """Open a native Windows Save As dialog via pywebview for .md Dossiers & JSON backups."""
         safe_name = re.sub(r'[<>:"/\\|?*]+', "-", str(filename or "prep-dossier.md")).strip() or "prep-dossier.md"
-        win = self._ctrl.full_window or self._ctrl.widget_window
+        win = self._ctrl.full_window if self._ctrl.full_visible else (self._ctrl.widget_window or self._ctrl.full_window)
         if win is None:
             return {"saved": False, "error": "No active window"}
 
@@ -745,9 +961,14 @@ def build_tray(controller: ScoutingRadarController, icon_img: Image.Image) -> py
         pystray.MenuItem("Open Full Map", controller.show_full_app, default=True),
         pystray.MenuItem("Open Coverage & Health Tab", controller.show_health_tab),
         pystray.MenuItem(
-            "Show Mini-Map Widget",
+            "Show Companion Widget",
             controller.toggle_widget,
             checked=lambda item: controller.widget_visible,
+        ),
+        pystray.MenuItem(
+            "Expand / Collapse Widget",
+            controller.toggle_widget_expanded,
+            checked=lambda item: controller.widget_expanded,
         ),
         pystray.MenuItem(
             "Widget Always on Top",
@@ -764,22 +985,9 @@ def build_tray(controller: ScoutingRadarController, icon_img: Image.Image) -> py
     return pystray.Icon("GlobalScoutingRadar", icon_img, APP_NAME, menu)
 
 
-def compute_widget_position(width: int, height: int) -> tuple[int, int]:
-    try:
-        if webview.screens:
-            screen = webview.screens[0]
-            x = max(20, int(screen.width - width - 28))
-            y = max(20, int(screen.height - height - 72))
-            return x, y
-    except Exception:
-        pass
-    return 40, 40
-
-
 def main() -> None:
     user_cfg = load_json(CONFIG_PATH, {})
     config = {**DEFAULT_CONFIG, **(user_cfg if isinstance(user_cfg, dict) else {})}
-    # Auto-migrate legacy blank feed_url so live 51-role feed syncs out of the box
     if not str(config.get("feed_url") or "").strip():
         config["feed_url"] = DEFAULT_FEED_URL
     save_json(CONFIG_PATH, config)
@@ -793,10 +1001,15 @@ def main() -> None:
     remote_url = str(config.get("remote_app_url", "")).strip()
     if remote_url:
         base_url = remote_url
+        widget_url = f"{base_url}{'&' if '?' in base_url else '?'}mode=widget"
     else:
         if not (frontend_dir / HTML_FILENAME).exists():
             raise FileNotFoundError(f"Could not find '{HTML_FILENAME}' in {frontend_dir}.")
         httpd, base_url, local_port = start_local_server(frontend_dir, data_dir)
+        if (frontend_dir / WIDGET_HTML_FILENAME).exists():
+            widget_url = f"http://127.0.0.1:{local_port}/{WIDGET_HTML_FILENAME}"
+        else:
+            widget_url = f"{base_url}?mode=widget"
 
     controller = ScoutingRadarController(base_url, local_port, config)
     js_bridge = DesktopJSBridge(controller)
@@ -804,20 +1017,24 @@ def main() -> None:
     webview.settings["ALLOW_DOWNLOADS"] = True
     webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
 
-    widget_w, widget_h = 430, 360
+    start_expanded = bool(config.get("widget_start_expanded", False))
+    widget_w, widget_h = (
+        (WIDGET_EXPANDED_W, WIDGET_EXPANDED_H)
+        if start_expanded
+        else (WIDGET_COLLAPSED_W, WIDGET_COLLAPSED_H)
+    )
     wx, wy = compute_widget_position(widget_w, widget_h)
-    widget_url = f"{base_url}{'&' if '?' in base_url else '?'}mode=widget"
 
     controller.widget_window = webview.create_window(
-        title=f"{APP_NAME} — Widget",
+        title=f"{APP_NAME} -- Companion",
         url=widget_url,
         js_api=js_bridge,
         width=widget_w,
         height=widget_h,
         x=wx,
         y=wy,
-        min_size=(340, 260),
-        resizable=True,
+        min_size=(250, 42),
+        resizable=False,
         frameless=True,
         easy_drag=False,
         shadow=True,
@@ -825,7 +1042,7 @@ def main() -> None:
         background_color="#0d0d0d",
     )
     controller.widget_window.events.closing += controller.on_widget_closing
-    controller.widget_window.events.loaded += lambda: controller.sync_window_on_load(controller.widget_window)
+    controller.widget_window.events.loaded += lambda: controller.sync_window_on_load(controller.widget_window, is_widget=True)
 
     controller.full_window = webview.create_window(
         title=APP_NAME,
@@ -839,7 +1056,7 @@ def main() -> None:
         background_color="#0d0d0d",
     )
     controller.full_window.events.closing += controller.on_full_closing
-    controller.full_window.events.loaded += lambda: controller.sync_window_on_load(controller.full_window)
+    controller.full_window.events.loaded += lambda: controller.sync_window_on_load(controller.full_window, is_widget=False)
 
     controller.tray_icon = build_tray(controller, icon_img)
     threading.Thread(target=controller.tray_icon.run, daemon=True).start()

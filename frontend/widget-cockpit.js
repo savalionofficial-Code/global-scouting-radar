@@ -1,0 +1,876 @@
+/* ============================================================================
+ * Global Scouting Radar -- Companion Widget v3 Cockpit (widget-cockpit.js)
+ * ============================================================================ */
+(function () {
+  "use strict";
+
+  const CRM_KEY = "gsr_app_crm_v1";
+  const GATES_KEY = "gsr_suitability_gates_v2";
+  const HOME_KEY = "gsr_commute_home_v1";
+  const PROFILE_KEY = "gsr_candidate_profile_v1";
+
+  const CRM_STATUS = {
+    SHORTLIST: "shortlisted",
+    APPLIED: "applied",
+    INTERVIEW: "interviewing",
+    DISMISSED: "dismissed"
+  };
+
+  const DEFAULT_SKILLS = [
+    "Python", "PyTorch", "SQL", "StatsBomb", "Wyscout", "Tableau",
+    "Power BI", "PFSA", "Technical Scouting", "Video Analysis", "Spatial Analytics"
+  ];
+
+  const state = {
+    expanded: false,
+    activeTab: "inbox",
+    inboxMode: "eligible",
+    opportunities: [],
+    regions: null,
+    seasonal: null,
+    coverage: null,
+    desktopStatus: {
+      health_pct: null,
+      health_color: "#7C3AED",
+      health_label: "Health: syncing...",
+      total_roles: 0,
+      direct_roles: 0,
+      triage_count: 0,
+      widget_on_top: true,
+      mute_sound: false,
+      widget_start_expanded: false,
+      last_sync_utc: ""
+    },
+    toastTimer: null
+  };
+
+  function escHtml(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById("gsrWidgetToast");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
+  }
+
+  function apiCall(method) {
+    const args = Array.prototype.slice.call(arguments, 1);
+    try {
+      const api = window.pywebview && window.pywebview.api;
+      if (api && typeof api[method] === "function") {
+        return Promise.resolve(api[method].apply(api, args));
+      }
+    } catch (_) {}
+    return Promise.resolve(null);
+  }
+
+  function readJsonLS(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" ? parsed : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function loadCrmStore() {
+    const raw = readJsonLS(CRM_KEY, null);
+    if (raw && typeof raw.records === "object") {
+      return { records: raw.records || {}, prefs: raw.prefs || {} };
+    }
+    return { records: {}, prefs: {} };
+  }
+
+  function saveCrmStore(store) {
+    try {
+      localStorage.setItem(CRM_KEY, JSON.stringify({
+        records: store.records || {},
+        prefs: store.prefs || {}
+      }));
+    } catch (_) {}
+  }
+
+  function getCrmStatus(roleId) {
+    const st = loadCrmStore();
+    const rec = st.records[String(roleId)];
+    return rec && rec.status ? String(rec.status).toLowerCase() : "";
+  }
+
+  function getCrmRecord(roleId) {
+    const st = loadCrmStore();
+    return st.records[String(roleId)] || null;
+  }
+
+  function setCrmStatus(roleId, status) {
+    const id = String(roleId || "");
+    if (!id) return;
+    const st = loadCrmStore();
+    if (!status) {
+      delete st.records[id];
+    } else {
+      const prev = st.records[id] || {};
+      const nowIso = new Date().toISOString();
+      st.records[id] = Object.assign({}, prev, {
+        status: status,
+        updatedAt: nowIso,
+        appliedAt: status === CRM_STATUS.APPLIED ? (prev.appliedAt || nowIso) : prev.appliedAt
+      });
+    }
+    saveCrmStore(st);
+    pushFilterSyncToDesktop();
+    renderAll();
+  }
+
+  function loadGates() {
+    const def = {
+      rtwRegion: "UK",
+      visaGate: "all",
+      paidGate: "all",
+      langGate: "all",
+      logisticsGate: "all",
+      minConfidence: "all"
+    };
+    const saved = readJsonLS(GATES_KEY, null);
+    return saved ? Object.assign({}, def, saved) : def;
+  }
+
+  function loadHomeCoords() {
+    const saved = readJsonLS(HOME_KEY, null);
+    if (!saved) return null;
+    const lat = Number(saved.lat != null ? saved.lat : saved.latitude);
+    const lon = Number(saved.lon != null ? saved.lon : (saved.lng != null ? saved.lng : saved.longitude));
+    return Number.isFinite(lat) && Number.isFinite(lon) ? { lat: lat, lon: lon } : null;
+  }
+
+  function loadProfileSkills() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(PROFILE_KEY) || "null");
+      if (Array.isArray(saved) && saved.length) return saved.map((x) => String(x));
+    } catch (_) {}
+    return DEFAULT_SKILLS.slice();
+  }
+
+  function pushFilterSyncToDesktop() {
+    const st = loadCrmStore();
+    const dismissed = [];
+    for (const [id, rec] of Object.entries(st.records || {})) {
+      if (rec && String(rec.status || "").toLowerCase() === CRM_STATUS.DISMISSED) {
+        dismissed.push(id);
+      }
+    }
+    apiCall("sync_widget_filters", { dismissed_ids: dismissed, gates: loadGates() });
+  }
+
+  function haversineMiles(lat1, lon1, lat2, lon2) {
+    const R = 3958.7613;
+    const rad = Math.PI / 180;
+    const dLat = (lat2 - lat1) * rad;
+    const dLon = (lon2 - lon1) * rad;
+    const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+  }
+
+  function parseDateMs(raw) {
+    if (!raw) return null;
+    const t = Date.parse(String(raw));
+    return Number.isFinite(t) ? t : null;
+  }
+
+  function getDeadlineDays(opp) {
+    const jd = (opp && opp.jd_intel) || {};
+    const raw = opp.closing_date || opp.deadline || opp.expires_at || jd.closing_date || jd.deadline || "";
+    const ms = parseDateMs(raw);
+    if (ms === null) return null;
+    return Math.ceil((ms - Date.now()) / 86400000);
+  }
+
+  function getFreshnessHours(opp) {
+    const raw = opp.first_seen_utc || opp.posted_date || opp.scraped_at_utc || opp.updated_utc || "";
+    const ms = parseDateMs(raw);
+    if (ms === null) return null;
+    return Math.max(0, Math.round((Date.now() - ms) / 3600000));
+  }
+
+  function getCompTrack(opp) {
+    const raw = String(opp.roleTrack || opp.role_track || opp.compensation || opp.type || "").toLowerCase();
+    if (raw.includes("volunteer") || raw.includes("unpaid")) return "volunteer";
+    if (raw.includes("intern") || raw.includes("placement")) return "intern";
+    return "paid";
+  }
+
+  function passesHardGates(opp, gates) {
+    const g = gates || loadGates();
+    const jd = (opp && opp.jd_intel) || {};
+    const track = getCompTrack(opp);
+
+    if (g.paidGate === "paid" && track !== "paid") return false;
+    if (g.paidGate === "volunteer" && track !== "volunteer") return false;
+    if (g.paidGate === "intern" && track !== "intern") return false;
+
+    if (g.langGate && g.langGate !== "all") {
+      const langs = Array.isArray(jd.languages_required) ? jd.languages_required : [];
+      const nonEng = langs.filter((l) => !String(l).toLowerCase().includes("english"));
+      if (g.langGate === "english_only" && nonEng.length > 0) return false;
+    }
+
+    if (g.minConfidence === "high" && String(jd.confidence || "").toLowerCase() !== "high") return false;
+    if (g.minConfidence === "medium") {
+      const c = String(jd.confidence || "").toLowerCase();
+      if (c !== "high" && c !== "medium") return false;
+    }
+
+    if (g.visaGate && g.visaGate !== "all" && g.rtwRegion === "UK") {
+      const loc = String(opp.location || "").toLowerCase();
+      const cont = String(opp.continent || "").toLowerCase();
+      const wm = String(opp.work_mode || "").toLowerCase();
+      const lat = Number(opp.lat), lon = Number(opp.lon != null ? opp.lon : opp.lng);
+      const isUkGeo = Number.isFinite(lat) && Number.isFinite(lon) && lat >= 49.8 && lat <= 60.9 && lon >= -8.2 && lon <= 1.8;
+      const isUkText = loc.includes("uk") || loc.includes("united kingdom") || loc.includes("england") || loc.includes("scotland") || loc.includes("wales");
+      if (wm !== "remote" && !isUkGeo && !isUkText && cont && !cont.includes("remote")) {
+        if (String(g.visaGate).toLowerCase().includes("rtw") || String(g.visaGate).toLowerCase().includes("eligible")) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  function resolveRegion(opp) {
+    if (!state.regions || !state.regions.regions || !opp) return null;
+    const regs = state.regions.regions;
+    const cmap = state.regions.club_to_region || {};
+    const id = String(opp.id || "");
+    const m = id.match(/^dir-([a-z0-9_]+)-[0-9a-f]{6,}$/i);
+    const cid = opp.club_id || (m ? m[1] : "");
+    if (cid && cmap[cid] && regs[cmap[cid]]) return regs[cmap[cid]];
+    const lat = Number(opp.lat), lon = Number(opp.lon != null ? opp.lon : opp.lng);
+    if (Number.isFinite(lat) && Number.isFinite(lon)) {
+      let best = null, bestD = 25;
+      for (const r of Object.values(regs)) {
+        if (!r || !Number.isFinite(Number(r.lat))) continue;
+        const d = haversineMiles(lat, lon, Number(r.lat), Number(r.lon));
+        if (d < bestD) { bestD = d; best = r; }
+      }
+      return best;
+    }
+    return null;
+  }
+
+  function computeSkillOverlap(opp, profileSkills) {
+    const jd = (opp && opp.jd_intel) || {};
+    const hay = (
+      String(opp.title || "") + " " +
+      String(opp.summary || "") + " " +
+      (Array.isArray(jd.tools) ? jd.tools.join(" ") : "") + " " +
+      (Array.isArray(jd.skills) ? jd.skills.join(" ") : "") + " " +
+      (Array.isArray(jd.certifications) ? jd.certifications.join(" ") : "")
+    ).toLowerCase();
+    const matched = [];
+    profileSkills.forEach((sk) => {
+      const s = String(sk).trim();
+      if (s.length >= 2 && hay.includes(s.toLowerCase())) matched.push(s);
+    });
+    return matched;
+  }
+
+  function generateMarkdownDossier(opp) {
+    const jd = (opp && opp.jd_intel) || {};
+    const reg = resolveRegion(opp);
+    const skills = loadProfileSkills();
+    const matched = computeSkillOverlap(opp, skills);
+    const home = loadHomeCoords();
+    const lat = Number(opp.lat), lon = Number(opp.lon != null ? opp.lon : opp.lng);
+    const dist = (home && Number.isFinite(lat) && Number.isFinite(lon))
+      ? Math.round(haversineMiles(home.lat, home.lon, lat, lon))
+      : null;
+
+    const lines = [
+      "# Prep Dossier: " + (opp.title || "Scouting Role"),
+      "",
+      "- **Organisation:** " + (opp.org || opp.club || "Club"),
+      "- **Location:** " + (opp.location || "N/A") + (dist != null ? (" (" + dist + " miles from home)") : ""),
+      "- **Track / Mode:** " + getCompTrack(opp).toUpperCase() + (opp.work_mode ? (" | " + opp.work_mode) : ""),
+      "- **Listing URL:** " + (opp.url || opp.applyUrl || "N/A"),
+      "- **Generated:** " + new Date().toISOString().slice(0, 10),
+      "",
+      "## 1. Candidate Skill Alignment",
+      matched.length ? ("- **Direct Profile Hits:** " + matched.join(", ")) : "- **Direct Profile Hits:** Review JD keywords manually",
+      (Array.isArray(jd.tools) && jd.tools.length) ? ("- **JD Tools Mentioned:** " + jd.tools.join(", ")) : "- **JD Tools Mentioned:** Standard scouting / analysis workflow",
+      (Array.isArray(jd.certifications) && jd.certifications.length) ? ("- **Badges / Certs:** " + jd.certifications.join(", ")) : "",
+      "",
+      "## 2. Role Summary",
+      opp.summary || jd.summary || "No structured summary extracted yet.",
+      ""
+    ];
+
+    if (reg) {
+      const mb = reg.migration_baseline || {};
+      const cl = mb.club_cluster_35mi;
+      const ap = mb.nearest_airport;
+      const sch = reg.domestic_schools;
+      const imd = reg.domestic_imd;
+      lines.push("## 3. Regional & Relocation Intelligence (" + reg.city + ")");
+      if (cl) lines.push("- **Career Safety Net (35 mi):** " + cl.count_35mi + " pro clubs (" + cl.tier + ") -- " + (cl.sample_clubs || []).slice(0, 4).join(", "));
+      if (ap) lines.push("- **Nearest Airport:** " + ap.iata + " (" + ap.name + ", " + ap.distance_miles + " mi)");
+      if (sch && sch.rated_schools) {
+        lines.push("- **Local State Schools (Ofsted):** " + sch.rated_schools + " rated within " + sch.radius_miles + " mi (" + sch.good_or_better_pct + "% Good/Expected+, " + sch.top_tier_count + " Strong/Outstanding)");
+      }
+      if (imd && imd.lsoas_analyzed) {
+        lines.push("- **Neighbourhood Context (IMD 2025):** Median Decile " + imd.median_decile + "/10 (" + imd.profile_band + ", " + imd.least_deprived_pct + "% D7-10)");
+      }
+      if (Array.isArray(reg.commuter_towns) && reg.commuter_towns.length) {
+        lines.push("- **Commuter Belt Options:** " + reg.commuter_towns.map((t) => t.name + " (" + t.distance_miles + "m)").join(", "));
+      }
+      lines.push("");
+    }
+
+    lines.push("## 4. Interview Preparation Prompts");
+    lines.push("- Prepare a 2-minute breakdown linking spatial / event data insights to practical scouting reports.");
+    lines.push("- Clarify reporting line (Head of Recruitment vs. First Team / Academy) and live vs. video workload split.");
+    lines.push("- Confirm contract length, relocation support, and matchday travel expectations.");
+    lines.push("");
+
+    return lines.filter((l) => l !== null && l !== undefined).join("\n");
+  }
+
+  async function exportDossier(opp) {
+    const md = generateMarkdownDossier(opp);
+    const slug = String((opp.org || "club") + "-" + (opp.title || "role"))
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 56);
+    const fname = "prep-dossier-" + (slug || "role") + ".md";
+
+    const res = await apiCall("save_text_file", fname, md);
+    if (res && res.saved) {
+      showToast("Saved Dossier: " + fname);
+      return;
+    }
+    if (res && res.cancelled) return;
+
+    try {
+      await navigator.clipboard.writeText(md);
+      showToast("Prep Dossier copied to clipboard!");
+    } catch (_) {
+      showToast("Could not save Dossier");
+    }
+  }
+
+  async function fetchJsonSafe(urls) {
+    for (const u of urls) {
+      if (!u) continue;
+      try {
+        const sep = u.includes("?") ? "&" : "?";
+        const resp = await fetch(u + sep + "t=" + Date.now(), { cache: "no-store" });
+        if (!resp.ok) continue;
+        return await resp.json();
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  async function refreshAllData() {
+    const feedUrl = window.GSR_FEED_URL || state.desktopStatus.feed_url || "";
+    const covUrl = window.GSR_COVERAGE_URL || state.desktopStatus.coverage_url || "";
+
+    const [oppsRaw, covRaw, seasRaw] = await Promise.all([
+      fetchJsonSafe([feedUrl, "/data/opportunities.json"]),
+      fetchJsonSafe([covUrl, "/data/coverage_summary.json"]),
+      fetchJsonSafe(["/data/seasonal_hiring.json"])
+    ]);
+
+    if (oppsRaw) {
+      const list = Array.isArray(oppsRaw) ? oppsRaw : (oppsRaw.opportunities || oppsRaw.items || []);
+      if (Array.isArray(list)) state.opportunities = list.filter((x) => x && typeof x === "object");
+    }
+    if (covRaw && typeof covRaw === "object") state.coverage = covRaw;
+    if (seasRaw && typeof seasRaw === "object") state.seasonal = seasRaw;
+
+    if (!state.regions) {
+      fetchJsonSafe(["/data/region_profiles.json"]).then((rp) => {
+        if (rp && typeof rp.regions === "object") {
+          state.regions = rp;
+          renderAll();
+        }
+      });
+    }
+
+    pushFilterSyncToDesktop();
+    renderAll();
+  }
+
+  function partitionRoles() {
+    const gates = loadGates();
+    const inboxEligible = [];
+    const inboxAll = [];
+    const pipeline = [];
+    let urgentClosing = 0;
+
+    for (const opp of state.opportunities) {
+      const id = String(opp.id || "");
+      const st = getCrmStatus(id);
+      if (st === CRM_STATUS.DISMISSED) continue;
+
+      const dDays = getDeadlineDays(opp);
+      const inPipe = (st === CRM_STATUS.SHORTLIST || st === CRM_STATUS.APPLIED || st === CRM_STATUS.INTERVIEW);
+
+      if (inPipe) {
+        pipeline.push({ opp: opp, status: st, rec: getCrmRecord(id), dDays: dDays });
+        if (dDays !== null && dDays >= 0 && dDays <= 3) urgentClosing++;
+      } else {
+        const eligible = passesHardGates(opp, gates);
+        const item = { opp: opp, eligible: eligible, dDays: dDays, freshHrs: getFreshnessHours(opp) };
+        inboxAll.push(item);
+        if (eligible) {
+          inboxEligible.push(item);
+          if (dDays !== null && dDays >= 0 && dDays <= 3) urgentClosing++;
+        }
+      }
+    }
+
+    const sortInbox = (a, b) => {
+      const ac = (a.dDays !== null && a.dDays >= 0 && a.dDays <= 7) ? a.dDays : 999;
+      const bc = (b.dDays !== null && b.dDays >= 0 && b.dDays <= 7) ? b.dDays : 999;
+      if (ac !== bc) return ac - bc;
+      const af = a.freshHrs != null ? a.freshHrs : 99999;
+      const bf = b.freshHrs != null ? b.freshHrs : 99999;
+      return af - bf;
+    };
+    inboxEligible.sort(sortInbox);
+    inboxAll.sort(sortInbox);
+
+    const stageWeight = {};
+    stageWeight[CRM_STATUS.INTERVIEW] = 0;
+    stageWeight[CRM_STATUS.SHORTLIST] = 1;
+    stageWeight[CRM_STATUS.APPLIED] = 2;
+    pipeline.sort((a, b) => {
+      const ac = (a.dDays !== null && a.dDays >= 0 && a.dDays <= 3) ? -10 : 0;
+      const bc = (b.dDays !== null && b.dDays >= 0 && b.dDays <= 3) ? -10 : 0;
+      const wa = (stageWeight[a.status] != null ? stageWeight[a.status] : 5) + ac;
+      const wb = (stageWeight[b.status] != null ? stageWeight[b.status] : 5) + bc;
+      return wa - wb;
+    });
+
+    return { inboxEligible, inboxAll, pipeline, urgentClosing };
+  }
+
+  function renderPill(parts) {
+    const dotColor = state.desktopStatus.health_color || "#7C3AED";
+    const pillDot = document.getElementById("gsrPillDot");
+    const ckDot = document.getElementById("gsrCockpitDot");
+    if (pillDot) { pillDot.style.background = dotColor; pillDot.style.color = dotColor; }
+    if (ckDot) { ckDot.style.background = dotColor; ckDot.style.color = dotColor; }
+
+    const fitEl = document.getElementById("gsrPillFit");
+    const chipEl = document.getElementById("gsrPillChip");
+    if (fitEl) {
+      fitEl.textContent = state.opportunities.length
+        ? (parts.inboxEligible.length + " Fit")
+        : "Syncing...";
+    }
+    if (chipEl) {
+      chipEl.classList.remove("urgent");
+      if (parts.urgentClosing > 0) {
+        chipEl.textContent = parts.urgentClosing + " Closing";
+        chipEl.classList.add("urgent");
+      } else if (parts.pipeline.length > 0) {
+        chipEl.textContent = parts.pipeline.length + " Pipeline";
+      } else if (state.desktopStatus.health_pct != null) {
+        chipEl.textContent = Math.round(state.desktopStatus.health_pct) + "% Live";
+      } else {
+        chipEl.textContent = "Radar";
+      }
+    }
+
+    const sub = document.getElementById("gsrCockpitSub");
+    if (sub) {
+      const pct = state.desktopStatus.health_pct != null ? (state.desktopStatus.health_pct.toFixed(1) + "% health") : "Live feed";
+      sub.textContent = state.opportunities.length + " roles \u00b7 " + pct;
+    }
+
+    const pinBtn = document.getElementById("gsrCkPinBtn");
+    if (pinBtn) pinBtn.classList.toggle("active", Boolean(state.desktopStatus.widget_on_top));
+  }
+
+  function renderInbox(parts) {
+    const toolbar = document.getElementById("gsrCkToolbar");
+    const body = document.getElementById("gsrCkBody");
+    const list = state.inboxMode === "all" ? parts.inboxAll : parts.inboxEligible;
+    const home = loadHomeCoords();
+    const skills = loadProfileSkills();
+
+    toolbar.innerHTML =
+      '<div class="ck-filter-pills">' +
+        '<button type="button" class="mini-pill' + (state.inboxMode === "eligible" ? " active" : "") + '" data-imode="eligible">Eligible (' + parts.inboxEligible.length + ")</button>" +
+        '<button type="button" class="mini-pill' + (state.inboxMode === "all" ? " active" : "") + '" data-imode="all">All (' + parts.inboxAll.length + ")</button>" +
+      "</div>" +
+      "<span>\u2605 Shortlist \u00b7 \u2715 Dismiss</span>";
+
+    toolbar.querySelectorAll("[data-imode]").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.inboxMode = b.getAttribute("data-imode");
+        renderAll();
+      });
+    });
+
+    if (!list.length) {
+      body.innerHTML =
+        '<div class="empty-box">' +
+          '<strong style="color:#fff">Inbox Zero</strong><br />' +
+          "No unseen roles match your current Hard Gates.<br />Switch to <strong>All</strong> or check <strong>Pipeline</strong> for active applications." +
+        "</div>";
+      return;
+    }
+
+    body.innerHTML = list.slice(0, 35).map((item) => {
+      const o = item.opp;
+      const id = String(o.id || "");
+      const lat = Number(o.lat), lon = Number(o.lon != null ? o.lon : o.lng);
+      const dist = (home && Number.isFinite(lat) && Number.isFinite(lon))
+        ? Math.round(haversineMiles(home.lat, home.lon, lat, lon))
+        : null;
+      const reg = resolveRegion(o);
+      const cl = reg && reg.migration_baseline && reg.migration_baseline.club_cluster_35mi;
+      const matched = computeSkillOverlap(o, skills);
+      const track = getCompTrack(o);
+
+      const chips = [];
+      if (item.dDays !== null && item.dDays >= 0 && item.dDays <= 7) {
+        chips.push('<span class="rchip warn">Closes ' + (item.dDays === 0 ? "today" : (item.dDays + "d")) + "</span>");
+      } else if (item.freshHrs !== null && item.freshHrs <= 48) {
+        chips.push('<span class="rchip fresh">New ' + (item.freshHrs < 24 ? (item.freshHrs + "h") : "1d") + "</span>");
+      }
+      chips.push('<span class="rchip ' + (track === "paid" ? "purp" : "") + '">' + escHtml(track.toUpperCase()) + "</span>");
+      if (dist !== null) {
+        if (dist <= 45) chips.push('<span class="rchip teal">' + dist + " mi commute</span>");
+        else chips.push('<span class="rchip">' + dist + " mi" + (cl ? (" \u00b7 " + cl.count_35mi + " clubs") : "") + "</span>");
+      } else if (cl) {
+        chips.push('<span class="rchip teal">' + cl.count_35mi + " clubs/35m</span>");
+      }
+      if (matched.length) {
+        chips.push('<span class="rchip fresh">' + matched.length + " skill" + (matched.length > 1 ? "s" : "") + " fit</span>");
+      }
+
+      const closingCls = (item.dDays !== null && item.dDays >= 0 && item.dDays <= 3) ? " closing" : "";
+      return (
+        '<div class="rcard' + closingCls + '" data-rid="' + escHtml(id) + '">' +
+          '<div class="rc-top">' +
+            '<div style="min-width:0">' +
+              '<div class="rc-title">' + escHtml(o.title || "Role") + "</div>" +
+              '<div class="rc-org">' + escHtml(o.org || o.club || "Club") + (o.location ? (" \u00b7 " + escHtml(o.location)) : "") + "</div>" +
+            "</div>" +
+          "</div>" +
+          '<div class="rc-badges">' + chips.join("") + "</div>" +
+          '<div class="rc-actions">' +
+            '<button type="button" class="act-btn star" data-act="shortlist" title="Add to CRM Shortlist">\u2605 Shortlist</button>' +
+            '<button type="button" class="act-btn" data-act="inspect" title="Open Role Fit in Full Map">Inspect \u2197</button>' +
+            '<button type="button" class="act-btn live" data-act="live" title="Open Live Here relocation view in Full Map">Live Here</button>' +
+            '<button type="button" class="act-btn dismiss" data-act="dismiss" title="Dismiss across Widget & Map">\u2715</button>' +
+          "</div>" +
+        "</div>"
+      );
+    }).join("");
+
+    body.querySelectorAll(".rcard").forEach((card) => {
+      const rid = card.getAttribute("data-rid");
+      card.querySelectorAll("[data-act]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const act = btn.getAttribute("data-act");
+          if (act === "shortlist") {
+            setCrmStatus(rid, CRM_STATUS.SHORTLIST);
+            showToast("Shortlisted to Pipeline");
+          } else if (act === "dismiss") {
+            setCrmStatus(rid, CRM_STATUS.DISMISSED);
+            showToast("Role dismissed");
+          } else if (act === "inspect") {
+            apiCall("open_role_in_full_app", rid, "fit");
+          } else if (act === "live") {
+            apiCall("open_role_in_full_app", rid, "live");
+          }
+        });
+      });
+    });
+  }
+
+  function renderPipeline(parts) {
+    const toolbar = document.getElementById("gsrCkToolbar");
+    const body = document.getElementById("gsrCkBody");
+
+    const cntS = parts.pipeline.filter((x) => x.status === CRM_STATUS.SHORTLIST).length;
+    const cntA = parts.pipeline.filter((x) => x.status === CRM_STATUS.APPLIED).length;
+    const cntI = parts.pipeline.filter((x) => x.status === CRM_STATUS.INTERVIEW).length;
+
+    toolbar.innerHTML =
+      "<span>Shortlist: <strong>" + cntS + "</strong> \u00b7 Applied: <strong>" + cntA + "</strong> \u00b7 Interview: <strong>" + cntI + "</strong></span>" +
+      "<span>Synced w/ Map</span>";
+
+    if (!parts.pipeline.length) {
+      body.innerHTML =
+        '<div class="empty-box">' +
+          '<strong style="color:#fff">Your Pipeline is Empty</strong><br />' +
+          "Click <strong>\u2605 Shortlist</strong> on any role in Inbox (or in the Full Map) to track closing deadlines, follow-ups, and export 1-click Prep Dossiers here." +
+        "</div>";
+      return;
+    }
+
+    body.innerHTML = parts.pipeline.map((item) => {
+      const o = item.opp;
+      const id = String(o.id || "");
+      const rec = item.rec || {};
+      const chips = [];
+
+      if (item.dDays !== null && item.dDays >= 0 && item.dDays <= 5) {
+        chips.push('<span class="rchip warn">Closes ' + (item.dDays === 0 ? "today" : ("in " + item.dDays + "d")) + "</span>");
+      }
+      if (item.status === CRM_STATUS.APPLIED && (rec.appliedAt || rec.updatedAt)) {
+        const ms = parseDateMs(rec.appliedAt || rec.updatedAt);
+        if (ms) {
+          const daysAgo = Math.floor((Date.now() - ms) / 86400000);
+          if (daysAgo >= 10) chips.push('<span class="rchip warn">Applied ' + daysAgo + "d ago \u00b7 Follow up?</span>");
+          else chips.push('<span class="rchip">Applied ' + daysAgo + "d ago</span>");
+        }
+      }
+      if (item.status === CRM_STATUS.INTERVIEW) {
+        chips.push('<span class="rchip fresh">Interview Stage</span>');
+      }
+
+      const closingCls = (item.dDays !== null && item.dDays >= 0 && item.dDays <= 3) ? " closing" : "";
+      const jdUrl = o.url || o.applyUrl || "";
+      return (
+        '<div class="rcard' + closingCls + '" data-rid="' + escHtml(id) + '">' +
+          '<div class="rc-top">' +
+            '<div style="min-width:0">' +
+              '<div class="rc-title">' + escHtml(o.title || "Role") + "</div>" +
+              '<div class="rc-org">' + escHtml(o.org || o.club || "Club") + (o.location ? (" \u00b7 " + escHtml(o.location)) : "") + "</div>" +
+            "</div>" +
+            '<select class="stage-sel" data-stage-sel="' + escHtml(id) + '" title="Update CRM Stage">' +
+              '<option value="' + escHtml(CRM_STATUS.SHORTLIST) + '"' + (item.status === CRM_STATUS.SHORTLIST ? " selected" : "") + ">Shortlist</option>" +
+              '<option value="' + escHtml(CRM_STATUS.APPLIED) + '"' + (item.status === CRM_STATUS.APPLIED ? " selected" : "") + ">Applied</option>" +
+              '<option value="' + escHtml(CRM_STATUS.INTERVIEW) + '"' + (item.status === CRM_STATUS.INTERVIEW ? " selected" : "") + ">Interview</option>" +
+              '<option value="">Remove</option>' +
+            "</select>" +
+          "</div>" +
+          (chips.length ? '<div class="rc-badges">' + chips.join("") + "</div>" : "") +
+          '<div class="rc-actions">' +
+            '<button type="button" class="act-btn star" data-pact="dossier" title="Save or copy Markdown Prep Dossier">Dossier .md</button>' +
+            '<button type="button" class="act-btn" data-pact="inspect">Inspect \u2197</button>' +
+            (jdUrl ? '<button type="button" class="act-btn live" data-pact="jd" data-url="' + escHtml(jdUrl) + '">Open JD \u2197</button>' : "") +
+          "</div>" +
+        "</div>"
+      );
+    }).join("");
+
+    body.querySelectorAll("[data-stage-sel]").forEach((sel) => {
+      sel.addEventListener("change", () => {
+        const rid = sel.getAttribute("data-stage-sel");
+        setCrmStatus(rid, sel.value);
+        showToast(sel.value ? ("Stage -> " + sel.options[sel.selectedIndex].text) : "Removed from Pipeline");
+      });
+    });
+
+    body.querySelectorAll(".rcard").forEach((card) => {
+      const rid = card.getAttribute("data-rid");
+      const opp = state.opportunities.find((x) => String(x.id) === rid);
+      card.querySelectorAll("[data-pact]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const act = btn.getAttribute("data-pact");
+          if (act === "dossier" && opp) exportDossier(opp);
+          else if (act === "inspect") apiCall("open_role_in_full_app", rid, "fit");
+          else if (act === "jd") {
+            const u = btn.getAttribute("data-url");
+            if (u) apiCall("open_external_url", u);
+          }
+        });
+      });
+    });
+  }
+
+  function renderPulse() {
+    const toolbar = document.getElementById("gsrCkToolbar");
+    const body = document.getElementById("gsrCkBody");
+
+    const ds = state.desktopStatus;
+    const hl = (state.coverage && state.coverage.headline) || {};
+    const pct = ds.health_pct != null ? ds.health_pct : Number(hl.verified_working_pct_mapped || 0);
+    const barColor = pct >= 90 ? "#10b981" : (pct >= 80 ? "#f59e0b" : "#ef4444");
+    const verified = hl.verified_working != null ? hl.verified_working : "--";
+    const mapped = hl.mapped_clubs != null ? hl.mapped_clubs : "--";
+
+    toolbar.innerHTML =
+      "<span>Last sync: <strong>" + escHtml(ds.last_sync_utc || "Live") + "</strong></span>" +
+      '<button type="button" class="mini-pill active" id="gsrPulseSyncBtn">Sync Now</button>';
+
+    let seasHtml = '<div class="kv-row"><span>Seasonal feed</span><strong>Loading...</strong></div>';
+    if (state.seasonal) {
+      const ov = state.seasonal.overall || state.seasonal.summary || state.seasonal;
+      const peak = ov.peak_week_label || ov.peak_week || "Active";
+      const topLeagues = Array.isArray(state.seasonal.top_leagues) ? state.seasonal.top_leagues : [];
+      const topTxt = topLeagues.slice(0, 3).map((l) => (l.league || l.name || "") + (l.count ? (" (" + l.count + ")") : "")).filter(Boolean).join(", ");
+      seasHtml =
+        '<div class="kv-row"><span>Observed Peak Window</span><strong>' + escHtml(peak) + "</strong></div>" +
+        (topTxt ? '<div style="font-size:10.5px;color:#cbd5e1;line-height:1.4">Top active leagues: ' + escHtml(topTxt) + "</div>" : "");
+    }
+
+    body.innerHTML =
+      '<div class="pcard">' +
+        '<h4><span>Scraper Reliability</span><span style="color:' + barColor + '">' + (pct ? pct.toFixed(1) + "%" : "--") + "</span></h4>" +
+        '<div class="bar-track"><div class="bar-fill" style="width:' + Math.max(4, Math.min(100, pct || 0)) + "%;background:" + barColor + '"></div></div>' +
+        '<div class="kv-row"><span>Verified Clubs</span><strong>' + escHtml(verified + " / " + mapped) + "</strong></div>" +
+        '<div class="kv-row"><span>Live Roles Indexed</span><strong>' + escHtml(state.opportunities.length) + "</strong></div>" +
+        '<div class="kv-row"><span>Clubs Needing Triage</span><strong>' + escHtml(ds.triage_count) + "</strong></div>" +
+        '<div class="rc-actions">' +
+          '<button type="button" class="act-btn star" id="gsrPulseHealthBtn">Coverage &amp; Health Tab \u2197</button>' +
+          '<button type="button" class="act-btn" id="gsrPulseMapBtn">Open Full Map \u2197</button>' +
+        "</div>" +
+      "</div>" +
+      '<div class="pcard">' +
+        '<h4><span>Market Hiring Pulse</span><span style="color:#5eead4;text-transform:none">Seasonal</span></h4>' +
+        seasHtml +
+      "</div>" +
+      '<div class="pcard">' +
+        '<h4><span>Companion Preferences</span></h4>' +
+        '<label class="toggle-row"><span>Always on Top</span><input type="checkbox" id="gsrPrefOnTop"' + (ds.widget_on_top ? " checked" : "") + " /></label>" +
+        '<label class="toggle-row"><span>Mute Toast Sound</span><input type="checkbox" id="gsrPrefMute"' + (ds.mute_sound ? " checked" : "") + " /></label>" +
+        '<label class="toggle-row"><span>Launch Collapsed (Ambient Pill)</span><input type="checkbox" id="gsrPrefCollapsed"' + (!ds.widget_start_expanded ? " checked" : "") + " /></label>" +
+      "</div>";
+
+    const syncBtn = document.getElementById("gsrPulseSyncBtn");
+    if (syncBtn) {
+      syncBtn.addEventListener("click", () => {
+        showToast("Syncing live feed & health...");
+        apiCall("check_now");
+        refreshAllData();
+      });
+    }
+    const hBtn = document.getElementById("gsrPulseHealthBtn");
+    if (hBtn) hBtn.addEventListener("click", () => apiCall("open_health_tab"));
+    const mBtn = document.getElementById("gsrPulseMapBtn");
+    if (mBtn) mBtn.addEventListener("click", () => apiCall("open_full_app"));
+
+    const chkTop = document.getElementById("gsrPrefOnTop");
+    if (chkTop) chkTop.addEventListener("change", () => apiCall("toggle_on_top"));
+    const chkMute = document.getElementById("gsrPrefMute");
+    if (chkMute) chkMute.addEventListener("change", () => apiCall("toggle_mute"));
+    const chkCol = document.getElementById("gsrPrefCollapsed");
+    if (chkCol) chkCol.addEventListener("change", () => apiCall("set_start_expanded", !chkCol.checked));
+  }
+
+  function renderAll() {
+    const parts = partitionRoles();
+    renderPill(parts);
+
+    const tIn = document.getElementById("gsrTabInbox");
+    const tPi = document.getElementById("gsrTabPipeline");
+    if (tIn) tIn.textContent = "Inbox (" + parts.inboxEligible.length + ")";
+    if (tPi) tPi.textContent = "Pipeline (" + parts.pipeline.length + ")";
+
+    document.querySelectorAll(".ck-tab").forEach((t) => {
+      t.classList.toggle("active", t.getAttribute("data-tab") === state.activeTab);
+    });
+
+    if (state.expanded) {
+      if (state.activeTab === "inbox") renderInbox(parts);
+      else if (state.activeTab === "pipeline") renderPipeline(parts);
+      else renderPulse();
+    }
+  }
+
+  function setExpandedUI(expanded) {
+    state.expanded = Boolean(expanded);
+    document.body.classList.toggle("expanded", state.expanded);
+    renderAll();
+  }
+
+  async function toggleExpanded(targetState) {
+    const next = typeof targetState === "boolean" ? targetState : !state.expanded;
+    setExpandedUI(next);
+    await apiCall("set_widget_expanded", next);
+  }
+
+  function bindUI() {
+    document.getElementById("gsrPillExpandBtn").addEventListener("click", () => toggleExpanded(true));
+    document.getElementById("gsrPillMapBtn").addEventListener("click", () => apiCall("open_full_app"));
+    document.getElementById("gsrPillDrag").addEventListener("dblclick", () => toggleExpanded(true));
+
+    document.getElementById("gsrCkCollapseBtn").addEventListener("click", () => toggleExpanded(false));
+    document.getElementById("gsrCkMapBtn").addEventListener("click", () => apiCall("open_full_app"));
+    document.getElementById("gsrCkPinBtn").addEventListener("click", () => apiCall("toggle_on_top"));
+
+    document.querySelectorAll(".ck-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        state.activeTab = tab.getAttribute("data-tab") || "inbox";
+        renderAll();
+      });
+    });
+
+    window.addEventListener("storage", (ev) => {
+      if (!ev || !ev.key) return;
+      if (ev.key === CRM_KEY || ev.key === GATES_KEY || ev.key === HOME_KEY || ev.key === PROFILE_KEY) {
+        pushFilterSyncToDesktop();
+        renderAll();
+      }
+    });
+
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape" && state.expanded) toggleExpanded(false);
+    });
+  }
+
+  function onDesktopSync(statusObj, forceReloadFeed) {
+    if (statusObj && typeof statusObj === "object") {
+      state.desktopStatus = Object.assign({}, state.desktopStatus, statusObj);
+      if (typeof statusObj.widget_expanded === "boolean" && statusObj.widget_expanded !== state.expanded) {
+        setExpandedUI(statusObj.widget_expanded);
+      }
+    }
+    if (forceReloadFeed || !state.opportunities.length) {
+      refreshAllData();
+    } else {
+      renderAll();
+    }
+  }
+
+  function init() {
+    bindUI();
+    const bootstrap = () => {
+      apiCall("get_widget_status").then((st) => {
+        if (st && typeof st === "object") {
+          state.desktopStatus = Object.assign({}, state.desktopStatus, st);
+          setExpandedUI(Boolean(st.widget_expanded));
+        }
+        refreshAllData();
+      });
+    };
+    if (window.pywebview && window.pywebview.api) bootstrap();
+    else {
+      window.addEventListener("pywebviewready", bootstrap, { once: true });
+      setTimeout(bootstrap, 350);
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+
+  window.GSRWidget = {
+    onDesktopSync: onDesktopSync,
+    setExpandedUI: setExpandedUI,
+    refresh: refreshAllData,
+    getState: () => ({
+      expanded: state.expanded,
+      activeTab: state.activeTab,
+      opportunities: state.opportunities.length
+    })
+  };
+})();

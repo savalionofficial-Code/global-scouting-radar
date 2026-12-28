@@ -614,6 +614,13 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountUI);
   else mountUI();
 
+  window.addEventListener("storage", function (ev) {
+    if (ev && ev.key === STORAGE_KEY) {
+      loadStore();
+      if (typeof window.GSR_RENDER_ALL === "function") window.GSR_RENDER_ALL();
+    }
+  });
+
   window.GSRCRM = {
     getRecord, getStatus, setStatus, updateField, setHideDismissed,
     isHidden, getPinMeta, renderPopupControls,

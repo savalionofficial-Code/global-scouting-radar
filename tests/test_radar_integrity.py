@@ -350,6 +350,7 @@ def test_purchasing_power_geojson_is_valid() -> None:
         "registry_tools/enrich_uk_imd.py",
         "scripts/sync_android_assets.py",
         "scripts/dev_server.py",
+        "desktop/desktop_app.py",
     ],
 )
 def test_core_python_scripts_compile_cleanly(rel_py: str) -> None:
@@ -405,3 +406,15 @@ def test_region_profiles_json_is_valid() -> None:
     if isinstance(mb, dict):
         assert isinstance(mb.get("club_cluster_35mi"), dict)
         assert "count_35mi" in mb["club_cluster_35mi"]
+
+
+def test_companion_widget_files_exist_and_syntax() -> None:
+    import shutil, subprocess
+    w_html = FRONTEND_DIR / "widget.html"
+    w_js = FRONTEND_DIR / "widget-cockpit.js"
+    assert w_html.exists() and "widget-cockpit.js" in w_html.read_text(encoding="utf-8")
+    assert w_js.exists()
+    js_txt = w_js.read_text(encoding="utf-8")
+    assert "window.GSRWidget" in js_txt and "__GSR_CRM_" not in js_txt
+    if shutil.which("node"):
+        subprocess.run(["node", "--check", str(w_js)], check=True)
