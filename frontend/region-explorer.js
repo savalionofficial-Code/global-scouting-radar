@@ -373,6 +373,20 @@
       }
       .gsr-lh-school-link:hover { background: rgba(124, 58, 237, 0.3); color: #ffffff; }
 
+      .gsr-lh-imd-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+      .gsr-lh-imd-pill {
+        padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 800;
+        border: 1px solid rgba(255,255,255,0.16);
+      }
+      .gsr-lh-imd-pill.high { background: rgba(16,185,129,0.18); color: #a7f3d0; border-color: rgba(52,211,153,0.45); }
+      .gsr-lh-imd-pill.mid  { background: rgba(124,58,237,0.22); color: #ddd6fe; border-color: rgba(167,139,250,0.45); }
+      .gsr-lh-imd-pill.low  { background: rgba(245,158,11,0.16); color: #fde68a; border-color: rgba(251,191,36,0.42); }
+      .gsr-lh-imd-mix {
+        display: flex; justify-content: space-between; gap: 8px;
+        font-size: 10px; color: #cbd5e1; background: rgba(255,255,255,0.03);
+        border: 1px solid rgba(255,255,255,0.08); border-radius: 7px; padding: 5px 8px;
+      }
+
       .gsr-lb-close {
         background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2);
         color: #fff; border-radius: 6px; padding: 3px 9px; cursor: pointer; font-weight: 800;
@@ -600,6 +614,69 @@
     );
   }
 
+  function buildDomesticImdHtml(region, activeTown) {
+    const imd = (activeTown && activeTown.domestic_imd) || (region && region.domestic_imd) || null;
+    if (!imd || typeof imd !== "object") return "";
+
+    const fw = imd.country_framework || "UK Deprivation Index";
+    if (!imd.lsoas_analyzed || imd.lsoas_analyzed <= 0) {
+      if (!imd.explorer_url) return "";
+      return (
+        '<div class="gsr-ri-sec" id="gsrLhImdCard">' +
+          '<h4><span>Neighbourhood Context</span><span style="color:#94a3b8;text-transform:none">' + escHtml(fw) + "</span></h4>" +
+          (imd.note ? '<div style="font-size:10.5px;color:#cbd5e1;line-height:1.4">' + escHtml(imd.note) + "</div>" : "") +
+          '<div class="gsr-lh-school-foot">' +
+            '<a class="gsr-lh-school-link" href="' + escHtml(imd.explorer_url) + '" target="_blank" rel="noopener noreferrer">' + escHtml(imd.explorer_label || "Official Deprivation Map") + " \u2197</a>" +
+          "</div>" +
+        "</div>"
+      );
+    }
+
+    const med = Number(imd.median_decile || 5);
+    const pillCls = med >= 7 ? "high" : (med >= 4 ? "mid" : "low");
+    const dom = imd.domains || {};
+    const domRows = [
+      ["Crime", dom.crime],
+      ["Living Env.", dom.living_env],
+      ["Education", dom.education],
+      ["Housing Access", dom.housing_services]
+    ];
+
+    const renderBar = (lbl, dec) => {
+      const n = Number(dec);
+      const valid = Number.isFinite(n) && n >= 1 && n <= 10;
+      const pct = valid ? Math.max(10, n * 10) : 0;
+      const col = !valid ? "#64748b" : (n >= 7 ? "#34d399" : (n >= 4 ? "#a78bfa" : "#fbbf24"));
+      return (
+        '<div class="gsr-lh-oecd-item">' +
+          '<div class="gsr-lh-oecd-top"><span>' + escHtml(lbl) + '</span><span style="color:' + col + '">' + (valid ? ("D" + n + "/10") : "n/a") + "</span></div>" +
+          '<div class="gsr-lh-oecd-track"><div class="gsr-lh-oecd-fill" style="width:' + pct + "%;background:" + col + '"></div></div>' +
+        "</div>"
+      );
+    };
+
+    const radTxt = imd.radius_miles ? (imd.radius_miles + "m \u00b7 " + imd.lsoas_analyzed + " LSOAs") : (imd.lsoas_analyzed + " LSOAs");
+    return (
+      '<div class="gsr-ri-sec" id="gsrLhImdCard">' +
+        '<h4><span>Neighbourhood Context (IMD 2025)</span><span style="color:#5eead4;text-transform:none">' + escHtml(radTxt) + "</span></h4>" +
+        '<div class="gsr-lh-imd-head">' +
+          '<span style="font-size:11.5px;font-weight:800;color:#ffffff">Median Decile ' + escHtml(med) + '/10 <span style="font-size:10px;color:#94a3b8;font-weight:600">(10 = Least Deprived)</span></span>' +
+          '<span class="gsr-lh-imd-pill ' + pillCls + '">' + escHtml(imd.profile_band || "Mixed") + "</span>" +
+        "</div>" +
+        '<div class="gsr-lh-imd-mix">' +
+          '<span><strong style="color:#34d399">' + escHtml(imd.least_deprived_pct) + '%</strong> Least Deprived (D7-10)</span>' +
+          '<span><strong style="color:#fbbf24">' + escHtml(imd.most_deprived_pct) + '%</strong> Most Deprived (D1-2)</span>' +
+        "</div>" +
+        '<div class="gsr-lh-oecd-grid">' +
+          domRows.map(([l, v]) => renderBar(l, v)).join("") +
+        "</div>" +
+        '<div class="gsr-lh-school-foot">' +
+          '<a class="gsr-lh-school-link" href="' + escHtml(imd.explorer_url || "https://deprivation.communities.gov.uk/") + '" target="_blank" rel="noopener noreferrer">' + escHtml(imd.explorer_label || "GOV.UK Deprivation Explorer") + " \u2197</a>" +
+        "</div>" +
+      "</div>"
+    );
+  }
+
   function buildMigrationBaselineHtml(region, activeTown, opp) {
     const mb = (region && region.migration_baseline) || {};
     const cluster = (activeTown && activeTown.club_cluster_35mi) || mb.club_cluster_35mi || null;
@@ -609,7 +686,8 @@
     const hh = state.householdMode || "solo";
 
     const hasSchools = Boolean((activeTown && activeTown.domestic_schools) || (region && region.domestic_schools));
-    if (!cluster && !airport && !oecd && !policy && !hasSchools) return "";
+    const hasImd = Boolean((activeTown && activeTown.domestic_imd) || (region && region.domestic_imd));
+    if (!cluster && !airport && !oecd && !policy && !hasSchools && !hasImd) return "";
 
     let kpiHtml = "";
     if (cluster || airport) {
@@ -712,7 +790,8 @@
     }
 
     const schoolsHtml = buildDomesticSchoolsHtml(region, activeTown);
-    return kpiHtml + schoolsHtml + oecdHtml + policyHtml;
+    const imdHtml = buildDomesticImdHtml(region, activeTown);
+    return kpiHtml + schoolsHtml + imdHtml + oecdHtml + policyHtml;
   }
 
   function buildLiveHereHtml(region, opp) {

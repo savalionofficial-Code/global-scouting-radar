@@ -60,6 +60,14 @@ def sync_www() -> None:
     shutil.copy2(bridge_src, WWW_DIR / "capacitor-bridge.js")
 
     copied_data = []
+    vendor_src = FRONTEND_DIR / "vendor"
+    if vendor_src.exists():
+        vendor_dst = WWW_DIR / "vendor"
+        vendor_dst.mkdir(parents=True, exist_ok=True)
+        for vf in vendor_src.iterdir():
+            if vf.is_file():
+                shutil.copy2(vf, vendor_dst / vf.name)
+
     for fname in DATA_FILES:
         src = DATA_DIR / fname
         if src.exists():

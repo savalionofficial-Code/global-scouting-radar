@@ -46,6 +46,7 @@ CORE_FRONTEND_MODULES = [
     "desktop-stability.js",
     "region-explorer.js",
     "role-inspector.js",
+    "globe-view.js",
     "mobile-pwa.js",
 ]
 
@@ -142,7 +143,7 @@ def test_frontend_cross_module_hooks_are_wired() -> None:
             continue
         all_js += "\n" + js_path.read_text(encoding="utf-8", errors="replace")
 
-    for expected_global in ("GSRPPP", "GSRDecision", "GSRCRM", "GSRCommute", "GSRPWA", "GSRSuitability", "GSRPrepDossier", "GSRSeasonalCalendar", "GSRStability", "GSRInspector", "GSRRegionExplorer"):
+    for expected_global in ("GSRPPP", "GSRDecision", "GSRCRM", "GSRCommute", "GSRPWA", "GSRSuitability", "GSRPrepDossier", "GSRSeasonalCalendar", "GSRStability", "GSRInspector", "GSRRegionExplorer", "GSRGlobeView"):
         defined = re.search(rf"\bwindow\.{expected_global}\s*=", all_js)
         assert defined, f"Expected namespace `window.{expected_global}` is not assigned in any frontend/*.js module."
 
@@ -346,6 +347,7 @@ def test_purchasing_power_geojson_is_valid() -> None:
         "registry_tools/notify_ntfy.py",
         "registry_tools/build_region_profiles.py",
         "registry_tools/enrich_uk_schools.py",
+        "registry_tools/enrich_uk_imd.py",
         "scripts/sync_android_assets.py",
         "scripts/dev_server.py",
     ],
