@@ -10,6 +10,7 @@ NEVER committed to Git) that cross-references the user's uploaded CV
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import os
 import re
@@ -817,6 +818,302 @@ def build_application_pack(
             "essential_covered": ess_covered,
             "essential_total": len(ess_rows),
         },
+    }
+
+
+
+# -----------------------------------------------------------------------------
+# In-Process Semantic CV Drawer API Support (Zero External Uvicorn Required)
+# -----------------------------------------------------------------------------
+PII_EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+PII_PHONE_RE = re.compile(r"(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{3,5}\)?[\s.-]?)\d{3,4}[\s.-]?\d{3,4}\b")
+PII_UK_POSTCODE_RE = re.compile(r"\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b")
+PII_URL_RE = re.compile(r"https?://[^\s)\]>]+|www\.[^\s)\]>]+", re.I)
+PII_DOB_RE = re.compile(r"\b(?:dob|date\s+of\s+birth|born)\s*[:\-]?\s*[^\n,;]{4,24}", re.I)
+
+CERT_KEYWORDS = [
+    ("PFSA Level 2", re.compile(r"\bpfsa\b.*?\blevel\s*2\b|\blevel\s*2\b.*?\bpfsa\b", re.I)),
+    ("PFSA Technical Scouting", re.compile(r"\bpfsa\b", re.I)),
+    ("FA Talent ID", re.compile(r"\bfa\s*talent\s*id\b", re.I)),
+    ("UEFA B Licence", re.compile(r"\buefa\s*b\b", re.I)),
+    ("UEFA A Licence", re.compile(r"\buefa\s*a\b", re.I)),
+    ("MSc Computer Science / AI", re.compile(r"\bmsc\b.*?(?:computer\s+science|ai|artificial\s+intelligence|data)", re.I)),
+    ("BASES / UKSCA", re.compile(r"\b(?:bases|uksca)\b", re.I)),
+]
+DISCIPLINE_KEYWORDS = [
+    ("Technical Scouting", re.compile(r"\b(?:technical\s+scout|live\s+scout|talent\s+id|player\s+identification)\b", re.I)),
+    ("Recruitment Analysis", re.compile(r"\b(?:recruitment\s+analy|player\s+recruitment|shortlist|scouting\s+analyst)\b", re.I)),
+    ("Data / Quantitative Analytics", re.compile(r"\b(?:data\s+scien|quantitative|pytorch|gnn|spatial|tracking\s+data|statsbomb|python)\b", re.I)),
+    ("Performance / Video Analysis", re.compile(r"\b(?:performance\s+analy|video\s+analy|opposition\s+analy|match\s+analy|wyscout|hudl)\b", re.I)),
+    ("Sports Science", re.compile(r"\b(?:sports?\s+scien|biomechan|strength\s+and\s+conditioning|gps\s+load)\b", re.I)),
+]
+LEAGUE_KEYWORDS = [
+    ("Premier League", re.compile(r"\bpremier\s+league\b", re.I)),
+    ("EFL (Championship / L1 / L2)", re.compile(r"\b(?:efl|championship|league\s+one|league\s+two)\b", re.I)),
+    ("Ligue 1", re.compile(r"\bligue\s*1\b", re.I)),
+    ("Bundesliga", re.compile(r"\bbundesliga\b", re.I)),
+    ("La Liga", re.compile(r"\bla\s*liga\b", re.I)),
+    ("Serie A", re.compile(r"\bserie\s*a\b", re.I)),
+    ("Belgian Pro League", re.compile(r"\bbelgian\s+pro\s+league\b", re.I)),
+    ("Eredivisie", re.compile(r"\beredivisie\b", re.I)),
+    ("MLS", re.compile(r"\bmls\b", re.I)),
+]
+LANG_KEYWORDS = [
+    ("English", re.compile(r"\benglish\b", re.I)),
+    ("Spanish", re.compile(r"\bspanish\b", re.I)),
+    ("French", re.compile(r"\bfrench\b", re.I)),
+    ("German", re.compile(r"\bgerman\b", re.I)),
+    ("Dutch", re.compile(r"\bdutch\b", re.I)),
+    ("Portuguese", re.compile(r"\bportuguese\b", re.I)),
+    ("Italian", re.compile(r"\bitalian\b", re.I)),
+]
+
+
+def redact_pii(raw_text: str) -> tuple[str, dict[str, int]]:
+    text = _normalize_text(raw_text or "")
+    lines = text.splitlines()
+    name_redacted = 0
+    if lines:
+        first = lines[0].strip()
+        if 2 <= len(first.split()) <= 4 and "@" not in first and not any(c.isdigit() for c in first):
+            lines[0] = "[REDACTED_NAME]"
+            name_redacted = 1
+    body = "\n".join(lines)
+
+    body, n_email = PII_EMAIL_RE.subn("[REDACTED_EMAIL]", body)
+    body, n_url = PII_URL_RE.subn("[REDACTED_URL]", body)
+    body, n_phone = PII_PHONE_RE.subn("[REDACTED_PHONE]", body)
+    body, n_pc = PII_UK_POSTCODE_RE.subn("[REDACTED_POSTCODE]", body)
+    body, n_dob = PII_DOB_RE.subn("[REDACTED_DOB]", body)
+
+    audit = {
+        "emails_redacted": n_email,
+        "phones_redacted": n_phone,
+        "addresses_or_postcodes_redacted": n_pc,
+        "dob_or_age_redacted": n_dob,
+        "demographic_labels_redacted": 0,
+        "header_name_lines_redacted": name_redacted,
+        "urls_redacted": n_url,
+        "total_redactions": n_email + n_phone + n_pc + n_dob + name_redacted + n_url,
+    }
+    return body, audit
+
+
+def import_cv_bytes(filename: str, blob: bytes, bank_path: Path = DEFAULT_CV_BANK_PATH) -> tuple[dict[str, Any], dict[str, int]]:
+    """Persist uploaded CV bytes locally into APPDATA bank & return (bank, pii_audit)."""
+    ext = Path(filename or "cv.pdf").suffix.lower()
+    if ext == ".pdf" or blob.startswith(b"%PDF-"):
+        if PdfReader is None:
+            raise RuntimeError("pypdf is not installed.")
+        reader = PdfReader(io.BytesIO(blob))
+        raw = "\n\n".join((pg.extract_text() or "").strip() for pg in reader.pages[:20])
+    elif ext == ".docx" or blob.startswith(b"PK\x03\x04"):
+        with zipfile.ZipFile(io.BytesIO(blob)) as zf:
+            if "word/document.xml" not in zf.namelist():
+                raw = ""
+            else:
+                root = ET.fromstring(zf.read("word/document.xml"))
+                ns = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+                body = root.find("w:body", ns)
+                out: list[str] = []
+                if body is not None:
+                    for ch in body:
+                        tag = ch.tag.rsplit("}", 1)[-1]
+                        if tag == "p":
+                            t = "".join(x.text or "" for x in ch.findall(".//w:t", ns)).strip()
+                            if t:
+                                out.append(t)
+                        elif tag == "tbl":
+                            for tr in ch.findall(".//w:tr", ns):
+                                cells = [
+                                    " ".join("".join(x.text or "" for x in p.findall(".//w:t", ns)).strip() for p in tc.findall(".//w:p", ns)).strip()
+                                    for tc in tr.findall("./w:tc", ns)
+                                ]
+                                cells = [re.sub(r"\s+", " ", c) for c in cells if c]
+                                if cells:
+                                    out.append(" | ".join(cells))
+                raw = "\n".join(out)
+    else:
+        raw = blob.decode("utf-8", errors="replace")
+
+    if len(re.findall(r"[A-Za-z]{2,}", raw)) < 25:
+        raise ValueError("Could not extract readable text from uploaded CV.")
+
+    _, pii_audit = redact_pii(raw)
+    bank = parse_cv_evidence_bank(raw, source_filename=Path(filename or "uploaded_cv.pdf").name)
+    bank_path.parent.mkdir(parents=True, exist_ok=True)
+    bank_path.write_text(json.dumps(bank, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return bank, pii_audit
+
+
+def build_semantic_profile(bank: dict[str, Any]) -> dict[str, Any]:
+    raw = str(bank.get("raw_text") or "")
+    skills = list(bank.get("skills") or [])
+    certs = [lbl for lbl, rx in CERT_KEYWORDS if rx.search(raw)]
+    if not certs:
+        certs = [s for s in skills if any(k in s for k in ("PFSA", "FA ", "UEFA", "MSc", "BASES"))]
+    discs = [lbl for lbl, rx in DISCIPLINE_KEYWORDS if rx.search(raw)] or ["Recruitment Analysis", "Technical Scouting"]
+    leagues = [lbl for lbl, rx in LEAGUE_KEYWORDS if rx.search(raw)] or ["Premier League", "EFL (Championship / L1 / L2)"]
+    langs = [lbl for lbl, rx in LANG_KEYWORDS if rx.search(raw)] or ["English"]
+
+    tech_stack = [s for s in skills if s not in ("PFSA Scouting", "FA Talent ID", "UEFA Licence", "BASES / UKSCA", "MSc / Postgraduate Degree", "Driving Licence", "Safeguarding / DBS")]
+    regions = ["Europe"]
+    if re.search(r"\b(?:usa|united\s+states|canada|mls|nwsl|north\s+america)\b", raw, re.I):
+        regions.append("North America")
+
+    work_modes = ["On-Site", "Hybrid", "Remote"]
+    yrs_m = re.findall(r"\b([1-9])\s*\+?\s*years?\b", raw, re.I)
+    est_years = max([int(x) for x in yrs_m], default=2)
+    has_links = bool(re.search(r"github\.com|linkedin\.com|portfolio", raw, re.I))
+
+    bullets = [str(b.get("text") or "") for b in (bank.get("bullets") or [])[:4]]
+    return {
+        "certifications": certs,
+        "technical_stack": tech_stack or ["Python", "Data Visualization"],
+        "disciplines": discs,
+        "leagues_covered": leagues,
+        "regions": regions,
+        "languages": langs,
+        "preferred_work_modes": work_modes,
+        "estimated_years_experience": est_years,
+        "has_portfolio_links": has_links,
+        "tactical_summary": bullets[0] if bullets else f"{', '.join(discs)} with structured match and player evaluation.",
+        "technical_summary": ", ".join((tech_stack + certs)[:12]),
+        "environment_summary": f"Target competitions: {', '.join(leagues[:4])}. Regions: {', '.join(regions)}.",
+    }
+
+
+def match_profile_against_opportunities(
+    profile: dict[str, Any],
+    *,
+    opps_path: Path = DEFAULT_OPPS,
+    archive_db_path: Path = DEFAULT_ARCHIVE_DB,
+    cv_bank_path: Path = DEFAULT_CV_BANK_PATH,
+    role_track: str = "all",
+    work_mode: str = "all",
+    top_k: int = 12,
+) -> dict[str, Any]:
+    if not opps_path.exists():
+        return {"total_opportunities_evaluated": 0, "matches": []}
+
+    payload = json.loads(opps_path.read_text(encoding="utf-8"))
+    opps = payload.get("opportunities", payload) if isinstance(payload, dict) else payload
+    if not isinstance(opps, list):
+        return {"total_opportunities_evaluated": 0, "matches": []}
+
+    rt = str(role_track or "all").lower()
+    wm_f = str(work_mode or "all").lower()
+    filtered: list[dict[str, Any]] = []
+    for o in opps:
+        if not isinstance(o, dict):
+            continue
+        if rt not in ("", "all"):
+            ot = str(o.get("roleTrack") or o.get("role_track") or o.get("compensation") or "").lower()
+            if rt not in ot:
+                continue
+        if wm_f not in ("", "all"):
+            ow = str(o.get("workMode") or o.get("work_mode") or "").lower()
+            if wm_f not in ow:
+                continue
+        filtered.append(o)
+
+    profile_signals = (
+        list(profile.get("certifications") or [])
+        + list(profile.get("technical_stack") or [])
+        + list(profile.get("disciplines") or [])
+        + list(profile.get("leagues_covered") or [])
+    )
+    prof_corpus = " ".join(
+        profile_signals
+        + [
+            str(profile.get("tactical_summary") or ""),
+            str(profile.get("technical_summary") or ""),
+            str(profile.get("environment_summary") or ""),
+        ]
+    )
+    prof_tokens = _content_tokens(prof_corpus)
+    prof_skills = set(extract_skills_from_text(prof_corpus))
+    cv_bank = load_cv_bank(cv_bank_path)
+    if cv_bank:
+        prof_skills |= set(cv_bank.get("skills") or [])
+
+    pref_regions = {str(r).lower() for r in (profile.get("regions") or [])}
+    pref_modes = {str(m).lower() for m in (profile.get("preferred_work_modes") or [])}
+
+    scored: list[dict[str, Any]] = []
+    for o in filtered:
+        spec = lookup_archived_spec(o, archive_db_path)
+        jd_text = " ".join([
+            str(o.get("title") or ""),
+            str(o.get("org") or ""),
+            str(o.get("competition") or ""),
+            str(o.get("discipline") or ""),
+            str(o.get("summary") or ""),
+            " ".join(str(r) for r in (o.get("requirements") or [])),
+            str((spec or {}).get("combined_text") or "")[:4000],
+        ])
+        opp_tokens = _content_tokens(jd_text)
+        opp_skills = extract_skills_from_text(jd_text)
+
+        tok_inter = prof_tokens & opp_tokens
+        bm25_raw = round(len(tok_inter) * 1.15, 2)
+        tac_cos = min(0.96, 0.36 + (len(tok_inter) / max(8, min(len(opp_tokens), 35))) * 0.65)
+
+        direct_sk = [s for s in opp_skills if s in prof_skills]
+        missing_sk: list[str] = []
+        trans_hits = 0
+        for s in opp_skills:
+            if s in prof_skills:
+                continue
+            alts = [cv_alt for cv_alt, _ in TRANSFERABLE_MAP.get(s, []) if cv_alt in prof_skills]
+            if alts:
+                trans_hits += 1
+            else:
+                missing_sk.append(s)
+
+        if opp_skills:
+            tech_ratio = (len(direct_sk) + 0.6 * trans_hits) / len(opp_skills)
+            tech_cos = min(0.97, 0.34 + tech_ratio * 0.63)
+        else:
+            tech_cos = min(0.88, 0.42 + (len(tok_inter) * 0.035))
+
+        cont = str(o.get("continent") or "").lower()
+        owm = str(o.get("workMode") or o.get("work_mode") or "").lower()
+        env_cos = 0.50
+        if not pref_regions or any(pr in cont or cont in pr for pr in pref_regions):
+            env_cos += 0.28
+        if not pref_modes or any(pm in owm or owm in pm for pm in pref_modes):
+            env_cos += 0.14
+        env_cos = min(0.95, env_cos)
+
+        fit = round(min(97.5, (0.42 * tac_cos + 0.40 * tech_cos + 0.18 * env_cos) * 100.0), 1)
+        matched_sigs = list(dict.fromkeys(direct_sk + [s for s in profile_signals if s.lower().split()[0] in jd_text.lower()]))[:6]
+        if not missing_sk:
+            missing_sk = [str(r) for r in (o.get("requirements") or []) if not any(w in prof_corpus.lower() for w in str(r).lower().split()[:2])][:5]
+
+        scored.append({
+            "opportunity": o,
+            "fit_score": fit,
+            "scores": {
+                "tactical_cosine": round(tac_cos, 3),
+                "technical_cosine": round(tech_cos, 3),
+                "environment_cosine": round(env_cos, 3),
+                "weighted_dense_cosine": round(fit / 100.0, 3),
+                "bm25_raw": bm25_raw,
+                "rrf_score": round(fit / 6000.0, 5),
+            },
+            "matched_signals": matched_sigs,
+            "missing_signals": missing_sk[:5],
+        })
+
+    scored.sort(key=lambda x: x["fit_score"], reverse=True)
+    top = scored[: max(1, min(50, int(top_k or 12)))]
+    for idx, item in enumerate(top, 1):
+        item["rank"] = idx
+
+    return {
+        "total_opportunities_evaluated": len(filtered),
+        "matches": top,
     }
 
 

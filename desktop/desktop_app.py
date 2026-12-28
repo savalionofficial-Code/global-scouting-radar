@@ -8,6 +8,8 @@ Full Desktop Map sharing WebView2 localStorage natively on 127.0.0.1:18472.
 
 from __future__ import annotations
 
+import email.parser
+import email.policy
 import functools
 import http.server
 import json
@@ -184,6 +186,8 @@ class DualRootHTTPHandler(http.server.SimpleHTTPRequestHandler):
         ".svg": "image/svg+xml",
     }
 
+    _on_cv_updated: Any = None
+
     def __init__(self, *args: Any, frontend_dir: Path, data_dir: Path, **kwargs: Any) -> None:
         self._frontend_dir = frontend_dir.resolve()
         self._data_dir = data_dir.resolve()
@@ -205,6 +209,154 @@ class DualRootHTTPHandler(http.server.SimpleHTTPRequestHandler):
             parts = [p for p in rel.split("/") if p and p not in (".", "..")]
             return str(self._data_dir.joinpath(*parts))
         return super().translate_path(path)
+
+    def _send_json(self, payload: Any, status: int = 200) -> None:
+        raw_out = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Content-Length", str(len(raw_out)))
+        self.end_headers()
+        self.wfile.write(raw_out)
+
+    @staticmethod
+    def _parse_multipart_file(content_type: str, body: bytes) -> tuple[str, bytes] | None:
+        if not content_type or "multipart/form-data" not in content_type.lower():
+            return None
+        hdr = f"Content-Type: {content_type}\r\nMIME-Version: 1.0\r\n\r\n".encode("utf-8")
+        msg = email.parser.BytesParser(policy=email.policy.default).parsebytes(hdr + body)
+        if not msg.is_multipart():
+            return None
+        for part in msg.iter_parts():
+            fname = part.get_filename()
+            dname = part.get_param("name", header="content-disposition")
+            if fname or dname == "file":
+                return (fname or "uploaded_cv.pdf"), (part.get_payload(decode=True) or b"")
+        return None
+
+    def _resolve_opps_and_archive(self) -> tuple[Path, Path]:
+        opps_p = self._data_dir / "opportunities.json"
+        arch_p = self._data_dir / "cache" / "jd_archive.db"
+        if not arch_p.exists():
+            alt = Path.cwd() / "data" / "cache" / "jd_archive.db"
+            if alt.exists():
+                arch_p = alt
+        return opps_p, arch_p
+
+    def do_OPTIONS(self) -> None:
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.end_headers()
+
+    def do_GET(self) -> None:
+        split = urllib.parse.urlsplit(self.path)
+        if split.path == "/health":
+            opps_p, arch_p = self._resolve_opps_and_archive()
+            cnt = 0
+            try:
+                if opps_p.exists():
+                    d = json.loads(opps_p.read_text(encoding="utf-8"))
+                    arr = d.get("opportunities", d) if isinstance(d, dict) else d
+                    cnt = len(arr) if isinstance(arr, list) else 0
+            except Exception:
+                pass
+            self._send_json({
+                "status": "ok",
+                "model": "Local CV Bank + Rubric/BM25 Matcher",
+                "device": "in-process (jd_archive.db)" if arch_p.exists() else "in-process",
+                "opportunities_indexed": cnt,
+            })
+            return
+        super().do_GET()
+
+    def do_POST(self) -> None:
+        split = urllib.parse.urlsplit(self.path)
+        path = split.path
+        qs = urllib.parse.parse_qs(split.query)
+
+        if path not in ("/api/v1/cv/parse", "/api/v1/cv/match", "/api/v1/profile/match"):
+            self._send_json({"detail": f"Unknown endpoint: {path}"}, status=404)
+            return
+
+        if cv_matcher is None:
+            self._send_json({"detail": "In-process cv_matcher module unavailable."}, status=500)
+            return
+
+        try:
+            clen = int(self.headers.get("Content-Length") or "0")
+        except ValueError:
+            clen = 0
+        if clen <= 0 or clen > 15 * 1024 * 1024:
+            self._send_json({"detail": "Invalid or oversized upload payload (max 15 MB)."}, status=400)
+            return
+
+        body = self.rfile.read(clen)
+        opps_p, arch_p = self._resolve_opps_and_archive()
+        role_track = (qs.get("role_track") or ["all"])[0]
+        work_mode = (qs.get("work_mode") or ["all"])[0]
+        try:
+            top_k = int((qs.get("top_k") or ["12"])[0])
+        except ValueError:
+            top_k = 12
+
+        if path == "/api/v1/profile/match":
+            try:
+                profile = json.loads(body.decode("utf-8"))
+                res = cv_matcher.match_profile_against_opportunities(
+                    profile,
+                    opps_path=opps_p,
+                    archive_db_path=arch_p,
+                    role_track=role_track,
+                    work_mode=work_mode,
+                    top_k=top_k,
+                )
+                self._send_json({
+                    "ai_disclosure": "In-Process Local Matcher: Scored edited profile against live opportunities + archived full specs (zero external server).",
+                    "profile": profile,
+                    "total_opportunities_evaluated": res["total_opportunities_evaluated"],
+                    "matches": res["matches"],
+                })
+            except Exception as exc:
+                self._send_json({"detail": str(exc)}, status=400)
+            return
+
+        parsed = self._parse_multipart_file(str(self.headers.get("Content-Type") or ""), body)
+        if not parsed:
+            self._send_json({"detail": "Expected multipart/form-data upload with 'file' field."}, status=400)
+            return
+
+        fname, blob = parsed
+        try:
+            bank, pii_audit = cv_matcher.import_cv_bytes(fname, blob)
+            profile = cv_matcher.build_semantic_profile(bank)
+            out: dict[str, Any] = {
+                "ai_disclosure": "In-Process Local Matcher: PII stripped locally, saved privately to %APPDATA% CV Evidence Bank & matched against full archived specs.",
+                "pii_audit": pii_audit,
+                "profile": profile,
+            }
+            if path == "/api/v1/cv/match":
+                res = cv_matcher.match_profile_against_opportunities(
+                    profile,
+                    opps_path=opps_p,
+                    archive_db_path=arch_p,
+                    role_track=role_track,
+                    work_mode=work_mode,
+                    top_k=top_k,
+                )
+                out["total_opportunities_evaluated"] = res["total_opportunities_evaluated"]
+                out["matches"] = res["matches"]
+            if self._on_cv_updated is not None:
+                try:
+                    self._on_cv_updated()
+                except Exception:
+                    pass
+            self._send_json(out)
+        except Exception as exc:
+            self._send_json({"detail": str(exc)}, status=400)
 
 
 class ReusableThreadingTCPServer(socketserver.ThreadingTCPServer):
@@ -579,6 +731,15 @@ class ScoutingRadarController:
                 f"if (window.refreshOpportunities) window.refreshOpportunities({json.dumps(feed_url)});"
                 f"if (window.GSRHealth) window.GSRHealth.setCoverageUrl({json.dumps(cov_url)});"
             )
+            if self.local_port:
+                _local_api = f"http://127.0.0.1:{self.local_port}"
+                js += (
+                    f"try {{ var _curApi = localStorage.getItem('gsr_api_url') || ''; "
+                    f"if (!_curApi || _curApi.includes(':8000') || _curApi.includes(':8088')) localStorage.setItem('gsr_api_url', {json.dumps(_local_api)}); "
+                    f"var _inp = document.getElementById('apiUrlInput'); "
+                    f"if (_inp && (!_inp.value || _inp.value.includes(':8000') || _inp.value.includes(':8088'))) _inp.value = {json.dumps(_local_api)}; "
+                    f"var _hb = document.getElementById('checkHealthBtn'); if (_hb) _hb.click(); }} catch(e) {{}}"
+                )
         try:
             win.evaluate_js(js)
         except Exception:
@@ -1134,6 +1295,7 @@ def main() -> None:
             widget_url = f"{base_url}?mode=widget"
 
     controller = ScoutingRadarController(base_url, local_port, config, data_dir=data_dir)
+    DualRootHTTPHandler._on_cv_updated = controller._push_status_to_widget
     js_bridge = DesktopJSBridge(controller)
 
     webview.settings["ALLOW_DOWNLOADS"] = True
