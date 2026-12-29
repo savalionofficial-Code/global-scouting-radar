@@ -335,3 +335,300 @@ html[data-gsr-theme="swirl"] #gsrDisplaySettingsModal {
   border-color: var(--gsr-accent-border) !important;
   color: var(--gsr-text-primary) !important;
 }
+/* === PHASE 3 CROSS-MODULE & WIDGET HARMONIZATION === */
+
+/* Main Radar Shell (global-scouting-map.html) */
+html body {
+  background-color: var(--gsr-bg-canvas);
+  color: var(--gsr-text-primary);
+}
+.topbar {
+  background: var(--gsr-bg-elevated) !important;
+  background-image: var(--gsr-card-highlight) !important;
+  border-bottom: 1px solid var(--gsr-border-subtle) !important;
+  color: var(--gsr-text-primary) !important;
+}
+.topbar .brand-sub,
+.topbar .muted,
+.topbar small {
+  color: var(--gsr-text-muted) !important;
+}
+.sidebar {
+  background-color: var(--gsr-bg-canvas) !important;
+  background-image: var(--gsr-surface-overlay) !important;
+  border-right: 1px solid var(--gsr-border-subtle) !important;
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-theme="tactical"] .sidebar {
+  background-size: 28px 28px, 28px 28px, 100% 100% !important;
+}
+html[data-gsr-theme="swirl"] .sidebar {
+  background-size: 100% 100% !important;
+}
+.sidebar input,
+.sidebar select,
+.topbar input,
+.topbar select {
+  background: var(--gsr-bg-input) !important;
+  color: var(--gsr-text-primary) !important;
+  border-color: var(--gsr-border-subtle) !important;
+}
+.sidebar .card {
+  background-color: var(--gsr-bg-surface) !important;
+  background-image: var(--gsr-card-highlight) !important;
+  border-color: var(--gsr-border-subtle) !important;
+  border-radius: var(--gsr-radius-card) !important;
+  color: var(--gsr-text-primary) !important;
+  box-shadow: var(--gsr-shadow-card);
+}
+.sidebar .card:hover,
+.sidebar .card.active,
+.sidebar .card.selected {
+  border-color: var(--gsr-accent-border) !important;
+}
+.seg-group {
+  background: var(--gsr-bg-input) !important;
+  border-color: var(--gsr-border-subtle) !important;
+}
+.seg-btn {
+  color: var(--gsr-text-secondary) !important;
+}
+.seg-btn.active {
+  background: linear-gradient(135deg, var(--gsr-accent), var(--gsr-accent-2)) !important;
+  color: var(--gsr-accent-on-fill) !important;
+}
+
+/* Leaflet Popups & Legend */
+.leaflet-container {
+  background: var(--gsr-bg-canvas) !important;
+}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip,
+.legend-box {
+  background: var(--gsr-bg-modal) !important;
+  color: var(--gsr-text-primary) !important;
+  border-color: var(--gsr-border-strong) !important;
+}
+.leaflet-popup-content {
+  color: var(--gsr-text-primary) !important;
+}
+.leaflet-popup-content a {
+  color: var(--gsr-accent) !important;
+}
+
+/* Docked Role Inspector (role-inspector.js) */
+#gsrRoleInspector {
+  background-color: var(--gsr-bg-modal) !important;
+  background-image: var(--gsr-surface-overlay) !important;
+  color: var(--gsr-text-primary) !important;
+  border-left: 1px solid var(--gsr-border-strong) !important;
+  box-shadow: var(--gsr-shadow-modal) !important;
+}
+html[data-gsr-theme="tactical"] #gsrRoleInspector {
+  background-size: 28px 28px, 28px 28px, 100% 100% !important;
+}
+html[data-gsr-theme="swirl"] #gsrRoleInspector {
+  background-size: 100% 100% !important;
+}
+#gsrRoleInspector .gsr-ri-hdr,
+#gsrRoleInspector .gsr-ri-tabs {
+  background: var(--gsr-bg-elevated) !important;
+  border-color: var(--gsr-border-subtle) !important;
+}
+#gsrRoleInspector .gsr-ri-title,
+#gsrRoleInspector .gsr-sg-cell .val {
+  color: var(--gsr-text-primary) !important;
+}
+#gsrRoleInspector .gsr-ri-org {
+  color: var(--gsr-accent) !important;
+}
+#gsrRoleInspector .gsr-ri-sub,
+#gsrRoleInspector .gsr-ri-summary,
+#gsrRoleInspector .gsr-sg-cell .lbl {
+  color: var(--gsr-text-secondary) !important;
+}
+#gsrRoleInspector .gsr-ri-sec,
+#gsrRoleInspector .gsr-sg-cell,
+#gsrRiSpecIntelCard {
+  background-color: var(--gsr-bg-surface) !important;
+  background-image: var(--gsr-card-highlight) !important;
+  border-color: var(--gsr-border-subtle) !important;
+  border-radius: var(--gsr-radius-card) !important;
+}
+#gsrRiApplyPackBar {
+  background: var(--gsr-accent-soft) !important;
+  border-color: var(--gsr-accent-border) !important;
+  border-radius: var(--gsr-radius-card) !important;
+}
+#gsrRiPreviewPackBtn,
+#gsrRoleInspector .gsr-ri-cta.primary {
+  background: linear-gradient(135deg, var(--gsr-accent), var(--gsr-accent-2)) !important;
+  border-color: var(--gsr-accent-border) !important;
+  color: var(--gsr-accent-on-fill) !important;
+}
+#gsrRoleInspector .gsr-ri-tab-btn,
+#gsrRoleInspector .gsr-ri-icon-btn,
+#gsrRoleInspector .gsr-ri-stage-btn,
+#gsrRoleInspector .gsr-ri-cta.secondary {
+  background: var(--gsr-pill-bg) !important;
+  border-color: var(--gsr-pill-border) !important;
+  color: var(--gsr-text-primary) !important;
+}
+#gsrRoleInspector .gsr-ri-tab-btn.active {
+  background: var(--gsr-accent-soft) !important;
+  border-color: var(--gsr-accent-border) !important;
+  color: var(--gsr-text-primary) !important;
+}
+
+/* Pack Preview, Prep Dossier, Market Intel, CRM, Comparator & Filter Panels */
+#gsrDossierModal,
+#gsrCrmModal,
+#gsrCompareModal,
+#gsrCommutePanel,
+#gsrPppPanel,
+#gsrHardGatesPanel,
+#gsrPriorityBox,
+#gsrStackFilterBox,
+#gsrUrgencyFilterBar,
+#gsrMobileToolsSheet {
+  background-color: var(--gsr-bg-modal) !important;
+  background-image: var(--gsr-surface-overlay) !important;
+  color: var(--gsr-text-primary) !important;
+  border-color: var(--gsr-border-strong) !important;
+  border-radius: var(--gsr-radius-card) !important;
+}
+#gsrDossierBackdrop,
+#gsrTelemetryBackdrop,
+#gsrCrmBackdrop,
+#gsrCompareBackdrop,
+#gsrMobileToolsBackdrop {
+  background: var(--gsr-backdrop) !important;
+  backdrop-filter: blur(var(--gsr-blur)) !important;
+}
+.gsr-modal-hdr,
+.gsr-mi-tabbar {
+  background: var(--gsr-bg-elevated) !important;
+  border-color: var(--gsr-border-subtle) !important;
+  color: var(--gsr-text-primary) !important;
+}
+.gsr-mi-tab,
+.gsr-tel-tab,
+.gsr-act-btn {
+  background: var(--gsr-pill-bg) !important;
+  border-color: var(--gsr-pill-border) !important;
+  color: var(--gsr-text-primary) !important;
+  border-radius: var(--gsr-radius-btn) !important;
+}
+.gsr-mi-tab.active,
+.gsr-tel-tab.active,
+.gsr-act-btn.primary {
+  background: linear-gradient(135deg, var(--gsr-accent), var(--gsr-accent-2)) !important;
+  border-color: var(--gsr-accent-border) !important;
+  color: var(--gsr-accent-on-fill) !important;
+}
+.gsr-pp-table th,
+.gsr-pp-kpi .k,
+.gsr-dos-kpi .k {
+  color: var(--gsr-text-muted) !important;
+}
+.gsr-pp-table td,
+.gsr-dos-list,
+.gsr-dos-list li,
+.gsr-bar-name {
+  color: var(--gsr-text-secondary) !important;
+  border-color: var(--gsr-border-subtle) !important;
+}
+.gsr-pp-kpi .v,
+.gsr-dos-kpi .v {
+  color: var(--gsr-text-primary) !important;
+}
+.gsr-pp-letter,
+.gsr-pp-prompt {
+  background: var(--gsr-bg-input) !important;
+  color: var(--gsr-text-primary) !important;
+  border-color: var(--gsr-border-subtle) !important;
+}
+
+/* Light-Polarity Readability Safeguards */
+html[data-gsr-polarity="light"] .gsr-v-file,
+html[data-gsr-polarity="light"] .gsr-v-name,
+html[data-gsr-polarity="light"] .gsr-sg-name,
+html[data-gsr-polarity="light"] .gsr-pp-bullets li {
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-polarity="light"] .gsr-sg-role-chip {
+  background: var(--gsr-accent-soft) !important;
+  border-color: var(--gsr-accent-border) !important;
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-polarity="light"] .gsr-sg-role-chip:hover {
+  background: var(--gsr-accent) !important;
+  color: var(--gsr-accent-on-fill) !important;
+}
+html[data-gsr-polarity="light"] .gsr-pp-card h4,
+html[data-gsr-polarity="light"] .gsr-dos-card h4,
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-ri-sec h4 {
+  color: var(--gsr-accent) !important;
+}
+html[data-gsr-polarity="light"] .gsr-pp-simlock,
+html[data-gsr-polarity="light"] .gsr-pp-warn,
+html[data-gsr-polarity="light"] .gsr-v-guard {
+  background: var(--gsr-warn-bg) !important;
+  border-color: var(--gsr-warn-border) !important;
+  color: var(--gsr-warn-text) !important;
+}
+
+/* Floating Companion Widget (frontend/widget.html & widget-cockpit.js) */
+html[data-gsr-density="widget"] #gsrPillView {
+  background-color: var(--gsr-bg-elevated) !important;
+  background-image: var(--gsr-card-highlight), var(--gsr-surface-overlay) !important;
+  border-color: var(--gsr-accent-border) !important;
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-density="widget"] #gsrCockpitView {
+  background-color: var(--gsr-bg-canvas) !important;
+  background-image: var(--gsr-surface-overlay) !important;
+  border-color: var(--gsr-accent-border) !important;
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-density="widget"][data-gsr-theme="tactical"] #gsrCockpitView {
+  background-size: 24px 24px, 24px 24px, 100% 100% !important;
+}
+html[data-gsr-density="widget"][data-gsr-theme="swirl"] #gsrCockpitView,
+html[data-gsr-density="widget"][data-gsr-theme="swirl"] #gsrPillView {
+  background-size: 100% 100% !important;
+}
+html[data-gsr-density="widget"] .pill-fit {
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-density="widget"] .pill-chip {
+  background: var(--gsr-accent-soft) !important;
+  border-color: var(--gsr-accent-border) !important;
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-density="widget"] .pill-chip.urgent {
+  background: var(--gsr-warn-bg) !important;
+  border-color: var(--gsr-warn-border) !important;
+  color: var(--gsr-warn-text) !important;
+}
+html[data-gsr-density="widget"] .icon-btn {
+  background: var(--gsr-pill-bg) !important;
+  border-color: var(--gsr-pill-border) !important;
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-density="widget"] .icon-btn:hover,
+html[data-gsr-density="widget"] .icon-btn.accent {
+  background: linear-gradient(135deg, var(--gsr-accent), var(--gsr-accent-2)) !important;
+  border-color: var(--gsr-accent-border) !important;
+  color: var(--gsr-accent-on-fill) !important;
+}
+html[data-gsr-density="widget"] .icon-btn.active {
+  background: var(--gsr-leak-bg) !important;
+  border-color: var(--gsr-leak-border) !important;
+  color: var(--gsr-leak-text) !important;
+}
+html[data-gsr-density="widget"] #gsrPulseCvCard {
+  background: var(--gsr-bg-surface) !important;
+  border-color: var(--gsr-border-subtle) !important;
+  color: var(--gsr-text-primary) !important;
+}

@@ -289,6 +289,22 @@
     } catch (_) {}
   }
 
+  function syncLeafletBasemap(prefs, skin) {
+    if (!prefs || !prefs.sync_map_basemap || !skin) return;
+    const grp = document.getElementById("basemapGroup");
+    if (!grp) return;
+    const target = skin.map_polarity === "light" ? "light" : "dark";
+    const btns = Array.from(grp.querySelectorAll(".seg-btn, button"));
+    const match = btns.find((b) => {
+      const dm = String(b.getAttribute("data-basemap") || b.getAttribute("data-mode") || b.getAttribute("data-val") || "").toLowerCase();
+      if (dm === target) return true;
+      return String(b.textContent || "").trim().toLowerCase() === target;
+    });
+    if (match && !match.classList.contains("active")) {
+      try { match.click(); } catch (_) {}
+    }
+  }
+
   function applyPrefs(prefs, opts) {
     const norm = normalizePrefs(prefs);
     const skin = SKIN_INDEX[norm.skin] || SKIN_INDEX[DEFAULT_PREFS.skin];
@@ -338,6 +354,8 @@
       savedPrefs = norm;
       writeLocalMirror(norm);
     }
+
+    syncLeafletBasemap(norm, skin);
 
     if (!(opts && opts.silent)) {
       try {
@@ -432,6 +450,7 @@
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", () => {
       if (document.body) document.body.classList.add("gsr-themed");
+      setTimeout(() => syncLeafletBasemap(activePrefs, SKIN_INDEX[activePrefs.skin]), 260);
       syncFromBackend();
     });
   } else {

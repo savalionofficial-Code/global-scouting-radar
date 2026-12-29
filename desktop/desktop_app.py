@@ -461,9 +461,13 @@ class DualRootHTTPHandler(http.server.SimpleHTTPRequestHandler):
                     preview_txt = cv_matcher.read_cv_raw_text(fpath)
                 except Exception:
                     preview_txt = fpath.read_text(encoding="utf-8", errors="replace")
+                _ui_p = load_ui_prefs_file()
+                _is_light_doc = _ui_p.get("skin") in ("plain_light", "gloss_pearl", "swirl_botanical", "tactical_parchment", "carbon_titanium")
+                _doc_bg = "#f8fafc" if _is_light_doc else "#0d0d12"
+                _doc_fg = "#0f172a" if _is_light_doc else "#e2e8f0"
                 doc = (
                     "<!doctype html><html><head><meta charset='utf-8'>"
-                    "<style>body{background:#0d0d12;color:#e2e8f0;font-family:ui-monospace,Consolas,monospace;"
+                    f"<style>body{{background:{_doc_bg};color:{_doc_fg};font-family:ui-monospace,Consolas,monospace;"
                     "padding:20px;line-height:1.55;white-space:pre-wrap;font-size:12.5px;}</style>"
                     f"</head><body>{_html.escape(preview_txt)}</body></html>"
                 ).encode("utf-8")
@@ -1478,6 +1482,16 @@ class DesktopJSBridge:
             saved = save_ui_prefs_file(DEFAULT_UI_PREFS)
             self._broadcast_ui_prefs(saved)
             return {"ok": True, "prefs": saved}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def open_display_settings(self) -> dict[str, Any]:
+        try:
+            self._ctrl.show_full_app()
+            if getattr(self._ctrl, "full_window", None) is not None:
+                js = "setTimeout(function(){ window.dispatchEvent(new CustomEvent('gsr-open-display-settings')); }, 120);"
+                self._ctrl.full_window.evaluate_js(js)
+            return {"ok": True}
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 

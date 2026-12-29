@@ -1411,3 +1411,37 @@ def test_display_settings_5x5_modal_wired() -> None:
 
     sw_txt = (root / "frontend" / "sw.js").read_text(encoding="utf-8")
     assert "display-settings.js" in sw_txt
+
+def test_theme_phase3_widget_gear_basemap_sync_and_harmonization() -> None:
+    from pathlib import Path as _Path
+
+    root = _Path(__file__).resolve().parent.parent
+    css_txt = (root / "frontend" / "theme-tokens.css").read_text(encoding="utf-8")
+    for sel in (
+        "#gsrRoleInspector",
+        "#gsrCrmModal",
+        "#gsrCompareModal",
+        "#gsrPillView",
+        "#gsrCockpitView",
+        ".topbar",
+        ".sidebar",
+        ".leaflet-popup-content-wrapper",
+    ):
+        assert sel in css_txt, f"Missing Phase 3 selector {sel} in theme-tokens.css"
+
+    wh_txt = (root / "frontend" / "widget.html").read_text(encoding="utf-8")
+    assert 'data-gsr-density="widget"' in wh_txt
+    assert "var(--gsr-bg-canvas" in wh_txt
+
+    wc_txt = (root / "frontend" / "widget-cockpit.js").read_text(encoding="utf-8")
+    assert "gsrPillSettingsBtn" in wc_txt
+    assert "gsrCkSettingsBtn" in wc_txt
+    assert "open_display_settings" in wc_txt
+
+    te_txt = (root / "frontend" / "theme-engine.js").read_text(encoding="utf-8")
+    assert "syncLeafletBasemap" in te_txt
+    assert "basemapGroup" in te_txt
+
+    da_txt = (root / "desktop" / "desktop_app.py").read_text(encoding="utf-8")
+    assert "def open_display_settings(" in da_txt
+    assert "_is_light_doc" in da_txt

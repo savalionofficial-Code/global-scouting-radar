@@ -968,6 +968,41 @@
   }
 
   function bindUI() {
+    // Mount Display Settings gear button in both collapsed Pill and expanded Cockpit headers
+    function openDisplaySettingsFromWidget() {
+      apiCall("open_display_settings").catch(() => {
+        apiCall("show_full_app");
+      });
+    }
+    const pillExp = document.getElementById("gsrPillExpandBtn");
+    if (pillExp && pillExp.parentElement && !document.getElementById("gsrPillSettingsBtn")) {
+      const g1 = document.createElement("button");
+      g1.type = "button";
+      g1.id = "gsrPillSettingsBtn";
+      g1.className = "icon-btn";
+      g1.title = "Open Display Settings (Themes & Skins)";
+      g1.textContent = "\u2699";
+      g1.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        openDisplaySettingsFromWidget();
+      });
+      pillExp.insertAdjacentElement("beforebegin", g1);
+    }
+    const ckCol = document.getElementById("gsrCkCollapseBtn");
+    if (ckCol && ckCol.parentElement && !document.getElementById("gsrCkSettingsBtn")) {
+      const g2 = document.createElement("button");
+      g2.type = "button";
+      g2.id = "gsrCkSettingsBtn";
+      g2.className = "icon-btn";
+      g2.title = "Open Display Settings (Themes & Skins)";
+      g2.textContent = "\u2699";
+      g2.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        openDisplaySettingsFromWidget();
+      });
+      ckCol.insertAdjacentElement("beforebegin", g2);
+    }
+
     document.getElementById("gsrPillExpandBtn").addEventListener("click", () => toggleExpanded(true));
     document.getElementById("gsrPillMapBtn").addEventListener("click", () => apiCall("open_full_app"));
     document.getElementById("gsrPillDrag").addEventListener("dblclick", () => toggleExpanded(true));

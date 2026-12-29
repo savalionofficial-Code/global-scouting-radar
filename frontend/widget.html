@@ -8,17 +8,17 @@
   <title>Global Scouting Radar -- Companion</title>
   <style>
     :root {
-      --bg: #0d0d0d;
-      --surface: #14141f;
-      --border: rgba(255, 255, 255, 0.11);
-      --purple: #7c3aed;
-      --purple-hi: #a78bfa;
-      --teal: #2dd4bf;
-      --emerald: #34d399;
-      --amber: #fbbf24;
-      --rose: #f87171;
-      --text: #ffffff;
-      --muted: #94a3b8;
+      --bg: var(--gsr-bg-canvas, #0d0d0d);
+      --surface: var(--gsr-bg-surface, #14141f);
+      --border: var(--gsr-border-subtle, rgba(255, 255, 255, 0.11));
+      --purple: var(--gsr-accent, #7c3aed);
+      --purple-hi: var(--gsr-accent-border, #a78bfa);
+      --teal: var(--gsr-leak-text, #2dd4bf);
+      --emerald: var(--gsr-ok-text, #34d399);
+      --amber: var(--gsr-warn-text, #fbbf24);
+      --rose: var(--gsr-gap-text, #f87171);
+      --text: var(--gsr-text-primary, #ffffff);
+      --muted: var(--gsr-text-muted, #94a3b8);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
