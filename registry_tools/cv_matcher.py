@@ -57,17 +57,17 @@ SKILL_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("Live Scouting", re.compile(r"\b(?:live\s+scout(?:ing)?|talent\s+id(?:entification)?|recruitment\s+scout|player\s+identification|shortlist(?:ing)?|scouting\s+dossiers?)\b", re.I)),
     ("PFSA Scouting", re.compile(r"\bpfsa\b", re.I)),
     ("FA Talent ID", re.compile(r"\bfa\s*talent\s*id\b", re.I)),
-    ("UEFA Licence", re.compile(r"\buefa\s*(?:pro|a(?:\s+or\s+b)?|b|c)\b", re.I)),
+    ("UEFA Licence", re.compile(r"\buefa\s*(?:licen[cs]e|coaching|pro|a(?:\s+or\s+b)?|b|c)\b", re.I)),
     ("BASES / UKSCA", re.compile(r"\b(?:bases|uksca)\b", re.I)),
     ("Undergraduate Degree", re.compile(r"\b(?:undergraduate\s+degree|bachelor(?:'s)?|b\.?sc\b|b\.?a\b|honours\s+degree|hons\b)\b", re.I)),
     ("MSc / Postgraduate Degree", re.compile(r"\b(?:msc|m\.sc|master(?:'s)?|phd|postgraduate)\b", re.I)),
     ("Computer Science / AI", re.compile(r"\b(?:computer\s+science|artificial\s+intelligence|data\s+science|football\s+analytics)\b", re.I)),
-    ("Staff Leadership", re.compile(r"\b(?:lead\s+and\s+develop\s+staff|line\s+manage|manage\s+(?:a\s+)?(?:team|staff|analysts)|head\s+of\s+(?:academy|recruitment|analysis))\b", re.I)),
+    ("Staff Leadership", re.compile(r"\b(?:staff\s+leadership|people\s+management|lead\s+and\s+develop\s+staff|line\s+manage(?:ment|r)?|manage\s+(?:a\s+)?(?:team|staff|analysts|department))\b", re.I)),
     ("Performance Environment", re.compile(r"\b(?:performance\s+environment|first[- ]team\s+environment|elite\s+football\s+environment|academy\s+environment)\b", re.I)),
     ("Right to Work (UK)", re.compile(r"\b(?:right\s+to\s+work\s+in\s+the\s+uk|uk\s+right\s+to\s+work|eligible\s+to\s+work\s+in\s+the\s+uk)\b", re.I)),
-    ("Git / Software Engineering", re.compile(r"\b(?:git|github|javascript|html|css|kotlin|api|pipeline|automation)\b", re.I)),
+    ("Git / Software Engineering", re.compile(r"\b(?:git|github|gitlab|ci/cd|docker|javascript|typescript|html|css|kotlin|rest\s+api|graphql|software\s+engineer(?:ing)?|(?:data|etl|ml|ci/cd)\s+pipeline)\b", re.I)),
     ("Keynote", re.compile(r"\bkeynote\b", re.I)),
-    ("PowerPoint / Presentation", re.compile(r"\b(?:powerpoint|presentation|presenting|stakeholder|report\s+writing)\b", re.I)),
+    ("PowerPoint / Presentation", re.compile(r"\b(?:powerpoint|google\s+slides|slide\s+decks?|presentation\s+skills|presentations?|report\s+writing)\b", re.I)),
     ("Driving Licence", re.compile(r"\b(?:driving\s+licen[cs]e|driver'?s\s+licen[cs]e|own\s+transport|clean\s+driving)\b", re.I)),
     ("Safeguarding / DBS", re.compile(r"\b(?:dbs|safeguarding|crc|disclosure\s+and\s+barring)\b", re.I)),
 ]
@@ -85,10 +85,12 @@ TRANSFERABLE_MAP: dict[str, list[tuple[str, str]]] = {
     "Power BI": [
         ("Tableau", "Interactive BI dashboarding in Tableau transfers rapidly to Power BI"),
         ("Data Visualization", "Custom Python visualization & web dashboard work translates cleanly to Power BI"),
+        ("Python", "Python analytics & reporting pipelines transfer smoothly to Power BI dashboards (frame as rapid ramp-up)"),
     ],
     "Tableau": [
         ("Power BI", "BI reporting experience in Power BI transfers directly to Tableau"),
         ("Data Visualization", "Custom visual reporting (mplsoccer/Matplotlib/Seaborn) transfers quickly to Tableau"),
+        ("Python", "Python analytics & visual reporting pipelines transfer smoothly to Tableau dashboards (frame as rapid ramp-up)"),
     ],
     "Opta": [
         ("StatsBomb", "Event-data modelling on StatsBomb schemas transfers directly to Opta feeds"),
@@ -103,6 +105,7 @@ TRANSFERABLE_MAP: dict[str, list[tuple[str, str]]] = {
     ],
     "Impect": [
         ("StatsBomb", "Line-breaking and passing-network analytics on StatsBomb map directly to Impect"),
+        ("Spatial / Tactical Analysis", "Passing-network and spatial tactical analysis transfers cleanly to Impect packing metrics"),
     ],
     "Wyscout": [
         ("Live Scouting", "Technical scouting report workflows transfer rapidly to Wyscout video/data platform"),
@@ -133,6 +136,27 @@ TRANSFERABLE_MAP: dict[str, list[tuple[str, str]]] = {
     ],
     "Excel": [
         ("Python", "Automated Python/Pandas data processing & structured spreadsheet workflows cover Excel tasks"),
+    ],
+    "StatsBomb": [
+        ("Metrica Tracking", "Football tracking & event-data modelling transfers cleanly to StatsBomb schemas"),
+        ("Spatial / Tactical Analysis", "Quantitative football tactical & match-analysis foundations transfer cleanly to StatsBomb event data"),
+        ("Python", "Python football data modelling transfers rapidly to StatsBomb API/open-data schemas (note ramp-up if unlisted on this CV version)"),
+    ],
+    "Metrica Tracking": [
+        ("PyTorch", "Spatio-temporal deep learning & graph-network modelling transfers directly to optical tracking feeds"),
+        ("Spatial / Tactical Analysis", "Spatial & tactical football modelling aligns closely with Metrica tracking workflows"),
+    ],
+    "Data Visualization": [
+        ("Python", "Python analytical workflows transfer rapidly to football data visualization & reporting dashboards"),
+        ("Spatial / Tactical Analysis", "Tactical match & player analysis outputs translate cleanly to visual scouting dashboards"),
+    ],
+    "Git / Software Engineering": [
+        ("Computer Science / AI", "Computer Science & AI engineering training transfers directly to Git version control and production pipelines"),
+        ("Python", "Production Python scripting and workflow engineering transfer cleanly to Git/software practices"),
+    ],
+    "PowerPoint / Presentation": [
+        ("Live Scouting", "Structured scouting dossier authoring transfers directly to recruitment presentation decks"),
+        ("Spatial / Tactical Analysis", "Tactical match-analysis reporting translates cleanly to stakeholder slide presentations"),
     ],
 }
 
@@ -1041,25 +1065,70 @@ def build_application_pack(
 SKILL_GAP_NOISE = {
     "Right to Work (UK)",
     "Driving Licence",
+    "Safeguarding / DBS",
     "Enhanced DBS / Safeguarding",
+    "First Aid / Safeguarding",
+}
+SKILL_GAP_ALIASES = {
+    "hudl": "Hudl / SportsCode",
+    "sportscode": "Hudl / SportsCode",
+    "sports code": "Hudl / SportsCode",
+    "hudl / sportscode": "Hudl / SportsCode",
+    "hudl sportscode": "Hudl / SportsCode",
+    "instat": "Hudl / SportsCode",
+    "opta / stats perform": "Opta",
+    "stats perform": "Opta",
+    "metrica sports": "Metrica Tracking",
+    "metrica": "Metrica Tracking",
+    "tracking data": "Metrica Tracking",
+    "optical tracking": "Metrica Tracking",
+    "pfsa level 1": "PFSA Scouting",
+    "pfsa level 2": "PFSA Scouting",
+    "pfsa technical scouting": "PFSA Scouting",
+    "fa talent id l1": "FA Talent ID",
+    "fa talent id l2": "FA Talent ID",
+    "fa talent id level 1": "FA Talent ID",
+    "fa talent id level 2": "FA Talent ID",
+    "bsc / msc degree": "Undergraduate Degree",
+    "bsc degree": "Undergraduate Degree",
+    "msc degree": "MSc / Postgraduate Degree",
+    "msc computer science / ai": "MSc / Postgraduate Degree",
+    "data / cs degree": "Computer Science / AI",
+    "scikit-learn": "Machine Learning",
+    "deep learning": "Machine Learning",
+    "pandas": "Python",
+    "matplotlib": "Data Visualization",
+    "seaborn": "Data Visualization",
+    "mplsoccer": "Data Visualization",
+    "powerpoint": "PowerPoint / Presentation",
+    "ms excel": "Excel",
+    "microsoft excel": "Excel",
+    "git": "Git / Software Engineering",
+    "github": "Git / Software Engineering",
+    "gitlab": "Git / Software Engineering",
+    "presentation": "PowerPoint / Presentation",
 }
 SKILL_GAP_CATEGORIES = {
     "FA Talent ID": "Badge",
-    "FA Talent ID L1": "Badge",
-    "FA Talent ID L2": "Badge",
     "PFSA Scouting": "Badge",
-    "PFSA Level 2": "Badge",
+    "UEFA Licence": "Badge",
     "UEFA B": "Badge",
     "UEFA A": "Badge",
     "UEFA Pro": "Badge",
     "UEFA Coaching": "Badge",
     "BASES / UKSCA": "Badge",
-    "First Aid / Safeguarding": "Badge",
-    "BSc / MSc Degree": "Degree",
+    "Undergraduate Degree": "Degree",
+    "MSc / Postgraduate Degree": "Degree",
     "Sports Science Degree": "Degree",
-    "Data / CS Degree": "Degree",
-    "MSc Computer Science / AI": "Degree",
+    "Computer Science / AI": "Degree",
 }
+
+
+def _canonicalize_roadmap_skill(raw_sk: str) -> str:
+    name = re.sub(r"\s+", " ", str(raw_sk or "")).strip()
+    if not name:
+        return ""
+    return SKILL_GAP_ALIASES.get(name.lower(), name)
 
 
 def _classify_skill_category(name: str, source_bucket: str = "") -> str:
@@ -1085,13 +1154,15 @@ def build_skill_gap_roadmap(
     # to rank missing/adaptable skills by number of live roles unlocked.
     cv_bank = load_cv_bank(cv_bank_path)
     opps: list[dict[str, Any]] = []
+    opps_error = ""
     if opps_path.exists():
         try:
-            payload = json.loads(opps_path.read_text(encoding="utf-8"))
+            payload = json.loads(opps_path.read_text(encoding="utf-8-sig"))
             raw_list = payload.get("opportunities", payload) if isinstance(payload, dict) else payload
             if isinstance(raw_list, list):
                 opps = [o for o in raw_list if isinstance(o, dict)]
-        except Exception:
+        except Exception as exc:
+            opps_error = f"{type(exc).__name__}: {exc}"
             opps = []
 
     direct_skills = list((cv_bank or {}).get("skills") or [])
@@ -1112,8 +1183,19 @@ def build_skill_gap_roadmap(
         elif key in adapt_lc:
             res = {"status": "Transferable", "evidence": f"Listed as adaptable on CV ({sk_name}) -- emphasise rapid ramp-up."}
         else:
-            scored = _score_rubric_item(sk_name, cv_bank)
-            res = {"status": scored.get("status", "Gap"), "evidence": str(scored.get("evidence") or "")}
+            direct_bridge = None
+            for req_key, bridges in TRANSFERABLE_MAP.items():
+                if req_key.lower() == key:
+                    for src_skill, note in bridges:
+                        if src_skill.lower() in direct_lc:
+                            direct_bridge = f"{req_key} <- {src_skill}: {note}"
+                            break
+                    break
+            if direct_bridge:
+                res = {"status": "Transferable", "evidence": direct_bridge}
+            else:
+                scored = _score_rubric_item(sk_name, cv_bank)
+                res = {"status": scored.get("status", "Gap"), "evidence": str(scored.get("evidence") or "")}
         skill_eval_cache[key] = res
         return res
 
@@ -1131,8 +1213,9 @@ def build_skill_gap_roadmap(
         org = str(opp.get("org") or opp.get("club") or "Club")
         title = str(opp.get("title") or "Role")
         loc = str(opp.get("location") or "")
-        track = str(opp.get("role_track") or opp.get("category") or "")
-        jd = opp.get("jd_intel") if isinstance(opp.get("jd_intel"), dict) else {}
+        track = str(opp.get("roleTrack") or opp.get("role_track") or opp.get("category") or "")
+        jd_struct = opp.get("jd_structured") if isinstance(opp.get("jd_structured"), dict) else {}
+        jd_intel = opp.get("jd_intel") if isinstance(opp.get("jd_intel"), dict) else {}
 
         spec = lookup_archived_spec(opp, archive_db_path)
         if spec:
@@ -1141,7 +1224,7 @@ def build_skill_gap_roadmap(
         role_skills: dict[str, tuple[str, str, bool]] = {}
 
         def _add_sk(raw_sk: str, bucket: str, essential: bool) -> None:
-            name = str(raw_sk or "").strip()
+            name = _canonicalize_roadmap_skill(raw_sk)
             if not name or len(name) < 2 or name in SKILL_GAP_NOISE:
                 return
             k = name.lower()
@@ -1151,18 +1234,26 @@ def build_skill_gap_roadmap(
             elif essential and not prev[2]:
                 role_skills[k] = (prev[0], prev[1], True)
 
-        for t in (jd.get("tools_required") or []):
-            _add_sk(t, "tool", True)
-        for b in (jd.get("badges_required") or []):
-            _add_sk(b, "badge", True)
-        for d in (jd.get("degrees_required") or []):
-            _add_sk(d, "degree", True)
-        for t in (jd.get("tools_nice") or []):
-            _add_sk(t, "tool", False)
+        for src in (jd_struct, jd_intel, opp):
+            if not isinstance(src, dict):
+                continue
+            for t in (src.get("tools_required") or []):
+                _add_sk(t, "tool", True)
+            for b in (src.get("badges_required") or []):
+                _add_sk(b, "badge", True)
+            for d in (src.get("degrees_required") or []):
+                _add_sk(d, "degree", True)
+            for t in (src.get("tools_nice") or []):
+                _add_sk(t, "tool", False)
+            for t in (src.get("tools_all") or []):
+                _add_sk(t, "tool", False)
 
         if spec and spec.get("combined_text"):
             for s in extract_skills_from_text(str(spec["combined_text"])):
                 _add_sk(s, "tool", True)
+
+        if "uefa licence" in role_skills and any(k.startswith("uefa ") and k != "uefa licence" for k in role_skills):
+            role_skills.pop("uefa licence", None)
 
         if not role_skills:
             continue
@@ -1270,7 +1361,8 @@ def build_skill_gap_roadmap(
     quick_wins.sort(key=lambda x: (len(x["missing_skills"]), -x["fit_pct"], x["org"].lower()))
 
     return {
-        "ok": True,
+        "ok": not bool(opps_error),
+        "error": opps_error,
         "generated_utc": utc_now_iso(),
         "cv_loaded": bool(cv_bank),
         "cv_filename": str((cv_bank or {}).get("source_filename") or ""),

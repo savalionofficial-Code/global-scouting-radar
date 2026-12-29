@@ -616,7 +616,7 @@ def test_cv_matcher_skill_gap_roadmap_ranking(tmp_path) -> None:
     assert sg["gaps"][0]["name"] == "Catapult GPS"
     assert sg["gaps"][0]["roles_count"] == 2
     assert sg["gaps"][0]["unlock_1gap_count"] == 1
-    assert any(g["name"] == "Hudl" and g["status"] == "adaptable" for g in sg["gaps"])
+    assert any("hudl" in g["name"].lower() and g["status"] == "adaptable" for g in sg["gaps"])
     assert any(s["name"] == "Python" and s["roles_count"] == 2 for s in sg["strengths"])
 
 
@@ -887,3 +887,62 @@ def test_notify_ntfy_dispatch_formats_spec_drift_payload(monkeypatch) -> None:
     assert "rotating_light" in sent[0]["tags"]
     assert "Exp Lowered" in sent[0]["body"]
     assert "Diff: Lowered min experience" in sent[0]["body"]
+
+def test_cv_matcher_false_positive_guards_and_alias_dedup(tmp_path) -> None:
+    _ensure_repo_root()
+    import json as _json
+    from registry_tools import cv_matcher
+
+    scouting_jd = (
+        "Regional Academy Scout: build a strong youth talent pipeline across local fixtures, "
+        "reporting directly to the Head of Academy Recruitment with weekly match reports."
+    )
+    extracted = cv_matcher.extract_skills_from_text(scouting_jd)
+    assert "Git / Software Engineering" not in extracted
+    assert "Staff Leadership" not in extracted
+
+    eng_jd = "Maintain our data pipeline in Git and GitHub; line manage a team of 3 analysts."
+    extracted_eng = cv_matcher.extract_skills_from_text(eng_jd)
+    assert "Git / Software Engineering" in extracted_eng
+    assert "Staff Leadership" in extracted_eng
+
+    cv_txt = (
+        "Connor Hartley\n"
+        "SKILLS\n"
+        "- Completed PFSA Level 2 Technical Scouting in Football certification.\n"
+        "- Strong Python and tactical analysis background.\n"
+    )
+    bank = cv_matcher.parse_cv_evidence_bank(cv_txt, source_filename="alias_test_cv.md")
+    cv_path = tmp_path / "cv.json"
+    cv_path.write_text(_json.dumps(bank), encoding="utf-8")
+
+    opps_path = tmp_path / "opps.json"
+    opps_path.write_text(
+        _json.dumps(
+            {
+                "opportunities": [
+                    {
+                        "id": "t1",
+                        "org": "Club A",
+                        "title": "Academy Analyst",
+                        "competition": "Premier League",
+                        "jd_structured": {
+                            "tools_required": ["Git", "Git / Software Engineering", "Performance Environment"],
+                            "badges_required": ["UEFA Licence"],
+                        },
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    sg = cv_matcher.build_skill_gap_roadmap(
+        opps_path=opps_path,
+        cv_bank_path=cv_path,
+        archive_db_path=tmp_path / "none.db",
+    )
+    gap_names = [g["name"] for g in sg["gaps"]]
+    assert "Performance Environment" not in gap_names
+    assert gap_names.count("Git / Software Engineering") == 1
+    assert "Git" not in gap_names
+    assert any(g["name"] == "UEFA Licence" and g["status"] == "adaptable" for g in sg["gaps"])
