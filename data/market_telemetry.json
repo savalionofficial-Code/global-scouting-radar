@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "generated_utc": "2026-12-28T23:39:29Z",
+  "generated_utc": "2026-12-29T01:12:41Z",
   "sources": {
     "sqlite_db": "scouting_history.db",
     "sqlite_enriched_rows": 57,
@@ -221,14 +221,14 @@
         "nice_count": 0
       },
       {
-        "name": "German",
+        "name": "Portuguese",
         "count": 1,
         "pct": 2.0,
         "required_count": 1,
         "nice_count": 0
       },
       {
-        "name": "Portuguese",
+        "name": "German",
         "count": 1,
         "pct": 2.0,
         "required_count": 1,

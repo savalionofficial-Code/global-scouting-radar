@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
-  "generated_utc": "2026-12-28T23:29:06Z",
-  "batch_id": "20261228T232906Z",
+  "generated_utc": "2026-12-29T01:02:08Z",
+  "batch_id": "20261229T010208Z",
   "direct_club_roles": 32,
   "curated_pathways": 17,
   "opportunities": [
@@ -22,7 +22,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-23T00:32:35Z",
-      "days_open": 5,
+      "days_open": 6,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -101,12 +101,12 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-22T00:35:38Z",
-      "days_open": 6,
+      "days_open": 7,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
       "club_total_roles_seen": 1,
-      "urgency_tier": "fresh",
+      "urgency_tier": "active",
       "summary": "Head of Recruitment Company Name: Leyton Orient Location: London Vacancy Type: Permanent Position: Club Salary Details: Not Specified Advertising End Date: 01 Jan 2027 Purpose of the Role The Head of Recruitment will lead Leyton Orient's player recruitment strategy, overseeing the identification, assessment and recommendation of players who align with the club's footballing philosophy, financial model and long-term c",
       "requirements": [
         "Scouting / Talent ID",
@@ -382,7 +382,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-19T00:33:40Z",
-      "days_open": 9,
+      "days_open": 10,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 7,
@@ -2228,7 +2228,7 @@
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html",
-          "word_count": 746,
+          "word_count": 745,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -3546,7 +3546,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-28T23:37:00Z",
+      "first_seen_utc": "2026-12-29T01:10:14Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -3616,10 +3616,127 @@
         "annual_max": 45000,
         "raw": "€27.000 — €45.000"
       },
+      "competition": "Football Ecosystem / Vendor",
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html",
           "word_count": 918,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
+    },
+    {
+      "id": "eco_b802a052988a",
+      "org": "Hudl (StatsBomb / Wyscout)",
+      "title": "Solutions Consultant II",
+      "url": "https://job-boards.greenhouse.io/hudl/jobs/8493212",
+      "location": "Brazil",
+      "country": "United Kingdom",
+      "lat": 51.5074,
+      "lon": -0.1278,
+      "track": "Video Analysis",
+      "source_type": "ecosystem_tier2",
+      "org_tier": "tier2_ecosystem",
+      "org_category": "data_vendor",
+      "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
+      "first_seen_utc": "2026-12-29T01:10:14Z",
+      "days_open": 0,
+      "repost_count": 0,
+      "is_reposted": false,
+      "urgency_tier": "new_today",
+      "jd_structured": {
+        "tools_required": [
+          "Wyscout",
+          "Hudl",
+          "StatsBomb",
+          "Python",
+          "SQL",
+          "Tableau"
+        ],
+        "tools_nice_to_have": [],
+        "tools_all": [
+          "Wyscout",
+          "Hudl",
+          "StatsBomb",
+          "Python",
+          "SQL",
+          "Tableau"
+        ],
+        "languages_required": [
+          "English",
+          "Spanish",
+          "Portuguese"
+        ],
+        "languages_preferred": [],
+        "badges_required": [],
+        "degrees_mentioned": [
+          "BSc / Bachelor's"
+        ],
+        "driving_required": false,
+        "safeguarding_dbs_required": false,
+        "salary_min": 138000,
+        "salary_max": 138000,
+        "salary_currency": "USD",
+        "salary_period": "annual",
+        "salary_annual_min": 138000,
+        "salary_annual_max": 138000,
+        "salary_raw": "$138.000",
+        "comp_signal": "explicit_salary",
+        "visa_friction": "unspecified",
+        "visa_sponsorship_stated": false,
+        "visa_signals": [],
+        "jd_confidence": "high",
+        "jd_char_count": 5744,
+        "jd_signal_families": 4,
+        "jd_source": "sqlite_cache"
+      },
+      "tools_required": [
+        "Wyscout",
+        "Hudl",
+        "StatsBomb",
+        "Python",
+        "SQL",
+        "Tableau"
+      ],
+      "tools_all": [
+        "Wyscout",
+        "Hudl",
+        "StatsBomb",
+        "Python",
+        "SQL",
+        "Tableau"
+      ],
+      "languages_required": [
+        "English",
+        "Spanish",
+        "Portuguese"
+      ],
+      "badges_required": [],
+      "driving_required": false,
+      "safeguarding_dbs_required": false,
+      "visa_friction": "unspecified",
+      "jd_confidence": "high",
+      "salary_extracted": {
+        "min": 138000,
+        "max": 138000,
+        "currency": "USD",
+        "period": "annual",
+        "annual_min": 138000,
+        "annual_max": 138000,
+        "raw": "$138.000"
+      },
+      "competition": "Football Ecosystem / Vendor",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 924,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -3645,7 +3762,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-28T23:37:00Z",
+      "first_seen_utc": "2026-12-29T01:10:14Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -3735,125 +3852,11 @@
         "annual_max": 75000,
         "raw": "£45,000 — £75,000"
       },
+      "competition": "Football Ecosystem / Vendor",
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html",
           "word_count": 807,
-          "snapshot_count": 1,
-          "essential_count": 0,
-          "desirable_count": 0,
-          "has_attachment": false,
-          "attachment_url": "",
-          "softening_flags": [],
-          "urgency_flags": [],
-          "diff_summary": ""
-        }
-      }
-    },
-    {
-      "id": "eco_b802a052988a",
-      "org": "Hudl (StatsBomb / Wyscout)",
-      "title": "Solutions Consultant II",
-      "url": "https://job-boards.greenhouse.io/hudl/jobs/8493212",
-      "location": "Brazil",
-      "country": "United Kingdom",
-      "lat": 51.5074,
-      "lon": -0.1278,
-      "track": "Video Analysis",
-      "source_type": "ecosystem_tier2",
-      "org_tier": "tier2_ecosystem",
-      "org_category": "data_vendor",
-      "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-28T23:37:00Z",
-      "days_open": 0,
-      "repost_count": 0,
-      "is_reposted": false,
-      "urgency_tier": "new_today",
-      "jd_structured": {
-        "tools_required": [
-          "Wyscout",
-          "Hudl",
-          "StatsBomb",
-          "Python",
-          "SQL",
-          "Tableau"
-        ],
-        "tools_nice_to_have": [],
-        "tools_all": [
-          "Wyscout",
-          "Hudl",
-          "StatsBomb",
-          "Python",
-          "SQL",
-          "Tableau"
-        ],
-        "languages_required": [
-          "English",
-          "Spanish",
-          "Portuguese"
-        ],
-        "languages_preferred": [],
-        "badges_required": [],
-        "degrees_mentioned": [
-          "BSc / Bachelor's"
-        ],
-        "driving_required": false,
-        "safeguarding_dbs_required": false,
-        "salary_min": 138000,
-        "salary_max": 138000,
-        "salary_currency": "USD",
-        "salary_period": "annual",
-        "salary_annual_min": 138000,
-        "salary_annual_max": 138000,
-        "salary_raw": "$138.000",
-        "comp_signal": "explicit_salary",
-        "visa_friction": "unspecified",
-        "visa_sponsorship_stated": false,
-        "visa_signals": [],
-        "jd_confidence": "high",
-        "jd_char_count": 5744,
-        "jd_signal_families": 4,
-        "jd_source": "sqlite_cache"
-      },
-      "tools_required": [
-        "Wyscout",
-        "Hudl",
-        "StatsBomb",
-        "Python",
-        "SQL",
-        "Tableau"
-      ],
-      "tools_all": [
-        "Wyscout",
-        "Hudl",
-        "StatsBomb",
-        "Python",
-        "SQL",
-        "Tableau"
-      ],
-      "languages_required": [
-        "English",
-        "Spanish",
-        "Portuguese"
-      ],
-      "badges_required": [],
-      "driving_required": false,
-      "safeguarding_dbs_required": false,
-      "visa_friction": "unspecified",
-      "jd_confidence": "high",
-      "salary_extracted": {
-        "min": 138000,
-        "max": 138000,
-        "currency": "USD",
-        "period": "annual",
-        "annual_min": 138000,
-        "annual_max": 138000,
-        "raw": "$138.000"
-      },
-      "jd_intel": {
-        "spec_intel": {
-          "source_kind": "html",
-          "word_count": 924,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -3879,7 +3882,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-28T23:37:00Z",
+      "first_seen_utc": "2026-12-29T01:10:14Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -3953,6 +3956,7 @@
         "annual_max": 65000,
         "raw": "€39.000 — €65.000"
       },
+      "competition": "Football Ecosystem / Vendor",
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html",
@@ -3971,8 +3975,8 @@
   ],
   "metadata": {
     "ecosystem_tier2_count": 4,
-    "ecosystem_tier2_utc": "2026-12-28T23:37:06Z",
-    "jd_intelligence_utc": "2026-12-28T23:37:07Z",
+    "ecosystem_tier2_utc": "2026-12-29T01:10:23Z",
+    "jd_intelligence_utc": "2026-12-29T01:10:24Z",
     "jd_intelligence_stats": {
       "total": 49,
       "cache_hits": 49,
