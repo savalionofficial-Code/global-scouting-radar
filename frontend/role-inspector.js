@@ -1004,9 +1004,16 @@
         body.insertBefore(bar, body.firstChild);
       }
 
-      const cvLabel = cvState.loaded
-        ? ("CV: " + String(cvState.filename || "Loaded").slice(0, 18) + " (" + (cvState.skill_count || 0) + " skills)")
-        : "Upload CV (.pdf/.docx/.md)";
+      const vCtx = (window.__gsrRiVaultCtx = window.__gsrRiVaultCtx || {
+        vault: null,
+        compareCache: {},
+        selectedByRole: {}
+      });
+
+      function roleCacheKey(o) {
+        if (!o) return "";
+        return String(o.id || ((o.org || o.club || "") + "|" + (o.title || "")));
+      }
 
       function escP(s) {
         return String(s == null ? "" : s)
@@ -1028,7 +1035,7 @@
           }
           #gsrPackPreviewBackdrop.open { display: flex; }
           #gsrPackPreviewModal {
-            width: min(920px, 96vw); max-height: 90vh; overflow: hidden;
+            width: min(940px, 96vw); max-height: 90vh; overflow: hidden;
             background: #0d0d12; color: #e2e8f0;
             border: 1px solid rgba(167, 139, 250, 0.45); border-radius: 14px;
             box-shadow: 0 24px 70px rgba(0, 0, 0, 0.7);
@@ -1036,8 +1043,12 @@
           }
           .gsr-pp-hdr {
             padding: 13px 16px; border-bottom: 1px solid rgba(255,255,255,0.1);
-            display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+            display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap;
             background: linear-gradient(135deg, rgba(124,58,237,0.18), rgba(13,13,18,0.92));
+          }
+          .gsr-pp-hdr.sim-mode {
+            background: linear-gradient(135deg, rgba(245,158,11,0.22), rgba(13,13,18,0.95));
+            border-bottom-color: rgba(251,191,36,0.4);
           }
           .gsr-pp-hdr h3 { margin: 0; font-size: 15px; font-weight: 800; color: #f8fafc; }
           .gsr-pp-hdr .sub { font-size: 11px; color: #cbd5e1; margin-top: 3px; }
@@ -1047,15 +1058,31 @@
             cursor: pointer; border: 1px solid rgba(255,255,255,0.18);
             background: rgba(255,255,255,0.06); color: #f1f5f9; white-space: nowrap;
           }
-          .gsr-pp-btn:hover { border-color: #a78bfa; background: rgba(124,58,237,0.22); }
+          .gsr-pp-btn:hover:not(:disabled) { border-color: #a78bfa; background: rgba(124,58,237,0.22); }
+          .gsr-pp-btn:disabled { opacity: 0.45; cursor: not-allowed; }
           .gsr-pp-btn.primary { background: linear-gradient(135deg,#7c3aed,#5b21b6); border-color: #c4b5fd; color: #fff; }
           .gsr-pp-btn.emerald { background: rgba(16,185,129,0.2); border-color: rgba(52,211,153,0.55); color: #a7f3d0; }
+          .gsr-pp-btn.amber { background: rgba(245,158,11,0.22); border-color: rgba(251,191,36,0.6); color: #fef3c7; }
+          .gsr-pp-modebar {
+            display: inline-flex; border: 1px solid rgba(255,255,255,0.18); border-radius: 8px; overflow: hidden;
+            background: rgba(0,0,0,0.35);
+          }
+          .gsr-pp-modebtn {
+            border: none; background: transparent; color: #cbd5e1; padding: 5px 10px;
+            font-size: 10.5px; font-weight: 800; cursor: pointer; white-space: nowrap;
+          }
+          .gsr-pp-modebtn.active.real { background: rgba(124,58,237,0.45); color: #fff; }
+          .gsr-pp-modebtn.active.sim { background: rgba(245,158,11,0.38); color: #fef3c7; }
           .gsr-pp-body {
             padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; font-size: 12px;
           }
           .gsr-pp-warn {
             padding: 9px 11px; border-radius: 8px; font-size: 11.5px; line-height: 1.45;
             background: rgba(245,158,11,0.14); border: 1px solid rgba(251,191,36,0.55); color: #fde68a;
+          }
+          .gsr-pp-simlock {
+            padding: 10px 12px; border-radius: 9px; font-size: 11.5px; line-height: 1.5;
+            background: rgba(245,158,11,0.18); border: 1px solid rgba(251,191,36,0.7); color: #fef3c7;
           }
           .gsr-pp-kpis {
             display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px;
@@ -1103,6 +1130,24 @@
             line-height: 1.45; background: rgba(0,0,0,0.45); border-radius: 7px; padding: 9px;
             color: #cbd5e1; margin-top: 7px; border: 1px solid rgba(255,255,255,0.08);
           }
+          #gsrRiVaultCompareRow {
+            display: flex; flex-wrap: wrap; gap: 5px; align-items: center; width: 100%;
+          }
+          .gsr-vc-chip {
+            border-radius: 999px; padding: 3px 8px; font-size: 10px; font-weight: 800; cursor: pointer;
+            border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.05); color: #cbd5e1;
+            display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+          }
+          .gsr-vc-chip:hover { border-color: #a78bfa; color: #fff; }
+          .gsr-vc-chip.active {
+            background: rgba(124,58,237,0.34); border-color: #c4b5fd; color: #fff;
+          }
+          .gsr-vc-chip .best { color: #fde047; }
+          .gsr-vc-chip .sim { color: #fbbf24; font-size: 9.5px; }
+          .gsr-vc-surprise {
+            width: 100%; font-size: 10px; color: #5eead4; background: rgba(20,184,166,0.12);
+            border: 1px solid rgba(45,212,191,0.35); border-radius: 6px; padding: 4px 7px; line-height: 1.35;
+          }
         `;
         document.head.appendChild(st);
       }
@@ -1142,8 +1187,14 @@
         }
       }
 
-      function openPackPreviewModal(pack) {
+      function openPackPreviewModal(pack, ctx) {
         ensurePackPreviewStyles();
+        const opts = ctx || {};
+        const activeSlotId = opts.slotId || pack.slot_id || "";
+        const slotMeta = opts.slotMeta || null;
+        const isProjected = !!(pack.is_projected || pack.submission_locked);
+        const canSimulate = !!(slotMeta && slotMeta.projection_enabled && activeSlotId);
+
         let bd = document.getElementById("gsrPackPreviewBackdrop");
         if (!bd) {
           bd = document.createElement("div");
@@ -1160,8 +1211,9 @@
         const scorecard = Array.isArray(pack.scorecard) ? pack.scorecard : [];
         const topBullets = Array.isArray(pack.top_bullets) ? pack.top_bullets : [];
         const attUrls = Array.isArray(pack.attachment_urls) ? pack.attachment_urls : [];
-        const coverLetter = String(pack.cover_letter || "").trim();
-        const polishPrompt = String(pack.polish_prompt || "").trim();
+        const coverLetter = isProjected ? "" : String(pack.cover_letter || "").trim();
+        const polishPrompt = isProjected ? "" : String(pack.polish_prompt || "").trim();
+        const flippedList = (slotMeta && Array.isArray(slotMeta.flipped_criteria)) ? slotMeta.flipped_criteria : [];
 
         const scoreRowsHtml = scorecard.length
           ? '<table class="gsr-pp-table"><thead><tr><th>Priority</th><th>Requirement</th><th>Status</th><th>CV Evidence / Bridge</th></tr></thead><tbody>' +
@@ -1169,59 +1221,79 @@
               const pCls = String(r.priority || "").toLowerCase().startsWith("ess") ? "ess" : "des";
               const sRaw = String(r.status || "Gap");
               const sCls = sRaw === "Matched" ? "matched" : (sRaw === "Transferable" ? "trans" : "gap");
+              const reqTxt = String(r.requirement || "");
+              const isFlipped = isProjected && sRaw === "Matched" && flippedList.some((fc) => reqTxt.toLowerCase().includes(String(fc).toLowerCase().slice(0, 32)));
               return (
-                "<tr>" +
+                "<tr" + (isFlipped ? ' style="background:rgba(16,185,129,0.09)"' : "") + ">" +
                   '<td><span class="gsr-pp-pill ' + pCls + '">' + escP(r.priority || "Req") + "</span></td>" +
-                  "<td>" + escP(r.requirement || "") + "</td>" +
+                  "<td>" + escP(reqTxt) + (isFlipped ? ' <span class="gsr-pp-pill matched" style="font-size:9px">NEWLY MATCHED</span>' : "") + "</td>" +
                   '<td><span class="gsr-pp-pill ' + sCls + '">' + escP(sRaw) + "</span></td>" +
                   "<td>" + escP(r.evidence || "") + "</td>" +
                 "</tr>"
               );
             }).join("") +
             "</tbody></table>"
-          : '<div style="color:#94a3b8;font-size:11.5px">Upload your local CV (.pdf/.docx/.md) to compute a full rubric scorecard.</div>';
+          : '<div style="color:#94a3b8;font-size:11.5px">Upload a CV into your CV Vault to compute a full rubric scorecard.</div>';
 
         const bulletsHtml = topBullets.length
           ? '<ol class="gsr-pp-bullets">' + topBullets.map((b) => {
               const sks = Array.isArray(b.matched_skills) && b.matched_skills.length
                 ? ' <span style="color:#a78bfa;font-size:10.5px">[' + escP(b.matched_skills.join(", ")) + "]</span>"
                 : "";
-              return "<li>" + escP(b.text || "") + sks + "</li>";
+              const isProjBul = b.section === "projected_target";
+              return "<li" + (isProjBul ? ' style="color:#fde68a"' : "") + ">" + (isProjBul ? "<b>[Simulated]</b> " : "") + escP(b.text || "") + sks + "</li>";
             }).join("") + "</ol>"
           : '<div style="color:#94a3b8;font-size:11.5px">No CV bullets ranked yet.</div>';
 
+        const modeToggleHtml = canSimulate
+          ? '<div class="gsr-pp-modebar">' +
+              '<button type="button" class="gsr-pp-modebtn' + (!isProjected ? " active real" : "") + '" id="gsrPpModeRealBtn">Real CV (' + escP(slotMeta.fit_pct) + "%)</button>" +
+              '<button type="button" class="gsr-pp-modebtn' + (isProjected ? " active sim" : "") + '" id="gsrPpModeSimBtn">Future Sim (' + escP(slotMeta.projected_fit_pct) + "%" + (slotMeta.delta_pct > 0 ? (" +" + slotMeta.delta_pct + "%") : "") + ")</button>" +
+            "</div>"
+          : "";
+
+        const slotLabel = slotMeta ? (slotMeta.display_name + (isProjected ? " [SIMULATION]" : "")) : (pack.cv_source || "");
+
         modal.innerHTML =
-          '<div class="gsr-pp-hdr">' +
+          '<div class="gsr-pp-hdr' + (isProjected ? " sim-mode" : "") + '">' +
             "<div>" +
               "<h3>" + escP(pack.title || "Application Pack") + " \u2014 " + escP(pack.org || "Club") + "</h3>" +
-              '<div class="sub">' + escP(pack.location || "") + " \u00b7 Spec: " + escP(pack.spec_source || "") + " \u00b7 CV: " + escP(pack.cv_source || "") + "</div>" +
+              '<div class="sub">' + escP(pack.location || "") + " \u00b7 Spec: " + escP(pack.spec_source || "") + " \u00b7 CV: " + escP(slotLabel) + "</div>" +
             "</div>" +
             '<div class="gsr-pp-actions">' +
-              (coverLetter ? '<button type="button" class="gsr-pp-btn primary" id="gsrPpCopyLetterBtn">Copy Cover Letter</button>' : "") +
-              '<button type="button" class="gsr-pp-btn" id="gsrPpCopyMdBtn">Copy Full .md</button>' +
-              '<button type="button" class="gsr-pp-btn emerald" id="gsrPpSaveMdBtn">Save .md</button>' +
+              modeToggleHtml +
+              (!isProjected && coverLetter ? '<button type="button" class="gsr-pp-btn primary" id="gsrPpCopyLetterBtn">Copy Cover Letter</button>' : "") +
+              '<button type="button" class="gsr-pp-btn" id="gsrPpCopyMdBtn">' + (isProjected ? "Copy Plan .md" : "Copy Full .md") + "</button>" +
+              '<button type="button" class="gsr-pp-btn ' + (isProjected ? "amber" : "emerald") + '" id="gsrPpSaveMdBtn">' + (isProjected ? "Save Dev Plan (.md)" : "Save .md") + "</button>" +
               '<button type="button" class="gsr-pp-btn" id="gsrPpCloseBtn">\u00d7</button>' +
             "</div>" +
           "</div>" +
           '<div class="gsr-pp-body">' +
-            (otherClubs.length
-              ? '<div class="gsr-pp-warn"><b>Tailoring Warning:</b> Your uploaded CV mentions <b>' + escP(otherClubs.join(", ")) + "</b>. Scrub club-specific references before submitting to <b>" + escP(pack.org || "this club") + "</b>.</div>"
+            (isProjected
+              ? '<div class="gsr-pp-simlock"><b>SIMULATED PROJECTION \u2014 DO NOT SUBMIT:</b> ' + escP(pack.projection_warning || "Career planning simulation only.") +
+                (flippedList.length ? ('<div style="margin-top:5px;color:#6ee7b7"><b>Newly Matched Criteria (' + flippedList.length + "):</b> " + escP(flippedList.slice(0, 4).join(" | ")) + "</div>") : "") +
+                "</div>"
+              : "") +
+            (!isProjected && otherClubs.length
+              ? '<div class="gsr-pp-warn"><b>Tailoring Warning:</b> This CV slot mentions <b>' + escP(otherClubs.join(", ")) + "</b>. Scrub club-specific references before submitting to <b>" + escP(pack.org || "this club") + "</b>.</div>"
               : "") +
             '<div class="gsr-pp-kpis">' +
-              '<div class="gsr-pp-kpi"><div class="k">Rubric Fit</div><div class="v" style="color:' + fitColor + '">' + escP(fitTxt) + "</div></div>" +
+              '<div class="gsr-pp-kpi"><div class="k">' + (isProjected ? "Simulated Fit" : "Rubric Fit") + '</div><div class="v" style="color:' + fitColor + '">' + escP(fitTxt) + "</div></div>" +
               '<div class="gsr-pp-kpi"><div class="k">Breakdown</div><div class="v" style="font-size:13px"><span style="color:#34d399">' + (st.matched || 0) + ' Match</span> \u00b7 <span style="color:#fbbf24">' + (st.transferable || 0) + ' Bridge</span> \u00b7 <span style="color:#fda4af">' + (st.gap || 0) + " Gap</span></div></div>" +
               '<div class="gsr-pp-kpi"><div class="k">Essential Covered</div><div class="v">' + (st.essential_covered || 0) + " / " + (st.essential_total || 0) + "</div></div>" +
               '<div class="gsr-pp-kpi"><div class="k">Spec Depth</div><div class="v" style="font-size:13px">' + (st.spec_archived ? ((st.spec_word_count || 0) + "w archived") : "Summary only") + (attUrls.length ? ' <a href="' + escP(attUrls[0]) + '" target="_blank" rel="noopener noreferrer" style="color:#6ee7b7;font-size:11px;margin-left:4px">PDF \u2197</a>' : "") + "</div></div>" +
             "</div>" +
             '<div class="gsr-pp-card"><h4><span>1. Rubric Coverage Scorecard</span><span style="color:#94a3b8;text-transform:none">' + scorecard.length + " criteria parsed</span></h4>" + scoreRowsHtml + "</div>" +
             '<div class="gsr-pp-card"><h4><span>2. Top CV Bullets to Lead With</span><span style="color:#94a3b8;text-transform:none">Ranked against spec</span></h4>' + bulletsHtml + "</div>" +
-            (coverLetter
-              ? '<div class="gsr-pp-card"><h4><span>3. Grounded Cover Letter Draft (Zero Hallucinations)</span><button type="button" class="gsr-pp-btn" id="gsrPpCopyLetterBtn2" style="padding:3px 8px;font-size:10px">Copy Draft</button></h4><div class="gsr-pp-letter">' + escP(coverLetter) + "</div>" +
-                (polishPrompt
-                  ? '<details style="margin-top:8px"><summary style="cursor:pointer;font-size:11px;font-weight:800;color:#a78bfa">Show Constrained LLM Polish Prompt</summary><div class="gsr-pp-prompt">' + escP(polishPrompt) + '</div><button type="button" class="gsr-pp-btn" id="gsrPpCopyPromptBtn" style="margin-top:6px;padding:4px 9px;font-size:10.5px">Copy Polish Prompt</button></details>'
-                  : "") +
-                "</div>"
-              : "") +
+            (isProjected
+              ? '<div class="gsr-pp-card"><h4><span>3. Cover Letter Locked (Simulation Mode)</span><button type="button" class="gsr-pp-btn amber" id="gsrPpEditSimBtn" style="padding:3px 8px;font-size:10px">Edit Simulation in Vault</button></h4><div style="color:#fde68a;font-size:11.5px;line-height:1.5">Cover letter generation and LLM polish prompts are locked while viewing a Future Projection so unattained skills cannot accidentally slip into a live club submission. Switch back to <b>Real CV</b> above when ready to draft a real cover letter.</div></div>'
+              : (coverLetter
+                ? '<div class="gsr-pp-card"><h4><span>3. Grounded Cover Letter Draft (Zero Hallucinations)</span><button type="button" class="gsr-pp-btn" id="gsrPpCopyLetterBtn2" style="padding:3px 8px;font-size:10px">Copy Draft</button></h4><div class="gsr-pp-letter">' + escP(coverLetter) + "</div>" +
+                  (polishPrompt
+                    ? '<details style="margin-top:8px"><summary style="cursor:pointer;font-size:11px;font-weight:800;color:#a78bfa">Show Constrained LLM Polish Prompt</summary><div class="gsr-pp-prompt">' + escP(polishPrompt) + '</div><button type="button" class="gsr-pp-btn" id="gsrPpCopyPromptBtn" style="margin-top:6px;padding:4px 9px;font-size:10.5px">Copy Polish Prompt</button></details>'
+                    : "") +
+                  "</div>"
+                : "")) +
           "</div>";
 
         document.getElementById("gsrPpCloseBtn").onclick = closePackPreviewModal;
@@ -1232,55 +1304,178 @@
         if (clBtn2) clBtn2.onclick = (ev) => copyTextToClipboard(coverLetter.replace(/\*\*/g, ""), ev.currentTarget, "Copied!");
         const prBtn = document.getElementById("gsrPpCopyPromptBtn");
         if (prBtn) prBtn.onclick = (ev) => copyTextToClipboard(polishPrompt, ev.currentTarget, "Copied Prompt!");
+        const editSimBtn = document.getElementById("gsrPpEditSimBtn");
+        if (editSimBtn) {
+          editSimBtn.onclick = () => {
+            closePackPreviewModal();
+            if (window.GSRCVVault && typeof window.GSRCVVault.openVault === "function") {
+              window.GSRCVVault.openVault(activeSlotId, true);
+            }
+          };
+        }
+
+        const switchMode = async (wantProj, btnEl) => {
+          if (btnEl) btnEl.textContent = "Scoring...";
+          try {
+            const nextPack = await api.generate_application_pack(opp, false, activeSlotId || null, !!wantProj);
+            if (nextPack && nextPack.ok) {
+              openPackPreviewModal(nextPack, { slotId: activeSlotId, slotMeta: slotMeta });
+            }
+          } catch (_) {}
+        };
+        const mReal = document.getElementById("gsrPpModeRealBtn");
+        const mSim = document.getElementById("gsrPpModeSimBtn");
+        if (mReal && isProjected) mReal.onclick = () => switchMode(false, mReal);
+        if (mSim && !isProjected) mSim.onclick = () => switchMode(true, mSim);
 
         document.getElementById("gsrPpSaveMdBtn").onclick = async (ev) => {
           const btn = ev.currentTarget;
+          const origLbl = btn.textContent;
           btn.textContent = "Saving...";
           try {
             if (api && typeof api.save_text_file === "function") {
               const res = await api.save_text_file(pack.filename || "application-pack.md", pack.markdown || "");
-              btn.textContent = res && res.saved ? "Saved!" : "Save .md";
+              btn.textContent = res && res.saved ? "Saved!" : origLbl;
             }
           } catch (_) {
-            btn.textContent = "Save .md";
+            btn.textContent = origLbl;
           }
-          setTimeout(() => { if (btn) btn.textContent = "Save .md"; }, 2000);
+          setTimeout(() => { if (btn) btn.textContent = origLbl; }, 2000);
         };
 
         bd.classList.add("open");
       }
 
+      ensurePackPreviewStyles();
+      bar.style.flexDirection = "column";
+      bar.style.alignItems = "stretch";
+
+      const rKey = roleCacheKey(opp);
+      const cmpCached = vCtx.compareCache[rKey] || null;
+      const cmpSlots = (cmpCached && Array.isArray(cmpCached.slots)) ? cmpCached.slots : [];
+      if (cmpCached && cmpCached.best_slot_id && !vCtx.selectedByRole[rKey]) {
+        vCtx.selectedByRole[rKey] = cmpCached.best_slot_id;
+      }
+      const activeSlotId = vCtx.selectedByRole[rKey] || (cmpCached ? cmpCached.best_slot_id : "") || "";
+      const activeSlotMeta = cmpSlots.find((s) => s.slot_id === activeSlotId) || cmpSlots[0] || null;
+
+      const vaultLoadedCnt = (vCtx.vault && typeof vCtx.vault.loaded_count === "number")
+        ? vCtx.vault.loaded_count
+        : (cmpSlots.length || (cvState.loaded ? 1 : 0));
+      const cvLabel = vaultLoadedCnt > 0
+        ? ("CV Vault (" + vaultLoadedCnt + "/5)")
+        : "Open CV Vault";
+
+      function renderVaultCompareStrip(cmpData) {
+        const row = document.getElementById("gsrRiVaultCompareRow");
+        if (!row) return;
+        const sls = (cmpData && Array.isArray(cmpData.slots)) ? cmpData.slots : [];
+        if (!sls.length) {
+          row.innerHTML = "";
+          return;
+        }
+        const curId = vCtx.selectedByRole[rKey] || cmpData.best_slot_id || sls[0].slot_id;
+        vCtx.selectedByRole[rKey] = curId;
+
+        const chips = sls.map((s) => {
+          const isAct = s.slot_id === curId;
+          const isBest = s.slot_id === cmpData.best_slot_id;
+          const shortNm = String(s.display_name || s.slot_id).replace(/\s*CV$/i, "").slice(0, 15);
+          const simTag = (s.projection_enabled && s.delta_pct > 0)
+            ? (' <span class="sim">(+' + escP(s.delta_pct) + "% Sim)</span>")
+            : "";
+          return (
+            '<button type="button" class="gsr-vc-chip' + (isAct ? " active" : "") + '" data-ri-slot="' + escP(s.slot_id) + '" title="' + escP(s.display_name) + ": " + escP(s.fit_pct) + "% fit (" + escP(s.essential_covered) + "/" + escP(s.essential_total) + ' Essential)">' +
+              "S" + escP(s.order) + " " + escP(shortNm) + " <b>" + escP(s.fit_pct) + "%</b>" +
+              (isBest ? '<span class="best">\u2605</span>' : "") +
+              simTag +
+            "</button>"
+          );
+        }).join("");
+
+        const surpriseHtml = (cmpData.cross_track_surprise && cmpData.surprise_note)
+          ? '<div class="gsr-vc-surprise">\u2605 ' + escP(cmpData.surprise_note) + "</div>"
+          : "";
+
+        row.innerHTML = chips + surpriseHtml;
+        row.querySelectorAll("[data-ri-slot]").forEach((btn) => {
+          btn.onclick = () => {
+            vCtx.selectedByRole[rKey] = btn.getAttribute("data-ri-slot");
+            renderVaultCompareStrip(cmpData);
+            const pBtn = document.getElementById("gsrRiPreviewPackBtn");
+            const sel = sls.find((x) => x.slot_id === vCtx.selectedByRole[rKey]);
+            if (pBtn && sel) {
+              pBtn.textContent = "Preview Pack (S" + sel.order + " \u00b7 " + sel.fit_pct + "%)";
+            }
+          };
+        });
+      }
+
+      const previewLabel = activeSlotMeta
+        ? ("Preview Pack (S" + activeSlotMeta.order + " \u00b7 " + activeSlotMeta.fit_pct + "%)")
+        : "Preview Apply Pack";
+
       bar.innerHTML =
-        '<button type="button" id="gsrRiPreviewPackBtn" style="flex:1;background:linear-gradient(135deg,#7c3aed,#5b21b6);color:#fff;border:1px solid #c4b5fd;border-radius:7px;padding:6px 9px;font-size:11px;font-weight:800;cursor:pointer;">Preview Apply Pack</button>' +
-        '<button type="button" id="gsrRiPackBtn" style="background:rgba(16,185,129,0.16);color:#a7f3d0;border:1px solid rgba(52,211,153,0.45);border-radius:7px;padding:6px 8px;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap;" title="Export full Application Pack directly via Save-As">Save .md</button>' +
-        '<button type="button" id="gsrRiCvBtn" style="background:rgba(20,184,166,0.14);color:#99f6e4;border:1px solid rgba(45,212,191,0.45);border-radius:7px;padding:6px 8px;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap;" title="Stored strictly locally in %APPDATA%">' + cvLabel.replace(/</g, "&lt;") + "</button>";
+        '<div style="display:flex;align-items:center;gap:6px;width:100%">' +
+          '<button type="button" id="gsrRiPreviewPackBtn" style="flex:1;background:linear-gradient(135deg,#7c3aed,#5b21b6);color:#fff;border:1px solid #c4b5fd;border-radius:7px;padding:6px 9px;font-size:11px;font-weight:800;cursor:pointer;">' + escP(previewLabel) + "</button>" +
+          '<button type="button" id="gsrRiPackBtn" style="background:rgba(16,185,129,0.16);color:#a7f3d0;border:1px solid rgba(52,211,153,0.45);border-radius:7px;padding:6px 8px;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap;" title="Export Real CV Application Pack directly via Save-As">Save .md</button>' +
+          '<button type="button" id="gsrRiCvBtn" style="background:rgba(20,184,166,0.14);color:#99f6e4;border:1px solid rgba(45,212,191,0.45);border-radius:7px;padding:6px 8px;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap;" title="Manage 5 specialized local CVs & Future Simulations">' + escP(cvLabel) + "</button>" +
+        "</div>" +
+        '<div id="gsrRiVaultCompareRow"></div>';
+
+      if (cmpCached) {
+        renderVaultCompareStrip(cmpCached);
+      } else if (api && typeof api.compare_role_across_vault === "function") {
+        Promise.resolve(api.compare_role_across_vault(opp)).then((cmpRes) => {
+          if (cmpRes && cmpRes.ok) {
+            vCtx.compareCache[rKey] = cmpRes;
+            renderVaultCompareStrip(cmpRes);
+            const pBtn = document.getElementById("gsrRiPreviewPackBtn");
+            const selId = vCtx.selectedByRole[rKey] || cmpRes.best_slot_id;
+            const sel = (cmpRes.slots || []).find((x) => x.slot_id === selId);
+            if (pBtn && sel) {
+              pBtn.textContent = "Preview Pack (S" + sel.order + " \u00b7 " + sel.fit_pct + "%)";
+            }
+            const cBtn = document.getElementById("gsrRiCvBtn");
+            if (cBtn && cmpRes.slots && cmpRes.slots.length) {
+              cBtn.textContent = "CV Vault (" + cmpRes.slots.length + "/5)";
+            }
+          }
+        }).catch(() => {});
+      }
 
       const previewBtn = document.getElementById("gsrRiPreviewPackBtn");
       const packBtn = document.getElementById("gsrRiPackBtn");
       const cvBtn = document.getElementById("gsrRiCvBtn");
       if (previewBtn) {
         previewBtn.onclick = async () => {
+          const origLbl = previewBtn.textContent;
           previewBtn.textContent = "Scoring CV vs Spec...";
+          const curCmp = vCtx.compareCache[rKey] || null;
+          const sid = vCtx.selectedByRole[rKey] || (curCmp ? curCmp.best_slot_id : "") || null;
+          const sMeta = (curCmp && curCmp.slots) ? (curCmp.slots.find((x) => x.slot_id === sid) || null) : null;
           try {
-            const pack = await api.generate_application_pack(opp, false);
+            const pack = await api.generate_application_pack(opp, false, sid, false);
             if (pack && pack.ok) {
-              openPackPreviewModal(pack);
+              openPackPreviewModal(pack, { slotId: sid, slotMeta: sMeta });
               const st = pack.stats || {};
-              previewBtn.textContent = st.fit_pct != null ? ("Preview (" + st.fit_pct + "% fit)") : "Preview Apply Pack";
+              previewBtn.textContent = st.fit_pct != null ? ("Preview (" + st.fit_pct + "% fit)") : origLbl;
             } else {
-              previewBtn.textContent = "Preview Apply Pack";
+              previewBtn.textContent = origLbl;
             }
           } catch (_) {
-            previewBtn.textContent = "Preview Apply Pack";
+            previewBtn.textContent = origLbl;
           }
-          setTimeout(() => { if (previewBtn) previewBtn.textContent = "Preview Apply Pack"; }, 2200);
+          setTimeout(() => { if (previewBtn) previewBtn.textContent = origLbl; }, 2200);
         };
       }
       if (packBtn) {
         packBtn.onclick = async () => {
           packBtn.textContent = "Saving...";
+          const curCmp = vCtx.compareCache[rKey] || null;
+          const sid = vCtx.selectedByRole[rKey] || (curCmp ? curCmp.best_slot_id : "") || null;
           try {
-            const res = await api.generate_application_pack(opp, true);
+            const res = await api.generate_application_pack(opp, true, sid, false);
             if (res && res.saved) {
               const st = res.stats || {};
               packBtn.textContent = st.fit_pct != null ? ("Saved " + st.fit_pct + "%") : "Saved!";
@@ -1295,6 +1490,10 @@
       }
       if (cvBtn) {
         cvBtn.onclick = async () => {
+          if (window.GSRCVVault && typeof window.GSRCVVault.openVault === "function") {
+            window.GSRCVVault.openVault();
+            return;
+          }
           const res = await api.upload_cv_dialog();
           if (res && res.ok && res.status) {
             cvState = res.status;
@@ -1305,7 +1504,17 @@
     }
 
     window.addEventListener("gsr-cv-updated", (ev) => {
-      if (ev && ev.detail) cvState = ev.detail;
+      if (ev && ev.detail) {
+        if (Array.isArray(ev.detail.slots) && window.__gsrRiVaultCtx) {
+          window.__gsrRiVaultCtx.vault = ev.detail;
+        } else {
+          cvState = ev.detail;
+        }
+      }
+      if (window.__gsrRiVaultCtx) {
+        window.__gsrRiVaultCtx.compareCache = {};
+        window.__gsrRiVaultCtx.selectedByRole = {};
+      }
       mountStrip();
     });
     window.addEventListener("pywebviewready", refreshCvState, { once: true });

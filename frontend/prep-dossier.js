@@ -850,9 +850,12 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 
-  // CV-vs-Market Skill-Gap Roadmap (Desktop CV Bank + Web Profile Fallback)
+  // CV-vs-Market Skill-Gap Roadmap (Multi-CV Vault Union / Per-Slot Leaks / Projection Impact)
   const sgState = {
     data: null,
+    vault: null,
+    scope: "portfolio_union",
+    includeProjection: true,
     filter: "all"
   };
 
@@ -866,11 +869,28 @@
         gap: 8px; padding: 9px 11px; border-radius: 9px;
         background: rgba(124, 58, 237, 0.12); border: 1px solid rgba(167, 139, 250, 0.35);
       }
+      .gsr-sg-scopebar {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
+      }
+      .gsr-sg-scope-btn {
+        border-radius: 999px; padding: 4px 10px; font-size: 10.5px; font-weight: 800; cursor: pointer;
+        border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.05); color: #cbd5e1;
+      }
+      .gsr-sg-scope-btn:hover { border-color: #a78bfa; color: #fff; }
+      .gsr-sg-scope-btn.active {
+        background: linear-gradient(135deg,#7c3aed,#5b21b6); border-color: #c4b5fd; color: #fff;
+      }
       .gsr-sg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+      .gsr-sg-impact-card {
+        background: linear-gradient(135deg, rgba(245,158,11,0.14), rgba(16,185,129,0.1));
+        border: 1px solid rgba(251,191,36,0.48); border-radius: 10px; padding: 11px 12px;
+        display: flex; flex-direction: column; gap: 8px;
+      }
       .gsr-sg-item {
         background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.09);
         border-radius: 9px; padding: 10px 11px; display: flex; flex-direction: column; gap: 6px;
       }
+      .gsr-sg-item.leak { border-color: rgba(45,212,191,0.42); background: rgba(20,184,166,0.05); }
       .gsr-sg-item-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
       .gsr-sg-name { font-size: 12.5px; font-weight: 800; color: #f8fafc; }
       .gsr-sg-tag {
@@ -879,7 +899,8 @@
       }
       .gsr-sg-tag.gap { background: rgba(244,63,94,0.18); color: #fda4af; border: 1px solid rgba(251,113,133,0.45); }
       .gsr-sg-tag.adapt { background: rgba(245,158,11,0.18); color: #fde68a; border: 1px solid rgba(251,191,36,0.45); }
-      .gsr-sg-tag.unlock { background: rgba(20,184,166,0.18); color: #5eead4; border: 1px solid rgba(45,212,191,0.45); }
+      .gsr-sg-tag.leak { background: rgba(20,184,166,0.22); color: #5eead4; border: 1px solid rgba(45,212,191,0.55); }
+      .gsr-sg-tag.unlock { background: rgba(16,185,129,0.18); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.45); }
       .gsr-sg-tag.cat { background: rgba(148,163,184,0.15); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.3); }
       .gsr-sg-note { font-size: 11px; color: #94a3b8; line-height: 1.4; }
       .gsr-sg-roles { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
@@ -914,7 +935,7 @@
       if (!opp || typeof opp !== "object") continue;
       const jd = (window.GSRSuitability && window.GSRSuitability.getStructured)
         ? window.GSRSuitability.getStructured(opp)
-        : (opp.jd_intel || {});
+        : (opp.jd_structured || opp.jd_intel || {});
       const reqs = [].concat(jd.tools_required || [], jd.badges_required || [], jd.degrees_required || []);
       const nices = [].concat(jd.tools_nice || []);
       const uniq = Array.from(new Set(reqs.concat(nices).map((x) => String(x || "").trim()).filter(Boolean)));
@@ -954,7 +975,7 @@
       for (const sk of missing) {
         const k = sk.toLowerCase();
         const cur = gapMap.get(k) || {
-          name: sk, category: "Tool / Skill", status: "gap",
+          name: sk, category: "Tool / Skill", status: "gap", is_tailoring_leak: false, covered_in_slots: [],
           bridge_note: (typeof GAP_PLAYBOOK !== "undefined" && GAP_PLAYBOOK[sk]) || "Not selected in your Quick Profile -- toggle in Prep Dossier or upload full CV on Desktop.",
           roles_count: 0, essential_count: 0, unlock_1gap_count: 0, roles: []
         };
@@ -976,6 +997,7 @@
     return {
       ok: true,
       mode: "profile_fallback",
+      scope: "profile_fallback",
       cv_loaded: false,
       cv_filename: "Browser Quick Profile (" + (state.profileSkills || []).length + " tags)",
       direct_skills_count: (state.profileSkills || []).length,
@@ -986,18 +1008,46 @@
       avg_fit_pct: fits.length ? Math.round(fits.reduce((a, b) => a + b, 0) / fits.length) : null,
       zero_gap_roles: zeroGap,
       almost_unlocked_roles: almostUnlocked,
+      tailoring_leak_count: 0,
       gaps: gaps.slice(0, 20),
       strengths: strengths.slice(0, 14),
-      quick_wins: quickWins.slice(0, 10)
+      quick_wins: quickWins.slice(0, 10),
+      projection_impact: null
     };
+  }
+
+  async function fetchVaultForSkillGap(force) {
+    if (!force && sgState.vault) return sgState.vault;
+    const api = window.pywebview && window.pywebview.api;
+    if (api && typeof api.get_cv_vault === "function") {
+      try {
+        const v = await api.get_cv_vault();
+        if (v && v.ok) { sgState.vault = v; return v; }
+      } catch (_) {}
+    }
+    if (window.location && /^https?:$/i.test(window.location.protocol)) {
+      try {
+        const r = await fetch("/api/v1/cv/vault", { cache: "no-store" });
+        if (r.ok) {
+          const v = await r.json();
+          if (v && v.ok) { sgState.vault = v; return v; }
+        }
+      } catch (_) {}
+    }
+    return null;
   }
 
   async function fetchSkillGapData(force) {
     if (!force && sgState.data) return sgState.data;
+    await fetchVaultForSkillGap(force);
     const api = window.pywebview && window.pywebview.api;
+    const sc = sgState.scope || "portfolio_union";
+    const slotArg = sc.startsWith("slot_") ? sc : null;
+    const incProj = !!sgState.includeProjection;
+
     if (api && typeof api.get_skill_gap_roadmap === "function") {
       try {
-        const res = await api.get_skill_gap_roadmap();
+        const res = await api.get_skill_gap_roadmap(sc, slotArg, incProj);
         if (res && res.ok) {
           res.mode = "desktop_cv_bank";
           sgState.data = res;
@@ -1007,7 +1057,8 @@
     }
     if (window.location && /^https?:$/i.test(window.location.protocol)) {
       try {
-        const r = await fetch("/api/v1/skill-gap", { cache: "no-store" });
+        const q = "/api/v1/skill-gap?scope=" + encodeURIComponent(sc) + "&include_projection=" + (incProj ? "1" : "0");
+        const r = await fetch(q, { cache: "no-store" });
         if (r.ok) {
           const j = await r.json();
           if (j && j.ok) {
@@ -1039,39 +1090,86 @@
 
   function paintSkillGapPane(pane, d) {
     ensureSkillGapStyles();
-    const isDesktop = !!(window.pywebview && window.pywebview.api && typeof window.pywebview.api.upload_cv_dialog === "function");
+    const isDesktop = !!(window.pywebview && window.pywebview.api && typeof window.pywebview.api.get_cv_vault === "function");
+    const vaultSlots = (sgState.vault && Array.isArray(sgState.vault.slots)) ? sgState.vault.slots : [];
+    const loadedSlots = vaultSlots.filter((s) => s.real && s.real.loaded);
+
     const allGaps = Array.isArray(d.gaps) ? d.gaps : [];
-    const shownGaps = allGaps.filter((g) => sgState.filter === "all" || g.status === sgState.filter);
+    const leakCount = allGaps.filter((x) => x.is_tailoring_leak).length;
+    const shownGaps = allGaps.filter((g) => {
+      if (sgState.filter === "all") return true;
+      if (sgState.filter === "leak") return !!g.is_tailoring_leak;
+      return g.status === sgState.filter;
+    });
     const strengths = Array.isArray(d.strengths) ? d.strengths : [];
     const quickWins = Array.isArray(d.quick_wins) ? d.quick_wins : [];
+    const imp = d.projection_impact || null;
+
+    const scopeBarHtml = loadedSlots.length
+      ? '<div class="gsr-sg-scopebar">' +
+          '<button type="button" class="gsr-sg-scope-btn' + (sgState.scope === "portfolio_union" ? " active" : "") + '" data-sg-scope="portfolio_union">All Real CVs (' + loadedSlots.length + " Union)</button>" +
+          loadedSlots.map((sl) => {
+            const pDot = (sl.projection && sl.projection.enabled) ? ' <span style="color:#fde047">\u26a1</span>' : "";
+            return '<button type="button" class="gsr-sg-scope-btn' + (sgState.scope === sl.slot_id ? " active" : "") + '" data-sg-scope="' + escHtml(sl.slot_id) + '">S' + escHtml(sl.order) + ": " + escHtml(String(sl.display_name || sl.slot_id).slice(0, 20)) + pDot + "</button>";
+          }).join("") +
+        "</div>"
+      : "";
 
     const sourceLabel = d.cv_loaded
-      ? ("Local CV Bank: " + escHtml(d.cv_filename || "Loaded") + " (" + (d.direct_skills_count || 0) + " direct" + (d.adaptable_skills_count ? (", " + d.adaptable_skills_count + " adaptable") : "") + ")")
+      ? ("Active Scope: " + escHtml(d.cv_filename || "Loaded") + " (" + (d.direct_skills_count || 0) + " direct" + (d.adaptable_skills_count ? (", " + d.adaptable_skills_count + " adaptable") : "") + ")")
       : (d.mode === "profile_fallback" ? ("Web Profile Mode: " + escHtml(d.cv_filename || "")) : "No local CV uploaded yet");
 
     const fBtn = (val, lbl) =>
       '<button type="button" class="gsr-tel-tab' + (sgState.filter === val ? " active" : "") + '" data-sg-filter="' + val + '">' + lbl + "</button>";
 
+    const impactCardHtml = (imp && imp.enabled)
+      ? '<div class="gsr-sg-impact-card">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">' +
+            '<div><div style="font-size:11.5px;font-weight:800;color:#fde68a">\u26a1 Future Simulation Impact \u2014 ' + escHtml(imp.label || "Projected") + "</div>" +
+            '<div style="font-size:10.5px;color:#cbd5e1;margin-top:2px">Simulated Additions: ' + escHtml((imp.added_skills || []).join(", ") || "Draft CV updates") + "</div></div>" +
+            '<div style="display:flex;gap:8px;align-items:center;font-size:11.5px;font-weight:800">' +
+              '<span style="color:#6ee7b7">Fit: ' + escHtml(imp.real_avg_fit_pct) + "% \u2192 " + escHtml(imp.projected_avg_fit_pct) + "% (" + (imp.avg_fit_delta >= 0 ? "+" : "") + escHtml(imp.avg_fit_delta) + "%)</span>" +
+              '<span style="color:#fde68a">0-Gap: ' + escHtml(imp.real_zero_gap_roles) + " \u2192 " + escHtml(imp.projected_zero_gap_roles) + " (" + (imp.zero_gap_delta >= 0 ? "+" : "") + escHtml(imp.zero_gap_delta) + ")</span>" +
+            "</div>" +
+          "</div>" +
+          ((imp.newly_unlocked_roles && imp.newly_unlocked_roles.length)
+            ? '<div class="gsr-sg-roles"><span style="font-size:10.5px;font-weight:800;color:#6ee7b7;margin-right:4px">Newly Unlocked 0-Gap:</span>' +
+              imp.newly_unlocked_roles.slice(0, 6).map((r) =>
+                '<button type="button" class="gsr-sg-role-chip" data-sg-rid="' + escHtml(r.id) + '" data-sg-org="' + escHtml(r.org) + '" data-sg-title="' + escHtml(r.title) + '">' +
+                  escHtml(r.org) + " \u2014 " + escHtml(String(r.title || "").slice(0, 30)) +
+                "</button>"
+              ).join("") +
+              "</div>"
+            : "") +
+        "</div>"
+      : "";
+
     const gapsHtml = shownGaps.length
       ? shownGaps.map((g) => {
           const isAdapt = g.status === "adaptable";
+          const isLeak = !!g.is_tailoring_leak;
+          const holders = Array.isArray(g.covered_in_slots) ? g.covered_in_slots : [];
+          const holderNames = holders.map((h) => h.display_name || h.slot_id).join(", ");
           const roleChips = (g.roles || []).slice(0, 6).map((r) =>
             '<button type="button" class="gsr-sg-role-chip" data-sg-rid="' + escHtml(r.id) + '" data-sg-org="' + escHtml(r.org) + '" data-sg-title="' + escHtml(r.title) + '" title="Inspect ' + escHtml(r.title) + ' at ' + escHtml(r.org) + ' (' + (r.fit_pct != null ? r.fit_pct + "% fit" : "") + ')">' +
               escHtml(r.org) + " \u2014 " + escHtml(String(r.title || "").slice(0, 34)) +
             "</button>"
           ).join("");
           return (
-            '<div class="gsr-sg-item">' +
+            '<div class="gsr-sg-item' + (isLeak ? " leak" : "") + '">' +
               '<div class="gsr-sg-item-head">' +
                 '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">' +
                   '<span class="gsr-sg-name">' + escHtml(g.name) + "</span>" +
                   '<span class="gsr-sg-tag cat">' + escHtml(g.category || "Skill") + "</span>" +
                   '<span class="gsr-sg-tag ' + (isAdapt ? "adapt" : "gap") + '">' + (isAdapt ? "Adaptable / Bridgeable" : "Direct Gap") + "</span>" +
+                  (isLeak ? '<span class="gsr-sg-tag leak">Tailoring Leak \u00b7 In: ' + escHtml(holderNames) + "</span>" : "") +
                   (g.unlock_1gap_count > 0 ? '<span class="gsr-sg-tag unlock">+' + g.unlock_1gap_count + " Instant 0-Gap Unlock</span>" : "") +
                 "</div>" +
-                '<span style="font-size:11.5px;font-weight:800;color:' + (isAdapt ? "#fde68a" : "#fda4af") + '">' + escHtml(g.roles_count) + " roles (" + escHtml(g.pct_of_market) + "%)</span>" +
+                '<span style="font-size:11.5px;font-weight:800;color:' + (isLeak ? "#5eead4" : (isAdapt ? "#fde68a" : "#fda4af")) + '">' + escHtml(g.roles_count) + " roles (" + escHtml(g.pct_of_market) + "%)</span>" +
               "</div>" +
-              (g.bridge_note ? '<div class="gsr-sg-note">' + escHtml(g.bridge_note) + "</div>" : "") +
+              (isLeak
+                ? '<div class="gsr-sg-note" style="color:#99f6e4"><b>Quick Copy-Bullet Win:</b> Already evidenced on <b>' + escHtml(holderNames) + "</b>. Add 1 concise bullet to this CV slot instead of taking a new course.</div>"
+                : (g.bridge_note ? '<div class="gsr-sg-note">' + escHtml(g.bridge_note) + "</div>" : "")) +
               (roleChips ? '<div class="gsr-sg-roles">' + roleChips + "</div>" : "") +
             "</div>"
           );
@@ -1102,30 +1200,36 @@
             "</div>"
           );
         }).join("") + "</div>"
-      : '<div style="color:#94a3b8;font-size:11.5px">Upload your CV to chart your strongest market-matched skills.</div>';
+      : '<div style="color:#94a3b8;font-size:11.5px">Upload CVs into your Vault to chart your strongest market-matched skills.</div>';
 
     pane.innerHTML =
       '<div class="gsr-sg-topbar">' +
         '<div><div style="font-size:11.5px;font-weight:800;color:#e9d5ff">' + sourceLabel + '</div>' +
         '<div style="font-size:10.5px;color:#94a3b8;margin-top:2px">Cross-referenced against ' + escHtml(d.total_roles || 0) + " live roles" + (d.roles_with_spec ? (" (" + d.roles_with_spec + " full archived specs)") : "") + "</div></div>" +
-        '<div style="display:flex;gap:6px;align-items:center">' +
-          (isDesktop ? '<button type="button" class="gsr-act-btn emerald" id="gsrSgUploadCvBtn">' + (d.cv_loaded ? "Swap CV" : "Upload CV (.pdf/.docx)") + "</button>" : "") +
+        '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' +
+          (isDesktop ? '<button type="button" class="gsr-act-btn emerald" id="gsrSgOpenVaultBtn">Manage CV Vault (' + loadedSlots.length + "/5)</button>" : "") +
+          (isDesktop && sgState.scope.startsWith("slot_") ? '<button type="button" class="gsr-act-btn" id="gsrSgSimSlotBtn" style="border-color:rgba(251,191,36,0.5);color:#fde68a">Simulate Future</button>' : "") +
           '<button type="button" class="gsr-act-btn" id="gsrSgRefreshBtn">Refresh</button>' +
         "</div>" +
       "</div>" +
+      scopeBarHtml +
+      impactCardHtml +
       '<div class="gsr-sg-grid">' +
         '<div class="gsr-dos-kpi"><div class="k">Avg Live Skill Fit</div><div class="v" style="color:#a78bfa">' + (d.avg_fit_pct != null ? (d.avg_fit_pct + "%") : "--") + "</div></div>" +
         '<div class="gsr-dos-kpi"><div class="k">Zero-Gap Roles</div><div class="v" style="color:#34d399">' + escHtml(d.zero_gap_roles || 0) + "</div></div>" +
         '<div class="gsr-dos-kpi"><div class="k">Almost Unlocked (1-2 Gaps)</div><div class="v" style="color:#fbbf24">' + escHtml(d.almost_unlocked_roles || 0) + "</div></div>" +
-        '<div class="gsr-dos-kpi"><div class="k">Archived Specs Scored</div><div class="v">' + escHtml(d.roles_with_spec || 0) + " / " + escHtml(d.total_roles || 0) + "</div></div>" +
+        (sgState.scope.startsWith("slot_")
+          ? '<div class="gsr-dos-kpi"><div class="k">Tailoring Leaks</div><div class="v" style="color:#5eead4">' + escHtml(leakCount) + "</div></div>"
+          : '<div class="gsr-dos-kpi"><div class="k">Archived Specs Scored</div><div class="v">' + escHtml(d.roles_with_spec || 0) + " / " + escHtml(d.total_roles || 0) + "</div></div>") +
       "</div>" +
       '<div class="gsr-dos-card">' +
         '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px">' +
-          '<h4 style="margin:0">Highest-ROI Skill &amp; Badge Gaps (Ranked by Roles Unlocked)</h4>' +
+          '<h4 style="margin:0">' + (sgState.scope === "portfolio_union" ? "True Portfolio Skill &amp; Badge Gaps (Across All Real CVs)" : "Slot Skill &amp; Badge Gaps (Cross-Checked Against Other CVs)") + "</h4>" +
           '<div class="gsr-tel-tabs">' +
             fBtn("all", "All (" + allGaps.length + ")") +
             fBtn("gap", "Direct Gaps (" + allGaps.filter((x) => x.status === "gap").length + ")") +
             fBtn("adaptable", "Adaptable (" + allGaps.filter((x) => x.status === "adaptable").length + ")") +
+            (leakCount > 0 ? fBtn("leak", "Tailoring Leaks (" + leakCount + ")") : "") +
           "</div>" +
         "</div>" +
         '<div style="display:flex;flex-direction:column;gap:8px">' + gapsHtml + "</div>" +
@@ -1133,6 +1237,16 @@
       '<div class="gsr-dos-card"><h4>Almost-Unlocked Roles (1-2 Missing Skills)</h4>' + qwHtml + "</div>" +
       '<div class="gsr-dos-card"><h4>Your Highest-Demand CV Strengths</h4>' + strBarsHtml + "</div>";
 
+    pane.querySelectorAll("[data-sg-scope]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const nextScope = b.getAttribute("data-sg-scope") || "portfolio_union";
+        if (nextScope === sgState.scope) return;
+        sgState.scope = nextScope;
+        sgState.filter = "all";
+        sgState.data = null;
+        renderSkillGapPane(pane, true);
+      });
+    });
     pane.querySelectorAll("[data-sg-filter]").forEach((b) => {
       b.addEventListener("click", () => {
         sgState.filter = b.getAttribute("data-sg-filter") || "all";
@@ -1146,13 +1260,25 @@
     });
     const refBtn = document.getElementById("gsrSgRefreshBtn");
     if (refBtn) {
-      refBtn.addEventListener("click", () => renderSkillGapPane(pane, true));
+      refBtn.addEventListener("click", () => {
+        sgState.vault = null;
+        renderSkillGapPane(pane, true);
+      });
     }
-    const upBtn = document.getElementById("gsrSgUploadCvBtn");
-    if (upBtn && isDesktop) {
-      upBtn.addEventListener("click", async () => {
-        const res = await window.pywebview.api.upload_cv_dialog();
-        if (res && res.ok) renderSkillGapPane(pane, true);
+    const vaultBtn = document.getElementById("gsrSgOpenVaultBtn");
+    if (vaultBtn) {
+      vaultBtn.addEventListener("click", () => {
+        if (window.GSRCVVault && typeof window.GSRCVVault.openVault === "function") {
+          window.GSRCVVault.openVault();
+        }
+      });
+    }
+    const simBtn = document.getElementById("gsrSgSimSlotBtn");
+    if (simBtn) {
+      simBtn.addEventListener("click", () => {
+        if (window.GSRCVVault && typeof window.GSRCVVault.openVault === "function") {
+          window.GSRCVVault.openVault(sgState.scope, true);
+        }
       });
     }
   }
@@ -1160,7 +1286,7 @@
   function renderSkillGapPane(pane, force) {
     if (!pane) return;
     if (force || !sgState.data) {
-      pane.innerHTML = '<div style="padding:20px;text-align:center;color:#94a3b8">Scoring your CV Evidence Bank against live opportunities &amp; archived specs...</div>';
+      pane.innerHTML = '<div style="padding:20px;text-align:center;color:#94a3b8">Scoring your CV Vault against live opportunities &amp; archived specs...</div>';
     }
     fetchSkillGapData(!!force).then((d) => {
       paintSkillGapPane(pane, d);
@@ -1178,6 +1304,7 @@
 
   window.addEventListener("gsr-cv-updated", () => {
     sgState.data = null;
+    sgState.vault = null;
     const gPane = document.getElementById("gsrSkillGapTabPane");
     if (gPane && gPane.style.display === "flex") renderSkillGapPane(gPane, true);
   });

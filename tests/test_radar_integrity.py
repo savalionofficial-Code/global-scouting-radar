@@ -1276,3 +1276,20 @@ def test_cv_vault_frontend_module_wired() -> None:
 
     sw_txt = (root / "frontend" / "sw.js").read_text(encoding="utf-8")
     assert "cv-vault.js" in sw_txt
+
+def test_cv_vault_phase3_role_inspector_and_skill_gap_wired() -> None:
+    from pathlib import Path as _Path
+
+    root = _Path(__file__).resolve().parent.parent
+    ri_txt = (root / "frontend" / "role-inspector.js").read_text(encoding="utf-8")
+    assert "compare_role_across_vault" in ri_txt
+    assert "renderVaultCompareStrip" in ri_txt
+    assert "submission_locked" in ri_txt
+    assert "SIMULATED PROJECTION" in ri_txt
+    assert "gsrPpModeSimBtn" in ri_txt
+
+    pd_txt = (root / "frontend" / "prep-dossier.js").read_text(encoding="utf-8")
+    assert "portfolio_union" in pd_txt
+    assert "is_tailoring_leak" in pd_txt
+    assert "projection_impact" in pd_txt
+    assert "data-sg-scope" in pd_txt
