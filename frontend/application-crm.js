@@ -83,6 +83,9 @@
       if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.notify_crm_updated === "function") {
         window.pywebview.api.notify_crm_updated("main");
       }
+      if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.sync_outreach_schedule === "function") {
+        window.pywebview.api.sync_outreach_schedule(crmState.outreach || []);
+      }
     } catch (_) {}
     try {
       window.dispatchEvent(new CustomEvent("gsr-crm-updated", {
@@ -1538,6 +1541,14 @@
       try { window.GSR_RENDER_ALL(); } catch (_) {}
     }
   }
+
+  window.addEventListener("pywebviewready", function () {
+    try {
+      if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.sync_outreach_schedule === "function") {
+        window.pywebview.api.sync_outreach_schedule(crmState.outreach || []);
+      }
+    } catch (_) {}
+  }, { once: true });
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountUI);
   else mountUI();

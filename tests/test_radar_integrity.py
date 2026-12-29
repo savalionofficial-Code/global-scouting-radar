@@ -1579,3 +1579,64 @@ def test_widget_expand_has_no_undefined_outdue_in_inbox() -> None:
     assert "roleDueCnt" in pipe_src
     assert 'const resizePromise = apiCall("set_widget_expanded", next);' in wc_txt
     assert "const outDueTab = getWidgetDueOutreach();" in wc_txt
+
+def test_outreach_windows_notifications_and_morning_digest(tmp_path) -> None:
+    import json as _json
+    from datetime import date as _date, datetime as _datetime, timezone as _timezone
+    from pathlib import Path as _Path
+
+    root = _Path(__file__).resolve().parent.parent
+    da_txt = (root / "desktop" / "desktop_app.py").read_text(encoding="utf-8")
+    assert "Send Outreach Digest Now" in da_txt
+    assert "Outreach Follow-Up Alerts" in da_txt
+    assert "def sync_outreach_schedule(" in da_txt
+    assert "self.check_outreach_alerts(force_digest=False)" in da_txt
+
+    crm_txt = (root / "frontend" / "application-crm.js").read_text(encoding="utf-8")
+    wc_txt = (root / "frontend" / "widget-cockpit.js").read_text(encoding="utf-8")
+    assert "sync_outreach_schedule" in crm_txt
+    assert "sync_outreach_schedule" in wc_txt
+
+    s0 = da_txt.index("# === GSR_OUTREACH_ALERTS_START ===")
+    s1 = da_txt.index("# === GSR_OUTREACH_ALERTS_END ===")
+    sync_file = tmp_path / "outreach_sync.json"
+    ns = {
+        "json": _json,
+        "Path": _Path,
+        "Any": object,
+        "date": _date,
+        "datetime": _datetime,
+        "timezone": _timezone,
+        "OUTREACH_SYNC_PATH": sync_file,
+    }
+    exec("from __future__ import annotations\n" + da_txt[s0:s1], ns)
+
+    sample = [
+        {"id": "c1", "contactName": "Alex Reid", "org": "Bolton", "roleTitle": "Analyst", "status": "sent", "nextFollowUpDate": "2026-12-28"},
+        {"id": "c2", "contactName": "Sam Lee", "org": "Sunderland", "roleTitle": "Scout", "status": "sent", "nextFollowUpDate": "2026-12-29"},
+        {"id": "c3", "contactName": "Done Person", "org": "Fulham", "roleTitle": "Lead", "status": "replied", "nextFollowUpDate": "2026-12-20"},
+    ]
+    saved = ns["save_outreach_sync_file"](sample, sync_file)
+    assert len(saved) == 3
+    assert len(ns["load_outreach_sync_file"](sync_file)) == 3
+
+    t_early = _datetime(2026, 12, 29, 8, 15)
+    toasts1, st1, sum1 = ns["evaluate_outreach_alerts"](saved, {}, now_dt=t_early, digest_hour=9)
+    assert sum1["overdue"] == 1 and sum1["due_today"] == 1 and sum1["total_due"] == 2
+    assert len(toasts1) == 1 and "2 Outreach Follow-Ups Due" in toasts1[0]["title"]
+
+    toasts2, st2, _ = ns["evaluate_outreach_alerts"](saved, st1, now_dt=_datetime(2026, 12, 29, 8, 45), digest_hour=9)
+    assert toasts2 == []
+
+    toasts3, st3, _ = ns["evaluate_outreach_alerts"](saved, st2, now_dt=_datetime(2026, 12, 29, 9, 5), digest_hour=9)
+    assert len(toasts3) == 1 and "Outreach Digest: 1 Overdue, 1 Due Today" in toasts3[0]["title"]
+    assert st3["last_digest_date"] == "2026-12-29"
+
+    toasts4, st4, _ = ns["evaluate_outreach_alerts"](saved, st3, now_dt=_datetime(2026, 12, 29, 9, 35), digest_hour=9)
+    assert toasts4 == []
+
+    toasts5, st5, sum5 = ns["evaluate_outreach_alerts"](saved, st4, now_dt=_datetime(2026, 12, 30, 0, 5), digest_hour=9)
+    assert sum5["overdue"] == 2 and len(toasts5) == 1
+
+    toasts_empty, _, _ = ns["evaluate_outreach_alerts"]([], st5, now_dt=_datetime(2026, 12, 30, 10, 0), force_digest=True)
+    assert len(toasts_empty) == 1 and "All Caught Up" in toasts_empty[0]["title"]

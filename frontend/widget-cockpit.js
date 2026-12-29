@@ -106,7 +106,9 @@
         outreach: Array.isArray(st.outreach) ? st.outreach : existing.outreach,
         prefs: (st.prefs && typeof st.prefs === "object") ? st.prefs : existing.prefs
       }));
+      const nextOut = Array.isArray(st.outreach) ? st.outreach : existing.outreach;
       apiCall("notify_crm_updated", "widget").catch(() => {});
+      apiCall("sync_outreach_schedule", nextOut).catch(() => {});
     } catch (_) {}
   }
 

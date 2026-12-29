@@ -24,7 +24,7 @@ import time
 import urllib.parse
 import urllib.request
 import webbrowser
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -69,6 +69,7 @@ APP_DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 CONFIG_PATH = APP_DATA_DIR / "config.json"
 STATE_PATH = APP_DATA_DIR / "state.json"
+OUTREACH_SYNC_PATH = APP_DATA_DIR / "outreach_sync.json"
 ICON_PATH = APP_DATA_DIR / "radar_icon.png"
 WEBVIEW_STORAGE_DIR = APP_DATA_DIR / "webview_storage"
 WEBVIEW_STORAGE_DIR.mkdir(parents=True, exist_ok=True)
@@ -84,6 +85,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "mute_sound": False,
     "notify_health_drop": True,
     "min_health_alert_pct": 85.0,
+    "notify_outreach_due": True,
+    "outreach_digest_hour": 9,
 }
 
 
@@ -238,6 +241,212 @@ def save_ui_prefs_file(raw: Any, prefs_path: Path | None = None) -> dict[str, An
     p.write_text(json.dumps(norm, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return norm
 # === GSR_UI_PREFS_END ===
+
+# === GSR_OUTREACH_ALERTS_START ===
+OUTREACH_TERMINAL_STATUSES = {"replied", "call_booked", "closed"}
+
+
+def normalize_outreach_items(raw: Any) -> list[dict[str, Any]]:
+    if not isinstance(raw, list):
+        return []
+    out: list[dict[str, Any]] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        oid = str(item.get("id") or "").strip()
+        org = str(item.get("org") or "").strip()
+        name = str(item.get("contactName") or "").strip()
+        if not oid and not org and not name:
+            continue
+        out.append({
+            "id": oid or f"out_{len(out)}",
+            "contactName": name or "Hiring Manager",
+            "contactTitle": str(item.get("contactTitle") or "").strip(),
+            "org": org or "Club",
+            "roleId": str(item.get("roleId") or "").strip(),
+            "roleTitle": str(item.get("roleTitle") or "").strip(),
+            "status": str(item.get("status") or "drafted").strip().lower(),
+            "nextFollowUpDate": str(item.get("nextFollowUpDate") or "").strip()[:10],
+            "cvSlotLabel": str(item.get("cvSlotLabel") or "").strip(),
+        })
+    return out
+
+
+def load_outreach_sync_file(sync_path: Path | None = None) -> list[dict[str, Any]]:
+    p = sync_path or OUTREACH_SYNC_PATH
+    if p.exists():
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+            if isinstance(data, dict) and isinstance(data.get("outreach"), list):
+                return normalize_outreach_items(data["outreach"])
+            if isinstance(data, list):
+                return normalize_outreach_items(data)
+        except Exception:
+            pass
+    return []
+
+
+def save_outreach_sync_file(items: Any, sync_path: Path | None = None) -> list[dict[str, Any]]:
+    norm = normalize_outreach_items(items)
+    p = sync_path or OUTREACH_SYNC_PATH
+    p.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "schema_version": "1.0",
+        "synced_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "outreach": norm,
+    }
+    p.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return norm
+
+
+def _parse_iso_date(s: str) -> date | None:
+    try:
+        parts = str(s or "").strip()[:10].split("-")
+        if len(parts) != 3:
+            return None
+        return date(int(parts[0]), int(parts[1]), int(parts[2]))
+    except Exception:
+        return None
+
+
+def evaluate_outreach_alerts(
+    items: list[dict[str, Any]],
+    alert_state: dict[str, Any] | None = None,
+    now_dt: datetime | None = None,
+    digest_hour: int = 9,
+    force_digest: bool = False,
+    alerts_enabled: bool = True,
+) -> tuple[list[dict[str, str]], dict[str, Any], dict[str, int]]:
+    now = now_dt or datetime.now()
+    today = now.date()
+    today_str = today.isoformat()
+
+    st_in = alert_state if isinstance(alert_state, dict) else {}
+    last_digest_date = str(st_in.get("last_digest_date") or "").strip()
+    raw_keys = st_in.get("notified_keys") if isinstance(st_in.get("notified_keys"), list) else []
+
+    notified_keys: set[str] = set()
+    for k in raw_keys:
+        ks = str(k or "").strip()
+        parts = ks.split("|")
+        if len(parts) == 3:
+            kd = _parse_iso_date(parts[2])
+            if kd is not None and (today - kd).days <= 7:
+                notified_keys.add(ks)
+
+    overdue_items: list[tuple[dict[str, Any], int]] = []
+    today_items: list[dict[str, Any]] = []
+
+    for it in normalize_outreach_items(items):
+        if it["status"] in OUTREACH_TERMINAL_STATUSES:
+            continue
+        due_d = _parse_iso_date(it.get("nextFollowUpDate", ""))
+        if due_d is None:
+            continue
+        diff = (due_d - today).days
+        if diff < 0:
+            overdue_items.append((it, abs(diff)))
+        elif diff == 0:
+            today_items.append(it)
+
+    overdue_items.sort(key=lambda pair: (-pair[1], pair[0]["org"].lower()))
+    today_items.sort(key=lambda x: x["org"].lower())
+
+    summary = {
+        "overdue": len(overdue_items),
+        "due_today": len(today_items),
+        "total_due": len(overdue_items) + len(today_items),
+        "total_contacts": len(items) if isinstance(items, list) else 0,
+    }
+
+    toasts: list[dict[str, str]] = []
+
+    def _fmt_entry(it: dict[str, Any], over_days: int = 0) -> str:
+        who = it.get("contactName") or "Contact"
+        org = it.get("org") or "Club"
+        tag = f"Overdue {over_days}d" if over_days > 0 else "Due Today"
+        return f"{who} @ {org} ({tag})"
+
+    want_digest = force_digest or (
+        alerts_enabled
+        and summary["total_due"] > 0
+        and now.hour >= int(digest_hour)
+        and last_digest_date != today_str
+    )
+
+    if want_digest:
+        if summary["total_due"] == 0:
+            if force_digest:
+                toasts.append({
+                    "title": "Outreach Digest: All Caught Up",
+                    "message": f"0 overdue or due-today follow-ups across {summary['total_contacts']} logged contact(s).",
+                })
+        else:
+            head_bits = []
+            if summary["overdue"]:
+                head_bits.append(f"{summary['overdue']} Overdue")
+            if summary["due_today"]:
+                head_bits.append(f"{summary['due_today']} Due Today")
+            title = "Outreach Digest: " + ", ".join(head_bits)
+            preview_lines = [_fmt_entry(it, d) for it, d in overdue_items[:2]]
+            rem = 3 - len(preview_lines)
+            if rem > 0:
+                preview_lines.extend(_fmt_entry(it, 0) for it in today_items[:rem])
+            extra = summary["total_due"] - len(preview_lines)
+            msg = "; ".join(preview_lines) + (f" (+{extra} more)" if extra > 0 else "")
+            toasts.append({"title": title, "message": msg})
+            last_digest_date = today_str
+            for it, _d in overdue_items:
+                notified_keys.add(f"{it['id']}|overdue|{today_str}")
+            for it in today_items:
+                notified_keys.add(f"{it['id']}|today|{today_str}")
+
+    elif alerts_enabled and summary["total_due"] > 0:
+        fresh_over: list[tuple[dict[str, Any], int]] = []
+        fresh_today: list[dict[str, Any]] = []
+        for it, d in overdue_items:
+            k = f"{it['id']}|overdue|{today_str}"
+            if k not in notified_keys:
+                fresh_over.append((it, d))
+                notified_keys.add(k)
+        for it in today_items:
+            k = f"{it['id']}|today|{today_str}"
+            if k not in notified_keys:
+                fresh_today.append(it)
+                notified_keys.add(k)
+
+        total_fresh = len(fresh_over) + len(fresh_today)
+        if total_fresh == 1:
+            if fresh_over:
+                it, d = fresh_over[0]
+                toasts.append({
+                    "title": f"Outreach Overdue ({d}d)",
+                    "message": f"{it['contactName']} @ {it['org']}" + (f" -- {it['roleTitle']}" if it["roleTitle"] else ""),
+                })
+            else:
+                it = fresh_today[0]
+                toasts.append({
+                    "title": "Outreach Follow-Up Due Today",
+                    "message": f"{it['contactName']} @ {it['org']}" + (f" -- {it['roleTitle']}" if it["roleTitle"] else ""),
+                })
+        elif total_fresh > 1:
+            preview = [_fmt_entry(it, d) for it, d in fresh_over[:2]]
+            rem = 3 - len(preview)
+            if rem > 0:
+                preview.extend(_fmt_entry(it, 0) for it in fresh_today[:rem])
+            extra = total_fresh - len(preview)
+            toasts.append({
+                "title": f"{total_fresh} Outreach Follow-Ups Due",
+                "message": "; ".join(preview) + (f" (+{extra} more)" if extra > 0 else ""),
+            })
+
+    next_state = {
+        "last_digest_date": last_digest_date,
+        "notified_keys": sorted(notified_keys),
+    }
+    return toasts, next_state, summary
+# === GSR_OUTREACH_ALERTS_END ===
+
 
 class DualRootHTTPHandler(http.server.SimpleHTTPRequestHandler):
     extensions_map = {
@@ -675,6 +884,8 @@ class ScoutingRadarController:
         self.data_dir = data_dir
         self.state = load_json(STATE_PATH, {"seen_ids": [], "dismissed_ids": [], "gates": {}})
         self.seen_ids: set[str] = set(self.state.get("seen_ids", []))
+        self.outreach_alert_state: dict[str, Any] = dict(self.state.get("outreach_alerts") or {})
+        self.outreach_due_summary: dict[str, int] = {"overdue": 0, "due_today": 0, "total_due": 0, "total_contacts": 0}
         self.dismissed_ids: set[str] = set(self.state.get("dismissed_ids", []))
         self.synced_gates: dict[str, Any] = dict(self.state.get("gates", {}) or {})
 
@@ -705,6 +916,7 @@ class ScoutingRadarController:
                 "seen_ids": sorted(self.seen_ids),
                 "dismissed_ids": sorted(self.dismissed_ids),
                 "gates": self.synced_gates,
+                "outreach_alerts": self.outreach_alert_state,
             },
         )
 
@@ -925,6 +1137,65 @@ class ScoutingRadarController:
                 self.synced_gates = dict(payload["gates"])
             self._save_state()
         return {"ok": True, "dismissed_count": len(self.dismissed_ids)}
+
+    def sync_outreach_schedule(self, items: Any) -> dict[str, Any]:
+        try:
+            saved = save_outreach_sync_file(items)
+            summary = self.check_outreach_alerts(force_digest=False, items_override=saved)
+            return {"ok": True, "summary": summary}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def check_outreach_alerts(
+        self,
+        force_digest: bool = False,
+        items_override: list[dict[str, Any]] | None = None,
+    ) -> dict[str, int]:
+        items = items_override if items_override is not None else load_outreach_sync_file()
+        alerts_enabled = bool(self.config.get("notify_outreach_due", True))
+        digest_hour = int(self.config.get("outreach_digest_hour", 9) or 9)
+        with self._lock:
+            toasts, next_state, summary = evaluate_outreach_alerts(
+                items,
+                alert_state=self.outreach_alert_state,
+                digest_hour=digest_hour,
+                force_digest=force_digest,
+                alerts_enabled=alerts_enabled,
+            )
+            self.outreach_due_summary = summary
+            if next_state != self.outreach_alert_state:
+                self.outreach_alert_state = next_state
+                self._save_state()
+        for t in toasts:
+            self.send_toast(t["title"], t["message"])
+        if self.tray_icon:
+            try:
+                self.tray_icon.update_menu()
+            except Exception:
+                pass
+        return summary
+
+    def toggle_outreach_alerts(self, *_: Any) -> bool:
+        nxt = not bool(self.config.get("notify_outreach_due", True))
+        self.config["notify_outreach_due"] = nxt
+        save_json(CONFIG_PATH, self.config)
+        if self.tray_icon:
+            try:
+                self.tray_icon.update_menu()
+            except Exception:
+                pass
+        return nxt
+
+    def open_outreach_from_tray(self, *_: Any) -> None:
+        self.show_full_app(open_health=False)
+        if self.full_window is not None:
+            filt = "due" if self.outreach_due_summary.get("total_due", 0) > 0 else "all"
+            detail = json.dumps({"roleId": "", "filter": filt})
+            js = f"setTimeout(function(){{ window.dispatchEvent(new CustomEvent('gsr-open-outreach-crm', {{ detail: {detail} }})); }}, 140);"
+            try:
+                self.full_window.evaluate_js(js)
+            except Exception:
+                pass
 
     def trigger_manual_check(self, *_: Any) -> None:
         self.check_now_event.set()
@@ -1214,6 +1485,7 @@ class ScoutingRadarController:
         if self.stop_event.wait(2.0):
             return
         self.check_feed_once(manual=False)
+        self.check_outreach_alerts(force_digest=False)
 
         while not self.stop_event.is_set():
             interval_sec = max(60, int(self.config.get("poll_interval_minutes", 30)) * 60)
@@ -1223,8 +1495,10 @@ class ScoutingRadarController:
             if triggered:
                 self.check_now_event.clear()
                 self.check_feed_once(manual=True)
+                self.check_outreach_alerts(force_digest=False)
             else:
                 self.check_feed_once(manual=False)
+                self.check_outreach_alerts(force_digest=False)
 
     def quit_app(self, *_: Any) -> None:
         self.is_quitting = True
@@ -1843,6 +2117,19 @@ def build_tray(controller: ScoutingRadarController, icon_img: Image.Image) -> py
         ),
         pystray.Menu.SEPARATOR,
         pystray.MenuItem("Check Feed & Health Now", controller.trigger_manual_check),
+        pystray.MenuItem(
+            lambda _: f"Outreach Follow-Ups ({controller.outreach_due_summary.get('total_due', 0)} Due)",
+            controller.open_outreach_from_tray,
+        ),
+        pystray.MenuItem(
+            "Send Outreach Digest Now",
+            lambda *_: controller.check_outreach_alerts(force_digest=True),
+        ),
+        pystray.MenuItem(
+            "Outreach Follow-Up Alerts",
+            controller.toggle_outreach_alerts,
+            checked=lambda item: bool(controller.config.get("notify_outreach_due", True)),
+        ),
         pystray.MenuItem("Alert Filter", alert_submenu),
         pystray.MenuItem("Open GitHub Actions", lambda *_: webbrowser.open(DEFAULT_ACTIONS_URL)),
         pystray.Menu.SEPARATOR,
