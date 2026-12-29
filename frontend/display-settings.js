@@ -6,7 +6,9 @@
     draft: null,
     dirty: false,
     toastMsg: "",
-    toastKind: "info"
+    toastKind: "info",
+    pos: null,
+    dragging: false
   };
 
   function engine() {
@@ -24,17 +26,17 @@
   function setToast(msg, kind) {
     state.toastMsg = msg || "";
     state.toastKind = kind || "info";
-    const el = document.getElementById("gsrDsToast");
+    const el = document.getElementById("gsrDsToastInline");
     if (el) {
       el.textContent = state.toastMsg;
-      el.className = "gsr-ds-toast" + (state.toastMsg ? (" show " + state.toastKind) : "");
+      el.className = "gsr-ds-toast-inline" + (state.toastMsg ? (" show " + state.toastKind) : "");
     }
     if (state.toastMsg) {
       setTimeout(() => {
         if (state.toastMsg === msg) {
           state.toastMsg = "";
-          const cur = document.getElementById("gsrDsToast");
-          if (cur) cur.className = "gsr-ds-toast";
+          const cur = document.getElementById("gsrDsToastInline");
+          if (cur) cur.className = "gsr-ds-toast-inline";
         }
       }, 3600);
     }
@@ -47,44 +49,53 @@
     st.textContent = `
       #gsrDisplaySettingsBackdrop {
         position: fixed; inset: 0; z-index: 10045;
-        background: var(--gsr-backdrop, rgba(6, 5, 14, 0.8));
-        backdrop-filter: blur(var(--gsr-blur, 5px));
-        display: none; align-items: center; justify-content: center; padding: 16px;
+        background: transparent !important;
+        backdrop-filter: none !important;
+        pointer-events: none;
+        display: none;
       }
-      #gsrDisplaySettingsBackdrop.open { display: flex; }
+      #gsrDisplaySettingsBackdrop.open { display: block; }
 
       #gsrDisplaySettingsModal {
-        width: min(1120px, 96vw); max-height: 92vh; overflow: hidden;
+        position: fixed;
+        pointer-events: auto;
+        width: min(980px, 92vw); max-height: 86vh; overflow: hidden;
         background: var(--gsr-bg-modal, #110e1f);
         color: var(--gsr-text-primary, #f8fafc);
-        border: 1px solid var(--gsr-border-strong, rgba(167, 139, 250, 0.45));
+        border: 1.5px solid var(--gsr-border-strong, rgba(167, 139, 250, 0.55));
         border-radius: var(--gsr-radius-modal, 14px);
-        box-shadow: var(--gsr-shadow-modal, 0 24px 70px rgba(0, 0, 0, 0.72));
+        box-shadow: 0 24px 68px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--gsr-border-subtle);
         display: flex; flex-direction: column;
       }
+      #gsrDisplaySettingsModal.dragging {
+        user-select: none;
+        box-shadow: 0 32px 84px rgba(0, 0, 0, 0.68), 0 0 0 2px var(--gsr-accent);
+      }
+
       .gsr-ds-hdr {
-        padding: 13px 16px;
+        padding: 12px 15px;
         border-bottom: 1px solid var(--gsr-border-subtle, rgba(255,255,255,0.11));
         display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+        cursor: grab; user-select: none;
       }
-      .gsr-ds-hdr h3 { margin: 0; font-size: 15px; font-weight: 800; color: var(--gsr-text-primary); }
-      .gsr-ds-hdr .sub { font-size: 11px; color: var(--gsr-text-secondary); margin-top: 3px; }
+      .gsr-ds-hdr:active { cursor: grabbing; }
+      .gsr-ds-hdr-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+      .gsr-ds-grip {
+        font-size: 15px; letter-spacing: -2px; color: var(--gsr-text-muted);
+        padding: 2px 5px; border-radius: 5px; background: var(--gsr-pill-bg);
+        border: 1px solid var(--gsr-pill-border); line-height: 1; flex-shrink: 0;
+      }
+      .gsr-ds-hdr h3 { margin: 0; font-size: 14.5px; font-weight: 800; color: var(--gsr-text-primary); }
+      .gsr-ds-hdr .sub { font-size: 10.5px; color: var(--gsr-text-secondary); margin-top: 2px; }
+      .gsr-ds-hdr-right { display: flex; align-items: center; gap: 6px; }
 
       .gsr-ds-body {
-        padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
+        padding: 13px 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
       }
-      .gsr-ds-toast {
-        display: none; padding: 8px 12px; border-radius: 8px; font-size: 11.5px; font-weight: 700;
-      }
-      .gsr-ds-toast.show { display: block; }
-      .gsr-ds-toast.info { background: var(--gsr-accent-soft); border: 1px solid var(--gsr-accent-border); color: var(--gsr-text-primary); }
-      .gsr-ds-toast.ok { background: var(--gsr-ok-bg); border: 1px solid var(--gsr-ok-border); color: var(--gsr-ok-text); }
-      .gsr-ds-toast.warn { background: var(--gsr-warn-bg); border: 1px solid var(--gsr-warn-border); color: var(--gsr-warn-text); }
-      .gsr-ds-toast.err { background: var(--gsr-gap-bg); border: 1px solid var(--gsr-gap-border); color: var(--gsr-gap-text); }
 
       .gsr-ds-controls {
-        display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
-        padding: 10px 12px; border-radius: var(--gsr-radius-card, 10px);
+        display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+        padding: 9px 11px; border-radius: var(--gsr-radius-card, 10px);
         background: var(--gsr-bg-surface); border: 1px solid var(--gsr-border-subtle);
       }
       .gsr-ds-ctrl-group {
@@ -112,8 +123,8 @@
       .gsr-ds-toggle input { accent-color: var(--gsr-accent); cursor: pointer; }
 
       .gsr-ds-row {
-        display: flex; flex-direction: column; gap: 8px;
-        padding: 11px 12px; border-radius: var(--gsr-radius-card, 11px);
+        display: flex; flex-direction: column; gap: 7px;
+        padding: 10px 11px; border-radius: var(--gsr-radius-card, 11px);
         background: var(--gsr-bg-surface); border: 1px solid var(--gsr-border-subtle);
       }
       .gsr-ds-row-head {
@@ -125,23 +136,23 @@
       .gsr-ds-grid5 {
         display: grid;
         grid-template-columns: repeat(5, minmax(0, 1fr));
-        gap: 10px;
+        gap: 9px;
       }
-      @media (max-width: 860px) {
+      @media (max-width: 820px) {
         .gsr-ds-grid5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       }
 
       .gsr-ds-item {
-        display: flex; flex-direction: column; gap: 5px; cursor: pointer;
+        display: flex; flex-direction: column; gap: 4px; cursor: pointer;
         background: transparent; border: none; padding: 0; text-align: left; color: inherit;
       }
       .gsr-ds-item-name {
         display: flex; align-items: center; justify-content: space-between; gap: 4px;
-        font-size: 11px; font-weight: 800; color: var(--gsr-text-primary);
+        font-size: 10.5px; font-weight: 800; color: var(--gsr-text-primary);
         padding: 0 2px;
       }
       .gsr-ds-item-badge {
-        font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 999px;
+        font-size: 8.5px; font-weight: 800; padding: 1px 5px; border-radius: 999px;
         text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap;
       }
       .gsr-ds-item-badge.saved {
@@ -152,27 +163,27 @@
       }
 
       .gsr-ds-swatch {
-        position: relative; height: 92px; overflow: hidden;
+        position: relative; height: 86px; overflow: hidden;
         border-radius: 10px; border: 2px solid transparent;
         display: flex; flex-direction: column; justify-content: space-between;
-        padding: 7px; box-sizing: border-box;
+        padding: 6px; box-sizing: border-box;
         transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
       }
       .gsr-ds-item:hover .gsr-ds-swatch { transform: translateY(-2px); }
       .gsr-ds-item.selected .gsr-ds-swatch {
         border-color: var(--gsr-accent, #8b5cf6);
-        box-shadow: 0 0 0 2px var(--gsr-accent-soft, rgba(139,92,246,0.35)), 0 8px 20px rgba(0,0,0,0.32);
+        box-shadow: 0 0 0 2px var(--gsr-accent-soft, rgba(139,92,246,0.35)), 0 8px 20px rgba(0,0,0,0.28);
       }
 
       .gsr-ds-sw-hdr {
         display: flex; align-items: center; justify-content: space-between; gap: 4px;
-        padding: 3px 5px; border-radius: 5px; font-size: 8.5px; font-weight: 800;
+        padding: 3px 5px; border-radius: 5px; font-size: 8px; font-weight: 800;
       }
       .gsr-ds-sw-dots { display: inline-flex; gap: 3px; }
       .gsr-ds-sw-dot { width: 5px; height: 5px; border-radius: 50%; display: inline-block; }
 
       .gsr-ds-sw-card {
-        padding: 5px 6px; border-radius: 6px; display: flex; flex-direction: column; gap: 4px;
+        padding: 4px 6px; border-radius: 6px; display: flex; flex-direction: column; gap: 4px;
       }
       .gsr-ds-sw-tabs { display: flex; gap: 4px; align-items: center; }
       .gsr-ds-sw-tab {
@@ -186,15 +197,23 @@
       }
 
       .gsr-ds-ftr {
-        padding: 11px 16px;
+        padding: 10px 15px;
         border-top: 1px solid var(--gsr-border-subtle);
         background: var(--gsr-bg-elevated);
         display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
       }
       .gsr-ds-status {
-        font-size: 11.5px; color: var(--gsr-text-secondary); line-height: 1.4;
+        font-size: 11px; color: var(--gsr-text-secondary); line-height: 1.4;
+        display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
       }
       .gsr-ds-status b { color: var(--gsr-text-primary); }
+      .gsr-ds-toast-inline {
+        display: none; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 800;
+      }
+      .gsr-ds-toast-inline.show { display: inline-block; }
+      .gsr-ds-toast-inline.ok { background: var(--gsr-ok-bg); border: 1px solid var(--gsr-ok-border); color: var(--gsr-ok-text); }
+      .gsr-ds-toast-inline.warn { background: var(--gsr-warn-bg); border: 1px solid var(--gsr-warn-border); color: var(--gsr-warn-text); }
+      .gsr-ds-toast-inline.err { background: var(--gsr-gap-bg); border: 1px solid var(--gsr-gap-border); color: var(--gsr-gap-text); }
       .gsr-ds-ftr-acts { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
 
       .gsr-ds-btn {
@@ -228,6 +247,86 @@
       }
     `;
     document.head.appendChild(st);
+  }
+
+  function clampPosition(left, top, modalEl) {
+    const vw = window.innerWidth || 1280;
+    const vh = window.innerHeight || 800;
+    const rect = modalEl ? modalEl.getBoundingClientRect() : { width: 920, height: 640 };
+    const w = rect.width || 920;
+    const minLeft = Math.min(8, -(w - 140));
+    const maxLeft = Math.max(8, vw - 140);
+    const minTop = 8;
+    const maxTop = Math.max(8, vh - 58);
+    return {
+      left: Math.round(Math.max(minLeft, Math.min(maxLeft, left))),
+      top: Math.round(Math.max(minTop, Math.min(maxTop, top)))
+    };
+  }
+
+  function applyModalPosition(modalEl) {
+    if (!modalEl) return;
+    if (!state.pos) {
+      const vw = window.innerWidth || 1280;
+      const vh = window.innerHeight || 800;
+      const w = Math.min(980, Math.round(vw * 0.92));
+      const h = Math.min(680, Math.round(vh * 0.86));
+      state.pos = {
+        left: Math.max(12, Math.round((vw - w) / 2)),
+        top: Math.max(16, Math.round((vh - h) / 2))
+      };
+    } else {
+      state.pos = clampPosition(state.pos.left, state.pos.top, modalEl);
+    }
+    modalEl.style.left = state.pos.left + "px";
+    modalEl.style.top = state.pos.top + "px";
+  }
+
+  function centerModal() {
+    state.pos = null;
+    applyModalPosition(document.getElementById("gsrDisplaySettingsModal"));
+  }
+
+  function bindHeaderDrag(modalEl) {
+    const hdr = modalEl.querySelector(".gsr-ds-hdr");
+    if (!hdr) return;
+
+    hdr.ondblclick = (ev) => {
+      if (ev.target && ev.target.closest("button")) return;
+      centerModal();
+    };
+
+    hdr.onpointerdown = (ev) => {
+      if (ev.button !== 0) return;
+      if (ev.target && ev.target.closest("button")) return;
+      const rect = modalEl.getBoundingClientRect();
+      const startX = ev.clientX;
+      const startY = ev.clientY;
+      const origLeft = rect.left;
+      const origTop = rect.top;
+      state.dragging = true;
+      modalEl.classList.add("dragging");
+
+      const onMove = (mv) => {
+        if (!state.dragging) return;
+        const clamped = clampPosition(origLeft + (mv.clientX - startX), origTop + (mv.clientY - startY), modalEl);
+        state.pos = clamped;
+        modalEl.style.left = clamped.left + "px";
+        modalEl.style.top = clamped.top + "px";
+      };
+
+      const onUp = () => {
+        state.dragging = false;
+        modalEl.classList.remove("dragging");
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onUp);
+      };
+
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onUp);
+    };
   }
 
   function swatchBackgroundStyle(themeId, skin) {
@@ -324,9 +423,6 @@
       bd = document.createElement("div");
       bd.id = "gsrDisplaySettingsBackdrop";
       bd.innerHTML = '<div id="gsrDisplaySettingsModal"></div>';
-      bd.addEventListener("click", (ev) => {
-        if (ev.target === bd) closeModal(true);
-      });
       document.body.appendChild(bd);
     }
     return bd;
@@ -351,6 +447,7 @@
       modal.innerHTML = '<div class="gsr-ds-hdr"><h3>Display Settings</h3><button type="button" class="gsr-ds-btn" id="gsrDsCloseBtn">\u00d7</button></div><div class="gsr-ds-body">Theme engine unavailable.</div>';
       document.getElementById("gsrDsCloseBtn").onclick = () => closeModal(false);
       bd.classList.add("open");
+      applyModalPosition(modal);
       return;
     }
 
@@ -384,19 +481,24 @@
       '<button type="button" class="' + (state.draft.pattern_intensity === val ? "active" : "") + '" data-ds-pat="' + val + '">' + lbl + "</button>";
 
     const statusLine = state.dirty
-      ? ("Saved Default: <b>" + esc(savedTheme.name) + " \u00b7 " + esc(savedSkin.name) + "</b> \u2192 Previewing: <b>" + esc(draftTheme.name) + " \u00b7 " + esc(draftSkin.name) + "</b>")
-      : ("Active Default: <b>" + esc(savedTheme.name) + " \u00b7 " + esc(savedSkin.name) + "</b> (memorized for next launch &amp; synced to Companion Widget)");
+      ? ("Default: <b>" + esc(savedTheme.name) + " \u00b7 " + esc(savedSkin.name) + "</b> \u2192 Live Preview (Map + Widget): <b>" + esc(draftTheme.name) + " \u00b7 " + esc(draftSkin.name) + "</b>")
+      : ("Active Default: <b>" + esc(savedTheme.name) + " \u00b7 " + esc(savedSkin.name) + "</b> (memorized for launch &amp; Companion Widget)");
 
     modal.innerHTML =
-      '<div class="gsr-ds-hdr">' +
-        "<div>" +
-          "<h3>Settings \u2014 Display &amp; Visual Defaults</h3>" +
-          '<div class="sub">Click any of the 25 styles (5 themes \u00d7 5 skins) to preview live, then Save as Default to memorize across launches &amp; Companion Widget</div>' +
+      '<div class="gsr-ds-hdr" title="Drag to move Display Settings anywhere on screen (double-click to center)">' +
+        '<div class="gsr-ds-hdr-left">' +
+          '<span class="gsr-ds-grip" aria-hidden="true">\u22ee\u22ee</span>' +
+          "<div>" +
+            "<h3>Settings \u2014 Display &amp; Visual Defaults</h3>" +
+            '<div class="sub">Drag header to move aside while previewing live on Map &amp; Companion Widget \u00b7 Double-click header to re-center</div>' +
+          "</div>" +
         "</div>" +
-        '<button type="button" class="gsr-ds-btn" id="gsrDsCloseBtn">\u00d7</button>' +
+        '<div class="gsr-ds-hdr-right">' +
+          '<button type="button" class="gsr-ds-btn" id="gsrDsCenterBtn" style="padding:4px 8px;font-size:10.5px" title="Re-center window">Center</button>' +
+          '<button type="button" class="gsr-ds-btn" id="gsrDsCloseBtn">\u00d7</button>' +
+        "</div>" +
       "</div>" +
       '<div class="gsr-ds-body">' +
-        '<div id="gsrDsToast" class="gsr-ds-toast' + (state.toastMsg ? (" show " + state.toastKind) : "") + '">' + esc(state.toastMsg) + "</div>" +
         '<div class="gsr-ds-controls">' +
           '<div class="gsr-ds-ctrl-group">' +
             "<span>Pattern Intensity:</span>" +
@@ -414,7 +516,10 @@
         rowsHtml +
       "</div>" +
       '<div class="gsr-ds-ftr">' +
-        '<div class="gsr-ds-status">' + statusLine + "</div>" +
+        '<div class="gsr-ds-status">' +
+          "<span>" + statusLine + "</span>" +
+          '<span id="gsrDsToastInline" class="gsr-ds-toast-inline' + (state.toastMsg ? (" show " + state.toastKind) : "") + '">' + esc(state.toastMsg) + "</span>" +
+        "</div>" +
         '<div class="gsr-ds-ftr-acts">' +
           '<button type="button" class="gsr-ds-btn" id="gsrDsResetBtn">Reset Default</button>' +
           '<button type="button" class="gsr-ds-btn" id="gsrDsRevertBtn"' + (state.dirty ? "" : " disabled") + ">Revert</button>" +
@@ -425,8 +530,10 @@
     const nextBody = modal.querySelector(".gsr-ds-body");
     if (nextBody && prevScrollTop > 0) nextBody.scrollTop = prevScrollTop;
 
-    bindModalEvents(modal);
     bd.classList.add("open");
+    applyModalPosition(modal);
+    bindHeaderDrag(modal);
+    bindModalEvents(modal);
     state.open = true;
   }
 
@@ -435,6 +542,8 @@
     if (!eng) return;
 
     document.getElementById("gsrDsCloseBtn").onclick = () => closeModal(true);
+    const ctrBtn = document.getElementById("gsrDsCenterBtn");
+    if (ctrBtn) ctrBtn.onclick = centerModal;
 
     modal.querySelectorAll("[data-ds-skin]").forEach((btn) => {
       btn.onclick = () => {
@@ -478,7 +587,7 @@
     if (revBtn) {
       revBtn.onclick = () => {
         state.draft = eng.revertPreview();
-        setToast("Reverted to saved default style.", "warn");
+        setToast("Reverted to saved default.", "warn");
         renderModal();
       };
     }
@@ -488,7 +597,7 @@
       resetBtn.onclick = async () => {
         const res = await eng.resetToDefault();
         state.draft = (res && res.prefs) ? res.prefs : eng.getSavedPrefs();
-        setToast("Restored factory default (Plain Theme \u00b7 Purple Skin).", "ok");
+        setToast("Restored Plain \u00b7 Purple Skin.", "ok");
         renderModal();
       };
     }
@@ -502,7 +611,7 @@
           state.draft = res.prefs || eng.getSavedPrefs();
           const sk = eng.getSkinMeta(state.draft.skin);
           const th = eng.THEME_INDEX[state.draft.theme];
-          setToast("Memorized '" + th.name + " \u00b7 " + sk.name + "' as your new default!", "ok");
+          setToast("Memorized " + th.name + " \u00b7 " + sk.name + "!", "ok");
           renderModal();
         } else {
           setToast("Save failed: " + String((res && res.error) || "Unknown error"), "err");
@@ -542,7 +651,10 @@
     btn.className = "gsr-ds-topbtn";
     btn.title = "Open Display Settings (5x5 Themes & Skins)";
     btn.textContent = "\u2699 Settings";
-    btn.addEventListener("click", openModal);
+    btn.addEventListener("click", () => {
+      if (state.open) closeModal(true);
+      else openModal();
+    });
 
     const anchor =
       document.getElementById("gsrCvVaultBtn") ||
@@ -578,6 +690,10 @@
       }
     });
 
+    window.addEventListener("resize", () => {
+      if (state.open) applyModalPosition(document.getElementById("gsrDisplaySettingsModal"));
+    });
+
     window.addEventListener("gsr-open-display-settings", () => {
       openModal();
     });
@@ -605,6 +721,7 @@
 
   window.GSRDisplaySettings = {
     open: openModal,
-    close: () => closeModal(true)
+    close: () => closeModal(true),
+    center: centerModal
   };
 })();

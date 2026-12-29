@@ -1445,3 +1445,39 @@ def test_theme_phase3_widget_gear_basemap_sync_and_harmonization() -> None:
     da_txt = (root / "desktop" / "desktop_app.py").read_text(encoding="utf-8")
     assert "def open_display_settings(" in da_txt
     assert "_is_light_doc" in da_txt
+
+def test_theme_light_skin_clarity_draggable_settings_and_widget_live_preview() -> None:
+    from pathlib import Path as _Path
+
+    root = _Path(__file__).resolve().parent.parent
+    html_txt = (root / "frontend" / "global-scouting-map.html").read_text(encoding="utf-8")
+    assert "--bg: var(--gsr-bg-canvas" in html_txt
+    assert "--text: var(--gsr-text-primary" in html_txt
+
+    css_txt = (root / "frontend" / "theme-tokens.css").read_text(encoding="utf-8")
+    for sel in (
+        ".ck-head",
+        ".ck-tabs",
+        ".rc-title",
+        ".rc-org",
+        ".rchip.fresh",
+        ".act-btn",
+        ".sidebar .card-title",
+        ".sidebar .card-org",
+        ".sidebar .badge-paid",
+    ):
+        assert sel in css_txt, f"Missing clarity selector {sel} in theme-tokens.css"
+
+    ds_txt = (root / "frontend" / "display-settings.js").read_text(encoding="utf-8")
+    assert "pointer-events: none" in ds_txt
+    assert "bindHeaderDrag" in ds_txt
+    assert "onpointerdown" in ds_txt
+    assert "gsrDsCenterBtn" in ds_txt
+
+    te_txt = (root / "frontend" / "theme-engine.js").read_text(encoding="utf-8")
+    assert "preview_ui_prefs" in te_txt
+    assert "gsr-theme-preview" in te_txt
+
+    da_txt = (root / "desktop" / "desktop_app.py").read_text(encoding="utf-8")
+    assert "def preview_ui_prefs(" in da_txt
+    assert "gsr-theme-preview" in da_txt

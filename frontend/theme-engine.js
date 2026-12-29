@@ -407,12 +407,23 @@
     return { ok: true, persisted: "localStorage", prefs: norm };
   }
 
+  function _forwardWidgetPreview(prefs) {
+    const api = window.pywebview && window.pywebview.api;
+    if (api && typeof api.preview_ui_prefs === "function") {
+      try { api.preview_ui_prefs(prefs); } catch (_) {}
+    }
+  }
+
   function previewPrefs(nextPrefs) {
-    return applyPrefs(nextPrefs, { preview: true });
+    const norm = applyPrefs(nextPrefs, { preview: true });
+    _forwardWidgetPreview(norm);
+    return norm;
   }
 
   function revertPreview() {
-    return applyPrefs(savedPrefs, { preview: false });
+    const norm = applyPrefs(savedPrefs, { preview: false });
+    _forwardWidgetPreview(norm);
+    return norm;
   }
 
   async function resetToDefault() {
@@ -438,6 +449,12 @@
   window.addEventListener("gsr-theme-updated", (ev) => {
     if (ev && ev.detail) {
       applyPrefs(ev.detail, { preview: false });
+    }
+  });
+
+  window.addEventListener("gsr-theme-preview", (ev) => {
+    if (ev && ev.detail) {
+      applyPrefs(ev.detail, { preview: true });
     }
   });
 

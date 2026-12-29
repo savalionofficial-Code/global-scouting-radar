@@ -1469,6 +1469,20 @@ class DesktopJSBridge:
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 
+    def preview_ui_prefs(self, prefs: dict[str, Any]) -> dict[str, Any]:
+        try:
+            norm = normalize_ui_prefs(prefs)
+            win = getattr(self._ctrl, "widget_window", None)
+            if win is not None:
+                js = f"window.dispatchEvent(new CustomEvent('gsr-theme-preview', {{ detail: {json.dumps(norm)} }}));"
+                try:
+                    win.evaluate_js(js)
+                except Exception:
+                    pass
+            return {"ok": True, "prefs": norm}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
     def save_ui_prefs(self, prefs: dict[str, Any]) -> dict[str, Any]:
         try:
             saved = save_ui_prefs_file(prefs)

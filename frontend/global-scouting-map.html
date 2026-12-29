@@ -8,20 +8,20 @@
 <title>Global Football Scouting &amp; Analysis Radar</title>
 <style>
   :root {
-    --bg: #0b1120;
-    --panel: #111827;
-    --card: #161f32;
-    --border: rgba(148, 163, 184, 0.16);
-    --text: #f8fafc;
-    --muted: #94a3b8;
-    --violet: #7c3aed;
-    --violet-glow: rgba(124, 58, 237, 0.35);
-    --cyan: #22d3ee;
-    --emerald: #10b981;
-    --fuchsia: #e879f9;
-    --amber: #f59e0b;
-    --gold: #fbbf24;
-    --danger: #f43f5e;
+    --bg: var(--gsr-bg-canvas, #0b1120);
+    --panel: var(--gsr-bg-elevated, #111827);
+    --card: var(--gsr-bg-surface, #161f32);
+    --border: var(--gsr-border-subtle, rgba(148, 163, 184, 0.16));
+    --text: var(--gsr-text-primary, #f8fafc);
+    --muted: var(--gsr-text-muted, #94a3b8);
+    --violet: var(--gsr-accent, #7c3aed);
+    --violet-glow: var(--gsr-accent-soft, rgba(124, 58, 237, 0.35));
+    --cyan: var(--gsr-disc-video, #22d3ee);
+    --emerald: var(--gsr-ok-text, #10b981);
+    --fuchsia: var(--gsr-disc-data, #e879f9);
+    --amber: var(--gsr-warn-text, #f59e0b);
+    --gold: var(--gsr-warn-text, #fbbf24);
+    --danger: var(--gsr-gap-text, #f43f5e);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {

@@ -651,7 +651,7 @@
     if (!list.length) {
       body.innerHTML =
         '<div class="empty-box">' +
-          '<strong style="color:#fff">Inbox Zero</strong><br />' +
+          '<strong style="color:var(--gsr-text-primary,#fff)">Inbox Zero</strong><br />' +
           "No unseen roles match your current Hard Gates.<br />Switch to <strong>All</strong> or check <strong>Pipeline</strong> for active applications." +
         "</div>";
       return;
@@ -745,7 +745,7 @@
     if (!parts.pipeline.length) {
       body.innerHTML =
         '<div class="empty-box">' +
-          '<strong style="color:#fff">Your Pipeline is Empty</strong><br />' +
+          '<strong style="color:var(--gsr-text-primary,#fff)">Your Pipeline is Empty</strong><br />' +
           "Click <strong>\u2605 Shortlist</strong> on any role in Inbox (or in the Full Map) to track closing deadlines, follow-ups, and export 1-click Prep Dossiers here." +
         "</div>";
       return;
@@ -849,7 +849,7 @@
       const topTxt = topLeagues.slice(0, 3).map((l) => (l.league || l.name || "") + (l.count ? (" (" + l.count + ")") : "")).filter(Boolean).join(", ");
       seasHtml =
         '<div class="kv-row"><span>Observed Peak Window</span><strong>' + escHtml(peak) + "</strong></div>" +
-        (topTxt ? '<div style="font-size:10.5px;color:#cbd5e1;line-height:1.4">Top active leagues: ' + escHtml(topTxt) + "</div>" : "");
+        (topTxt ? '<div style="font-size:10.5px;color:var(--gsr-text-secondary,#cbd5e1);line-height:1.4">Top active leagues: ' + escHtml(topTxt) + "</div>" : "");
     }
 
     body.innerHTML =
@@ -865,17 +865,17 @@
         "</div>" +
       "</div>" +
       '<div class="pcard">' +
-        '<h4><span>Market Hiring Pulse</span><span style="color:#5eead4;text-transform:none">Seasonal</span></h4>' +
+        '<h4><span>Market Hiring Pulse</span><span style="color:var(--gsr-leak-text,#5eead4);text-transform:none">Seasonal</span></h4>' +
         seasHtml +
       "</div>" +
       (function () {
         const cv = (ds && ds.cv_status) || { loaded: false };
-        const badge = cv.loaded ? ('<span style="color:#34d399;text-transform:none">Loaded</span>') : ('<span style="color:#fbbf24;text-transform:none">Not Set</span>');
+        const badge = cv.loaded ? ('<span style="color:var(--gsr-ok-text,#34d399);text-transform:none">Loaded</span>') : ('<span style="color:var(--gsr-warn-text,#fbbf24);text-transform:none">Not Set</span>');
         const detail = cv.loaded
           ? '<div class="kv-row"><span>File</span><strong>' + escHtml(cv.filename) + '</strong></div>' +
             '<div class="kv-row"><span>Evidence Bank</span><strong>' + escHtml(cv.bullet_count + " bullets / " + cv.skill_count + " skills") + '</strong></div>' +
             '<div style="font-size:10px;color:#94a3b8;line-height:1.35">Private in %APPDATA% (never pushed to Git).</div>'
-          : '<div style="font-size:10.5px;color:#cbd5e1;line-height:1.4">Upload your CV (.pdf, .docx, .md) locally to unlock 1-click Rubric Scorecards &amp; grounded Cover Letter Packs.</div>';
+          : '<div style="font-size:10.5px;color:var(--gsr-text-secondary,#cbd5e1);line-height:1.4">Upload your CV (.pdf, .docx, .md) locally to unlock 1-click Rubric Scorecards &amp; grounded Cover Letter Packs.</div>';
         return (
           '<div class="pcard" id="gsrPulseCvCard">' +
             '<h4><span>Local CV Evidence Bank</span>' + badge + '</h4>' +

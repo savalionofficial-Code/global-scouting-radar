@@ -632,3 +632,360 @@ html[data-gsr-density="widget"] #gsrPulseCvCard {
   border-color: var(--gsr-border-subtle) !important;
   color: var(--gsr-text-primary) !important;
 }
+/* === PHASE 3.5 LIGHT-POLARITY & WIDGET CLARITY PASS === */
+
+/* 1. Main Map Topbar Buttons & Controls (all skins) */
+.topbar .brand-title {
+  color: var(--gsr-text-primary) !important;
+}
+.topbar .btn,
+.top-actions button:not(.active):not(.btn-violet):not(.primary):not(.gsr-ds-btn) {
+  background: var(--gsr-pill-bg) !important;
+  color: var(--gsr-text-primary) !important;
+  border-color: var(--gsr-pill-border) !important;
+}
+.topbar .btn:hover,
+.top-actions button:hover {
+  border-color: var(--gsr-accent-border) !important;
+}
+.topbar .btn-violet {
+  background: linear-gradient(135deg, var(--gsr-accent), var(--gsr-accent-2)) !important;
+  color: var(--gsr-accent-on-fill) !important;
+  border-color: var(--gsr-accent-border) !important;
+}
+.topbar .btn-emerald {
+  background: var(--gsr-ok-bg) !important;
+  color: var(--gsr-ok-text) !important;
+  border-color: var(--gsr-ok-border) !important;
+}
+.seg-btn:not(.active) {
+  color: var(--gsr-text-secondary) !important;
+}
+
+/* 2. Main Map Sidebar Filters, Combobox, Chips & Opportunity Cards */
+.sidebar .controls {
+  border-bottom-color: var(--gsr-border-subtle) !important;
+}
+.sidebar .track-btn {
+  background: var(--gsr-bg-surface) !important;
+  border-color: var(--gsr-border-subtle) !important;
+  color: var(--gsr-text-secondary) !important;
+}
+.sidebar .track-btn.active {
+  background: var(--gsr-accent-soft) !important;
+  border-color: var(--gsr-accent-border) !important;
+  color: var(--gsr-text-primary) !important;
+}
+.sidebar .pill {
+  background: var(--gsr-bg-input) !important;
+  border-color: var(--gsr-border-subtle) !important;
+  color: var(--gsr-text-secondary) !important;
+}
+.sidebar .pill.active {
+  background: linear-gradient(135deg, var(--gsr-accent), var(--gsr-accent-2)) !important;
+  border-color: var(--gsr-accent-border) !important;
+  color: var(--gsr-accent-on-fill) !important;
+}
+.sidebar .combo-trigger,
+.sidebar .combo-menu {
+  background: var(--gsr-bg-input) !important;
+  border-color: var(--gsr-border-subtle) !important;
+  color: var(--gsr-text-primary) !important;
+}
+.sidebar .combo-opt {
+  color: var(--gsr-text-primary) !important;
+}
+.sidebar .combo-opt:hover {
+  background: var(--gsr-bg-elevated) !important;
+}
+.sidebar .chip {
+  background: var(--gsr-accent-soft) !important;
+  border-color: var(--gsr-accent-border) !important;
+  color: var(--gsr-text-primary) !important;
+}
+.sidebar .chip button {
+  color: var(--gsr-text-primary) !important;
+}
+.sidebar .list-meta {
+  background: var(--gsr-bg-elevated) !important;
+  border-color: var(--gsr-border-subtle) !important;
+  color: var(--gsr-text-secondary) !important;
+}
+.sidebar .card-title,
+.popup-title {
+  color: var(--gsr-text-primary) !important;
+}
+.sidebar .card-org,
+.popup-org,
+.legend-row {
+  color: var(--gsr-text-secondary) !important;
+}
+.popup-sum {
+  color: var(--gsr-text-muted) !important;
+}
+.legend-toggle-pill {
+  background: var(--gsr-bg-modal) !important;
+  color: var(--gsr-text-primary) !important;
+}
+.facet-track {
+  background: var(--gsr-bg-elevated) !important;
+}
+.sidebar .badge {
+  background: var(--gsr-pill-bg) !important;
+  border-color: var(--gsr-pill-border) !important;
+  color: var(--gsr-pill-text) !important;
+}
+.sidebar .badge-paid {
+  background: rgba(2, 132, 199, 0.14) !important;
+  border-color: var(--gsr-disc-video) !important;
+  color: var(--gsr-disc-video) !important;
+}
+.sidebar .badge-vol {
+  background: var(--gsr-ok-bg) !important;
+  border-color: var(--gsr-ok-border) !important;
+  color: var(--gsr-ok-text) !important;
+}
+.sidebar .badge-intern {
+  background: rgba(190, 24, 93, 0.14) !important;
+  border-color: var(--gsr-disc-data) !important;
+  color: var(--gsr-disc-data) !important;
+}
+.sidebar .badge-match,
+.sidebar .badge-warn {
+  background: var(--gsr-warn-bg) !important;
+  border-color: var(--gsr-warn-border) !important;
+  color: var(--gsr-warn-text) !important;
+}
+
+/* Light-Skin Safeguards for Sidebar Module Panels & Cards (hardcoded dark-mode inline colors) */
+html[data-gsr-polarity="light"] .sidebar label,
+html[data-gsr-polarity="light"] .sidebar summary,
+html[data-gsr-polarity="light"] .sidebar h4,
+html[data-gsr-polarity="light"] .sidebar .card b,
+html[data-gsr-polarity="light"] .sidebar .card strong,
+html[data-gsr-polarity="light"] .sidebar .card-title {
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-polarity="light"] #gsrHardGatesPanel,
+html[data-gsr-polarity="light"] #gsrUrgencyFilterBar,
+html[data-gsr-polarity="light"] #gsrStackFilterBox,
+html[data-gsr-polarity="light"] #gsrPriorityBox,
+html[data-gsr-polarity="light"] #gsrCommutePanel,
+html[data-gsr-polarity="light"] #gsrPppPanel {
+  background: var(--gsr-bg-surface) !important;
+  border-color: var(--gsr-border-subtle) !important;
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-polarity="light"] #gsrHardGatesPanel button,
+html[data-gsr-polarity="light"] #gsrUrgencyFilterBar button,
+html[data-gsr-polarity="light"] #gsrStackFilterBox button,
+html[data-gsr-polarity="light"] #gsrPriorityBox button,
+html[data-gsr-polarity="light"] .sidebar .card button {
+  color: var(--gsr-text-primary) !important;
+  background: var(--gsr-pill-bg) !important;
+  border-color: var(--gsr-pill-border) !important;
+}
+html[data-gsr-polarity="light"] #gsrHardGatesPanel button.active,
+html[data-gsr-polarity="light"] #gsrUrgencyFilterBar button.active,
+html[data-gsr-polarity="light"] #gsrStackFilterBox button.active,
+html[data-gsr-polarity="light"] #gsrPriorityBox button.active {
+  background: linear-gradient(135deg, var(--gsr-accent), var(--gsr-accent-2)) !important;
+  color: var(--gsr-accent-on-fill) !important;
+  border-color: var(--gsr-accent-border) !important;
+}
+html[data-gsr-polarity="light"] .sidebar .card [class*="badge"],
+html[data-gsr-polarity="light"] .sidebar .card [class*="pill"],
+html[data-gsr-polarity="light"] .sidebar .card [class*="chip"],
+html[data-gsr-polarity="light"] .sidebar .card [class*="tag"] {
+  color: var(--gsr-text-primary) !important;
+  background: var(--gsr-pill-bg) !important;
+  border-color: var(--gsr-pill-border) !important;
+}
+html[data-gsr-polarity="light"] .sidebar .card .badge-paid {
+  color: #0369a1 !important;
+  background: rgba(3, 105, 161, 0.11) !important;
+  border-color: rgba(3, 105, 161, 0.36) !important;
+}
+html[data-gsr-polarity="light"] .sidebar .card .badge-vol {
+  color: #047857 !important;
+  background: rgba(5, 150, 105, 0.12) !important;
+  border-color: rgba(5, 150, 105, 0.36) !important;
+}
+html[data-gsr-polarity="light"] .sidebar .card .badge-intern {
+  color: #a21caf !important;
+  background: rgba(162, 28, 175, 0.1) !important;
+  border-color: rgba(162, 28, 175, 0.34) !important;
+}
+html[data-gsr-polarity="light"] .sidebar .card .badge-match,
+html[data-gsr-polarity="light"] .sidebar .card .badge-warn {
+  color: #b45309 !important;
+  background: rgba(217, 119, 6, 0.12) !important;
+  border-color: rgba(217, 119, 6, 0.38) !important;
+}
+
+/* 3. Companion Widget Full Cockpit Harmonization (Light & Dark Polarity) */
+html[data-gsr-density="widget"] .ck-head {
+  background: linear-gradient(135deg, var(--gsr-accent-soft), var(--gsr-bg-elevated)) !important;
+  border-bottom: 1px solid var(--gsr-border-subtle) !important;
+}
+html[data-gsr-density="widget"] .ck-title {
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-density="widget"] .ck-sub {
+  color: var(--gsr-text-secondary) !important;
+}
+html[data-gsr-density="widget"] .ck-tabs {
+  background: var(--gsr-bg-elevated) !important;
+  border-bottom-color: var(--gsr-border-subtle) !important;
+}
+html[data-gsr-density="widget"] .ck-tab {
+  color: var(--gsr-text-muted) !important;
+}
+html[data-gsr-density="widget"] .ck-tab:hover {
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-density="widget"] .ck-tab.active {
+  color: var(--gsr-text-primary) !important;
+  border-bottom-color: var(--gsr-accent) !important;
+  background: var(--gsr-accent-soft) !important;
+}
+html[data-gsr-density="widget"] .ck-toolbar {
+  background: var(--gsr-bg-surface) !important;
+  border-bottom-color: var(--gsr-border-subtle) !important;
+  color: var(--gsr-text-secondary) !important;
+}
+html[data-gsr-density="widget"] .mini-pill {
+  background: var(--gsr-pill-bg) !important;
+  border-color: var(--gsr-pill-border) !important;
+  color: var(--gsr-text-secondary) !important;
+}
+html[data-gsr-density="widget"] .mini-pill.active {
+  background: linear-gradient(135deg, var(--gsr-accent), var(--gsr-accent-2)) !important;
+  border-color: var(--gsr-accent-border) !important;
+  color: var(--gsr-accent-on-fill) !important;
+}
+html[data-gsr-density="widget"] .rcard,
+html[data-gsr-density="widget"] .pcard {
+  background-color: var(--gsr-bg-surface) !important;
+  background-image: var(--gsr-card-highlight) !important;
+  border-color: var(--gsr-border-subtle) !important;
+  border-radius: var(--gsr-radius-card) !important;
+  box-shadow: var(--gsr-shadow-card);
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-density="widget"] .rcard:hover {
+  border-color: var(--gsr-accent-border) !important;
+}
+html[data-gsr-density="widget"] .rc-title {
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-density="widget"] .rc-org,
+html[data-gsr-density="widget"] .pcard h4 {
+  color: var(--gsr-accent) !important;
+}
+html[data-gsr-density="widget"] .rchip {
+  background: var(--gsr-pill-bg) !important;
+  border-color: var(--gsr-pill-border) !important;
+  color: var(--gsr-pill-text) !important;
+}
+html[data-gsr-density="widget"] .rchip.fresh,
+html[data-gsr-density="widget"] .rchip.spec-pdf {
+  background: var(--gsr-ok-bg) !important;
+  border-color: var(--gsr-ok-border) !important;
+  color: var(--gsr-ok-text) !important;
+}
+html[data-gsr-density="widget"] .rchip.warn {
+  background: var(--gsr-warn-bg) !important;
+  border-color: var(--gsr-warn-border) !important;
+  color: var(--gsr-warn-text) !important;
+}
+html[data-gsr-density="widget"] .rchip.teal,
+html[data-gsr-density="widget"] .rchip.soft {
+  background: var(--gsr-leak-bg) !important;
+  border-color: var(--gsr-leak-border) !important;
+  color: var(--gsr-leak-text) !important;
+}
+html[data-gsr-density="widget"] .rchip.purp {
+  background: var(--gsr-accent-soft) !important;
+  border-color: var(--gsr-accent-border) !important;
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-density="widget"] .rchip.urg {
+  background: var(--gsr-gap-bg) !important;
+  border-color: var(--gsr-gap-border) !important;
+  color: var(--gsr-gap-text) !important;
+}
+html[data-gsr-density="widget"] .act-btn {
+  background: var(--gsr-pill-bg) !important;
+  border-color: var(--gsr-pill-border) !important;
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-density="widget"] .act-btn:hover {
+  background: linear-gradient(135deg, var(--gsr-accent), var(--gsr-accent-2)) !important;
+  border-color: var(--gsr-accent-border) !important;
+  color: var(--gsr-accent-on-fill) !important;
+}
+html[data-gsr-density="widget"] .act-btn.star {
+  background: var(--gsr-accent-soft) !important;
+  border-color: var(--gsr-accent-border) !important;
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-density="widget"] .act-btn.live {
+  background: var(--gsr-leak-bg) !important;
+  border-color: var(--gsr-leak-border) !important;
+  color: var(--gsr-leak-text) !important;
+}
+html[data-gsr-density="widget"] .act-btn.dismiss {
+  color: var(--gsr-text-muted) !important;
+}
+html[data-gsr-density="widget"] .act-btn.dismiss:hover {
+  background: var(--gsr-gap-bg) !important;
+  border-color: var(--gsr-gap-border) !important;
+  color: var(--gsr-gap-text) !important;
+}
+html[data-gsr-density="widget"] .stage-sel {
+  background: var(--gsr-bg-input) !important;
+  border-color: var(--gsr-border-strong) !important;
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-density="widget"] .kv-row,
+html[data-gsr-density="widget"] .toggle-row {
+  color: var(--gsr-text-secondary) !important;
+}
+html[data-gsr-density="widget"] .kv-row strong {
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-density="widget"] .bar-track {
+  background: var(--gsr-pill-bg) !important;
+}
+html[data-gsr-density="widget"] .empty-box {
+  background: var(--gsr-bg-surface) !important;
+  border-color: var(--gsr-border-subtle) !important;
+  color: var(--gsr-text-muted) !important;
+}
+html[data-gsr-density="widget"] .empty-box strong {
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-density="widget"] .w-diff-log {
+  background: var(--gsr-bg-elevated) !important;
+  border-color: var(--gsr-accent-border) !important;
+  color: var(--gsr-text-secondary) !important;
+}
+html[data-gsr-density="widget"] .w-diff-log summary,
+html[data-gsr-density="widget"] .w-diff-sum {
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-density="widget"] .w-diff-add {
+  background: var(--gsr-ok-bg) !important;
+  color: var(--gsr-ok-text) !important;
+  border-left-color: var(--gsr-ok-border) !important;
+}
+html[data-gsr-density="widget"] .w-diff-rem {
+  background: var(--gsr-gap-bg) !important;
+  color: var(--gsr-gap-text) !important;
+  border-left-color: var(--gsr-gap-border) !important;
+}
+html[data-gsr-density="widget"] #gsrWidgetToast {
+  background: linear-gradient(135deg, var(--gsr-accent), var(--gsr-accent-2)) !important;
+  color: var(--gsr-accent-on-fill) !important;
+}
