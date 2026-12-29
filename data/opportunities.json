@@ -1,8 +1,8 @@
 {
   "schema_version": "1.2",
-  "generated_utc": "2026-12-29T15:27:18Z",
-  "batch_id": "20261229T152718Z",
-  "direct_club_roles": 33,
+  "generated_utc": "2026-12-29T19:31:51Z",
+  "batch_id": "20261229T193151Z",
+  "direct_club_roles": 32,
   "curated_pathways": 17,
   "opportunities": [
     {
@@ -1388,7 +1388,7 @@
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html",
-          "word_count": 590,
+          "word_count": 589,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -1861,84 +1861,6 @@
       }
     },
     {
-      "id": "dir-fulham-b8e5ee518f",
-      "role_fingerprint": "b8e5ee518f8c28df6190b261",
-      "source_type": "direct_club_scrape",
-      "title": "Casual Academy Scout (Midlands)",
-      "org": "Fulham",
-      "location": "London",
-      "continent": "Europe",
-      "competition": "Premier League",
-      "lat": 51.4749,
-      "lon": -0.2217,
-      "roleTrack": "paid",
-      "workMode": "On-Site",
-      "discipline": "Scouting / Talent ID",
-      "status": "Open Now",
-      "deadline": null,
-      "first_seen_utc": "2026-11-28T22:40:54Z",
-      "days_open": 30,
-      "repost_count": 0,
-      "is_reposted": false,
-      "club_hiring_cadence_90d": 2,
-      "club_total_roles_seen": 2,
-      "urgency_tier": "evergreen",
-      "summary": "The National Academy scouting team is responsible for identifying and monitoring players either from grassroots or other Academies in national regions. They will complete reports on players and share information with other Academy staff to develop a range of player intelligence across the local area. There is a particular interest for us to recruit within the following teams: - Grassroots – Midlan",
-      "requirements": [
-        "Scouting / Talent ID",
-        "Premier League"
-      ],
-      "url": "https://fulhamfc.careers.hibob.com/jobs",
-      "jd_structured": {
-        "tools_required": [],
-        "tools_nice_to_have": [],
-        "tools_all": [],
-        "languages_required": [],
-        "languages_preferred": [],
-        "badges_required": [],
-        "degrees_mentioned": [],
-        "driving_required": false,
-        "safeguarding_dbs_required": false,
-        "salary_min": null,
-        "salary_max": null,
-        "salary_currency": null,
-        "salary_period": null,
-        "salary_annual_min": null,
-        "salary_annual_max": null,
-        "salary_raw": null,
-        "comp_signal": "casual_part_time",
-        "visa_friction": "local_only_likely",
-        "visa_sponsorship_stated": false,
-        "visa_signals": [],
-        "jd_confidence": "medium",
-        "jd_char_count": 400,
-        "jd_signal_families": 0,
-        "jd_source": "sqlite_cache"
-      },
-      "tools_required": [],
-      "tools_all": [],
-      "languages_required": [],
-      "badges_required": [],
-      "driving_required": false,
-      "safeguarding_dbs_required": false,
-      "visa_friction": "local_only_likely",
-      "jd_confidence": "medium",
-      "jd_intel": {
-        "spec_intel": {
-          "source_kind": "hibob_api",
-          "word_count": 264,
-          "snapshot_count": 1,
-          "essential_count": 9,
-          "desirable_count": 0,
-          "has_attachment": false,
-          "attachment_url": "",
-          "softening_flags": [],
-          "urgency_flags": [],
-          "diff_summary": ""
-        }
-      }
-    },
-    {
       "id": "dir-fc_augsburg-f98f5be97e",
       "role_fingerprint": "f98f5be97e21bcc3cac16ea4",
       "source_type": "direct_club_scrape",
@@ -2315,7 +2237,7 @@
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html",
-          "word_count": 746,
+          "word_count": 745,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -2350,7 +2272,7 @@
       "club_hiring_cadence_90d": 1,
       "club_total_roles_seen": 1,
       "urgency_tier": "evergreen",
-      "summary": "You are pursuing a bachelor’s or master’s degree in Computer Science, Data Science, Data Engineering or a related field. You have knowledge of Python, Pandas, PySpark, SQL, Git and REST APIs. You have experience with a notebook-based data platform. Knowledge of Node.js, TypeScript, React or Power BI/Tableau is a plus. You have strong analytical skills and work accurately. You work independently, communicate proactively and manage your time effectively. You are fluent in English and speak Dutch or French fluently.",
+      "summary": "Stage Data Engineer JOB DESCRIPTION The Technology team at RSC Anderlecht designs and oversees the club’s entire data architecture, forming the digital backbone of the organisation. As a Data Engineer Intern, you will spend at least 10 weeks helping build a data warehouse for the club’s non-sporting data. You will develop data pipelines, structure data according to a medallion architecture (Bronze/Silver/Gold) and perform analyses on the resulting data. You will help develop the project into a fully-fledged product and document your work thoroughly to ensure it remains maintainable and can be handed over effectively. You will work independent",
       "requirements": [
         "Data / Quantitative",
         "Belgian Pro League"
@@ -2750,7 +2672,7 @@
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html",
-          "word_count": 2526,
+          "word_count": 2492,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -3292,7 +3214,7 @@
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html",
-          "word_count": 379,
+          "word_count": 399,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -3689,7 +3611,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-29T15:39:20Z",
+      "first_seen_utc": "2026-12-29T19:39:33Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -3776,122 +3698,6 @@
       }
     },
     {
-      "id": "eco_b802a052988a",
-      "org": "Hudl (StatsBomb / Wyscout)",
-      "title": "Solutions Consultant II",
-      "url": "https://job-boards.greenhouse.io/hudl/jobs/8493212",
-      "location": "Brazil",
-      "country": "United Kingdom",
-      "lat": 51.5074,
-      "lon": -0.1278,
-      "track": "Video Analysis",
-      "source_type": "ecosystem_tier2",
-      "org_tier": "tier2_ecosystem",
-      "org_category": "data_vendor",
-      "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-29T15:39:20Z",
-      "days_open": 0,
-      "repost_count": 0,
-      "is_reposted": false,
-      "urgency_tier": "new_today",
-      "jd_structured": {
-        "tools_required": [
-          "Wyscout",
-          "Hudl",
-          "StatsBomb",
-          "Python",
-          "SQL",
-          "Tableau"
-        ],
-        "tools_nice_to_have": [],
-        "tools_all": [
-          "Wyscout",
-          "Hudl",
-          "StatsBomb",
-          "Python",
-          "SQL",
-          "Tableau"
-        ],
-        "languages_required": [
-          "English",
-          "Spanish",
-          "Portuguese"
-        ],
-        "languages_preferred": [],
-        "badges_required": [],
-        "degrees_mentioned": [
-          "BSc / Bachelor's"
-        ],
-        "driving_required": false,
-        "safeguarding_dbs_required": false,
-        "salary_min": 138000,
-        "salary_max": 138000,
-        "salary_currency": "USD",
-        "salary_period": "annual",
-        "salary_annual_min": 138000,
-        "salary_annual_max": 138000,
-        "salary_raw": "$138.000",
-        "comp_signal": "explicit_salary",
-        "visa_friction": "unspecified",
-        "visa_sponsorship_stated": false,
-        "visa_signals": [],
-        "jd_confidence": "high",
-        "jd_char_count": 5744,
-        "jd_signal_families": 4,
-        "jd_source": "sqlite_cache"
-      },
-      "tools_required": [
-        "Wyscout",
-        "Hudl",
-        "StatsBomb",
-        "Python",
-        "SQL",
-        "Tableau"
-      ],
-      "tools_all": [
-        "Wyscout",
-        "Hudl",
-        "StatsBomb",
-        "Python",
-        "SQL",
-        "Tableau"
-      ],
-      "languages_required": [
-        "English",
-        "Spanish",
-        "Portuguese"
-      ],
-      "badges_required": [],
-      "driving_required": false,
-      "safeguarding_dbs_required": false,
-      "visa_friction": "unspecified",
-      "jd_confidence": "high",
-      "salary_extracted": {
-        "min": 138000,
-        "max": 138000,
-        "currency": "USD",
-        "period": "annual",
-        "annual_min": 138000,
-        "annual_max": 138000,
-        "raw": "$138.000"
-      },
-      "competition": "Football Ecosystem / Vendor",
-      "jd_intel": {
-        "spec_intel": {
-          "source_kind": "html",
-          "word_count": 923,
-          "snapshot_count": 1,
-          "essential_count": 0,
-          "desirable_count": 0,
-          "has_attachment": false,
-          "attachment_url": "",
-          "softening_flags": [],
-          "urgency_flags": [],
-          "diff_summary": ""
-        }
-      }
-    },
-    {
       "id": "eco_cf9c18e5979c",
       "org": "Hudl (StatsBomb / Wyscout)",
       "title": "Solutions Consultant II",
@@ -3905,7 +3711,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-29T15:39:20Z",
+      "first_seen_utc": "2026-12-29T19:39:33Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -4012,6 +3818,122 @@
       }
     },
     {
+      "id": "eco_b802a052988a",
+      "org": "Hudl (StatsBomb / Wyscout)",
+      "title": "Solutions Consultant II",
+      "url": "https://job-boards.greenhouse.io/hudl/jobs/8493212",
+      "location": "Brazil",
+      "country": "United Kingdom",
+      "lat": 51.5074,
+      "lon": -0.1278,
+      "track": "Video Analysis",
+      "source_type": "ecosystem_tier2",
+      "org_tier": "tier2_ecosystem",
+      "org_category": "data_vendor",
+      "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
+      "first_seen_utc": "2026-12-29T19:39:33Z",
+      "days_open": 0,
+      "repost_count": 0,
+      "is_reposted": false,
+      "urgency_tier": "new_today",
+      "jd_structured": {
+        "tools_required": [
+          "Wyscout",
+          "Hudl",
+          "StatsBomb",
+          "Python",
+          "SQL",
+          "Tableau"
+        ],
+        "tools_nice_to_have": [],
+        "tools_all": [
+          "Wyscout",
+          "Hudl",
+          "StatsBomb",
+          "Python",
+          "SQL",
+          "Tableau"
+        ],
+        "languages_required": [
+          "English",
+          "Spanish",
+          "Portuguese"
+        ],
+        "languages_preferred": [],
+        "badges_required": [],
+        "degrees_mentioned": [
+          "BSc / Bachelor's"
+        ],
+        "driving_required": false,
+        "safeguarding_dbs_required": false,
+        "salary_min": 138000,
+        "salary_max": 138000,
+        "salary_currency": "USD",
+        "salary_period": "annual",
+        "salary_annual_min": 138000,
+        "salary_annual_max": 138000,
+        "salary_raw": "$138.000",
+        "comp_signal": "explicit_salary",
+        "visa_friction": "unspecified",
+        "visa_sponsorship_stated": false,
+        "visa_signals": [],
+        "jd_confidence": "high",
+        "jd_char_count": 5744,
+        "jd_signal_families": 4,
+        "jd_source": "sqlite_cache"
+      },
+      "tools_required": [
+        "Wyscout",
+        "Hudl",
+        "StatsBomb",
+        "Python",
+        "SQL",
+        "Tableau"
+      ],
+      "tools_all": [
+        "Wyscout",
+        "Hudl",
+        "StatsBomb",
+        "Python",
+        "SQL",
+        "Tableau"
+      ],
+      "languages_required": [
+        "English",
+        "Spanish",
+        "Portuguese"
+      ],
+      "badges_required": [],
+      "driving_required": false,
+      "safeguarding_dbs_required": false,
+      "visa_friction": "unspecified",
+      "jd_confidence": "high",
+      "salary_extracted": {
+        "min": 138000,
+        "max": 138000,
+        "currency": "USD",
+        "period": "annual",
+        "annual_min": 138000,
+        "annual_max": 138000,
+        "raw": "$138.000"
+      },
+      "competition": "Football Ecosystem / Vendor",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 923,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
+    },
+    {
       "id": "eco_b6c5a86c943c",
       "org": "Hudl (StatsBomb / Wyscout)",
       "title": "Solutions Consultant II",
@@ -4025,7 +3947,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-29T15:39:20Z",
+      "first_seen_utc": "2026-12-29T19:39:33Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -4118,11 +4040,11 @@
   ],
   "metadata": {
     "ecosystem_tier2_count": 4,
-    "ecosystem_tier2_utc": "2026-12-29T15:39:23Z",
-    "jd_intelligence_utc": "2026-12-29T15:39:24Z",
+    "ecosystem_tier2_utc": "2026-12-29T19:39:42Z",
+    "jd_intelligence_utc": "2026-12-29T19:39:43Z",
     "jd_intelligence_stats": {
-      "total": 50,
-      "cache_hits": 50,
+      "total": 49,
+      "cache_hits": 49,
       "fetched": 0,
       "high_conf": 11,
       "with_salary": 6
