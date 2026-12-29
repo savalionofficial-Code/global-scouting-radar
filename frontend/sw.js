@@ -3,7 +3,7 @@
  * ============================================================================ */
 "use strict";
 
-const SHELL_CACHE = "gsr-shell-v20";
+const SHELL_CACHE = "gsr-shell-v21";
 const DATA_CACHE = "gsr-data-v1";
 const TILE_CACHE = "gsr-tiles-v1";
 const MAX_TILES = 180;
@@ -30,6 +30,7 @@ const APP_SHELL_URLS = [
   "./cv-vault.js",
   "./theme-tokens.css",
   "./theme-engine.js",
+  "./display-settings.js",
   "./vendor/maplibre-gl.css",
   "./vendor/maplibre-gl.js",
   "./globe-view.js",

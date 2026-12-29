@@ -1388,3 +1388,26 @@ def test_desktop_ui_prefs_persistence_and_widget_broadcast(tmp_path) -> None:
     assert bad["theme"] == "plain"
     assert bad["skin"] == "plain_purple"
     assert bad["pattern_intensity"] == "balanced"
+
+def test_display_settings_5x5_modal_wired() -> None:
+    from pathlib import Path as _Path
+
+    root = _Path(__file__).resolve().parent.parent
+    ds_p = root / "frontend" / "display-settings.js"
+    assert ds_p.exists()
+    js_txt = ds_p.read_text(encoding="utf-8")
+    assert "window.GSRDisplaySettings" in js_txt
+    assert "gsr-ds-grid5" in js_txt
+    assert "gsr-ds-item-name" in js_txt
+    assert "previewPrefs" in js_txt
+    assert "savePrefs" in js_txt
+    assert "revertPreview" in js_txt
+    assert "resetToDefault" in js_txt
+    assert "gsrDsSyncMapCb" in js_txt
+    assert "gsrDsReducedCb" in js_txt
+
+    html_txt = (root / "frontend" / "global-scouting-map.html").read_text(encoding="utf-8")
+    assert "display-settings.js" in html_txt
+
+    sw_txt = (root / "frontend" / "sw.js").read_text(encoding="utf-8")
+    assert "display-settings.js" in sw_txt
