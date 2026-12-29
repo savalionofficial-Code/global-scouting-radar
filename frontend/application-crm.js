@@ -80,6 +80,11 @@
       }));
     } catch (_) {}
     try {
+      if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.notify_crm_updated === "function") {
+        window.pywebview.api.notify_crm_updated("main");
+      }
+    } catch (_) {}
+    try {
       window.dispatchEvent(new CustomEvent("gsr-crm-updated", {
         detail: {
           recordsCount: Object.keys(crmState.records || {}).length,
@@ -1540,8 +1545,28 @@
   window.addEventListener("storage", function (ev) {
     if (ev && ev.key === STORAGE_KEY) {
       loadStore();
-      if (typeof window.GSR_RENDER_ALL === "function") window.GSR_RENDER_ALL();
+      refreshMapAndUI();
     }
+  });
+
+  window.addEventListener("gsr-crm-external-sync", function () {
+    loadStore();
+    refreshMapAndUI();
+  });
+
+  window.addEventListener("gsr-open-outreach-crm", function (ev) {
+    const d = (ev && ev.detail) || {};
+    loadStore();
+    crmState.activeTab = "outreach";
+    crmState.outreachEditId = "";
+    crmState.outreachFormOpen = false;
+    crmState.outreachFilter = (d.filter === "due" || d.filter === "waiting" || d.filter === "replied") ? d.filter : "all";
+    crmState.outreachSearch = "";
+    if (d.roleId) {
+      const opp = getOppById(d.roleId);
+      if (opp && opp.org) crmState.outreachSearch = opp.org;
+    }
+    openModal();
   });
 
   window.GSRCRM = {

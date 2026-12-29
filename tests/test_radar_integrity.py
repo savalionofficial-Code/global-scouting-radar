@@ -1538,3 +1538,27 @@ def test_hiring_manager_outreach_crm_wired() -> None:
     ri_txt = (root / "frontend" / "role-inspector.js").read_text(encoding="utf-8")
     assert "gsrRiOutreachBtn" in ri_txt
     assert "openOutreachForRole" in ri_txt
+
+def test_companion_widget_outreach_followups_wired() -> None:
+    from pathlib import Path as _Path
+
+    root = _Path(__file__).resolve().parent.parent
+    wc_txt = (root / "frontend" / "widget-cockpit.js").read_text(encoding="utf-8")
+    for token in (
+        "getWidgetDueOutreach",
+        "updateWidgetOutreach",
+        "gsrWidgetOutreachDueBox",
+        "gsrWkOpenOutreachBtn",
+        "open_outreach_crm",
+        "notify_crm_updated",
+        "gsr-crm-external-sync",
+    ):
+        assert token in wc_txt, f"Missing widget outreach token {token} in widget-cockpit.js"
+
+    crm_txt = (root / "frontend" / "application-crm.js").read_text(encoding="utf-8")
+    assert "gsr-open-outreach-crm" in crm_txt
+    assert "gsr-crm-external-sync" in crm_txt
+
+    da_txt = (root / "desktop" / "desktop_app.py").read_text(encoding="utf-8")
+    assert "def open_outreach_crm(" in da_txt
+    assert "def notify_crm_updated(" in da_txt

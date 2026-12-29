@@ -84,19 +84,29 @@
   }
 
   function loadCrmStore() {
-    const raw = readJsonLS(CRM_KEY, null);
-    if (raw && typeof raw.records === "object") {
-      return { records: raw.records || {}, prefs: raw.prefs || {} };
-    }
-    return { records: {}, prefs: {} };
+    try {
+      const raw = JSON.parse(localStorage.getItem(CRM_KEY) || "null");
+      if (raw && typeof raw === "object") {
+        return {
+          records: (raw.records && typeof raw.records === "object") ? raw.records : {},
+          outreach: Array.isArray(raw.outreach) ? raw.outreach : [],
+          prefs: (raw.prefs && typeof raw.prefs === "object") ? raw.prefs : { hideDismissed: true }
+        };
+      }
+    } catch (_) {}
+    return { records: {}, outreach: [], prefs: { hideDismissed: true } };
   }
 
   function saveCrmStore(store) {
     try {
+      const st = store || {};
+      const existing = loadCrmStore();
       localStorage.setItem(CRM_KEY, JSON.stringify({
-        records: store.records || {},
-        prefs: store.prefs || {}
+        records: (st.records && typeof st.records === "object") ? st.records : existing.records,
+        outreach: Array.isArray(st.outreach) ? st.outreach : existing.outreach,
+        prefs: (st.prefs && typeof st.prefs === "object") ? st.prefs : existing.prefs
       }));
+      apiCall("notify_crm_updated", "widget").catch(() => {});
     } catch (_) {}
   }
 
@@ -589,6 +599,66 @@
     });
   }
 
+  function todayIsoW() {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  function addDaysIsoW(baseIso, days) {
+    const d = baseIso ? new Date(baseIso + "T12:00:00Z") : new Date();
+    if (isNaN(d.getTime())) return todayIsoW();
+    d.setUTCDate(d.getUTCDate() + Number(days || 0));
+    return d.toISOString().slice(0, 10);
+  }
+
+  function getWidgetOutreachFollowUpState(item) {
+    if (!item) return { kind: "none", label: "", days: null };
+    const st = String(item.status || "");
+    if (st === "replied" || st === "call_booked" || st === "closed") {
+      return { kind: "done", label: st, days: null };
+    }
+    if (!item.nextFollowUpDate) return { kind: "none", label: "", days: null };
+    const a = new Date(todayIsoW() + "T12:00:00Z").getTime();
+    const b = new Date(String(item.nextFollowUpDate) + "T12:00:00Z").getTime();
+    if (isNaN(a) || isNaN(b)) return { kind: "none", label: "", days: null };
+    const diff = Math.round((b - a) / 86400000);
+    if (diff < 0) return { kind: "overdue", label: "Overdue " + Math.abs(diff) + "d", days: diff };
+    if (diff === 0) return { kind: "today", label: "Due Today", days: 0 };
+    return { kind: "upcoming", label: "In " + diff + "d", days: diff };
+  }
+
+  function getWidgetDueOutreach() {
+    const store = loadCrmStore();
+    const all = Array.isArray(store.outreach) ? store.outreach : [];
+    const dueItems = [];
+    let overdue = 0;
+    let dueToday = 0;
+    all.forEach((it) => {
+      const fs = getWidgetOutreachFollowUpState(it);
+      if (fs.kind === "overdue" || fs.kind === "today") {
+        if (fs.kind === "overdue") overdue++;
+        else dueToday++;
+        dueItems.push({ item: it, fs: fs });
+      }
+    });
+    dueItems.sort((a, b) => {
+      if (a.fs.kind !== b.fs.kind) return a.fs.kind === "overdue" ? -1 : 1;
+      return String(a.item.nextFollowUpDate || "").localeCompare(String(b.item.nextFollowUpDate || ""));
+    });
+    return { overdue, dueToday, totalDue: overdue + dueToday, dueItems, totalContacts: all.length };
+  }
+
+  function updateWidgetOutreach(oid, patch, toastMsg) {
+    const store = loadCrmStore();
+    const list = Array.isArray(store.outreach) ? store.outreach.slice() : [];
+    const idx = list.findIndex((x) => x && String(x.id) === String(oid));
+    if (idx < 0) return;
+    list[idx] = Object.assign({}, list[idx], patch || {}, { updatedAt: new Date().toISOString() });
+    store.outreach = list;
+    saveCrmStore(store);
+    renderAll();
+    if (toastMsg) showToast(toastMsg);
+  }
+
   function renderPill(parts) {
     const dotColor = state.desktopStatus.health_color || "#7C3AED";
     const pillDot = document.getElementById("gsrPillDot");
@@ -603,9 +673,16 @@
         ? (parts.inboxEligible.length + " Fit")
         : "Syncing...";
     }
+    const outDue = getWidgetDueOutreach();
     if (chipEl) {
       chipEl.classList.remove("urgent");
-      if (parts.urgentClosing > 0) {
+      if (outDue.overdue > 0) {
+        chipEl.textContent = outDue.overdue + " Overdue";
+        chipEl.classList.add("urgent");
+      } else if (outDue.dueToday > 0) {
+        chipEl.textContent = outDue.dueToday + " Follow-Up";
+        chipEl.classList.add("urgent");
+      } else if (parts.urgentClosing > 0) {
         chipEl.textContent = parts.urgentClosing + " Closing";
         chipEl.classList.add("urgent");
       } else if (parts.pipeline.length > 0) {
@@ -615,6 +692,12 @@
       } else {
         chipEl.textContent = "Radar";
       }
+    }
+    const pipeTabBtn = document.getElementById("gsrTabPipeline");
+    if (pipeTabBtn) {
+      pipeTabBtn.textContent = outDue.totalDue > 0
+        ? ("Pipeline (" + parts.pipeline.length + " \u00b7 " + outDue.totalDue + " Due)")
+        : ("Pipeline (" + parts.pipeline.length + ")");
     }
 
     const sub = document.getElementById("gsrCockpitSub");
@@ -685,6 +768,8 @@
       if (matched.length) {
         chips.push('<span class="rchip fresh">' + matched.length + " skill" + (matched.length > 1 ? "s" : "") + " fit</span>");
       }
+      const roleDueCnt = outDue.dueItems.filter((e) => (e.item.roleId && String(e.item.roleId) === id) || (e.item.org && String(e.item.org).toLowerCase() === String(o.org || o.club || '').toLowerCase())).length;
+      if (roleDueCnt > 0) chips.push('<span class="rchip urg">' + roleDueCnt + ' Outreach Due</span>');
       buildSpecIntelChips(o).forEach((c) => chips.push(c));
 
       const closingCls = (item.dDays !== null && item.dDays >= 0 && item.dDays <= 3) ? " closing" : "";
@@ -737,21 +822,103 @@
     const cntS = parts.pipeline.filter((x) => x.status === CRM_STATUS.SHORTLIST).length;
     const cntA = parts.pipeline.filter((x) => x.status === CRM_STATUS.APPLIED).length;
     const cntI = parts.pipeline.filter((x) => x.status === CRM_STATUS.INTERVIEW).length;
+    const outDue = getWidgetDueOutreach();
 
     toolbar.innerHTML =
-      "<span>Shortlist: <strong>" + cntS + "</strong> \u00b7 Applied: <strong>" + cntA + "</strong> \u00b7 Interview: <strong>" + cntI + "</strong></span>" +
-      "<span>Synced w/ Map</span>";
+      "<span>S:<strong>" + cntS + "</strong> \u00b7 A:<strong>" + cntA + "</strong> \u00b7 I:<strong>" + cntI + "</strong>" +
+        (outDue.totalDue > 0 ? (' \u00b7 <strong style="color:var(--gsr-gap-text,#fda4af)">' + outDue.totalDue + " Due</strong>") : "") +
+      "</span>" +
+      '<button type="button" class="mini-pill" id="gsrWkOpenOutreachBtn" title="Open Hiring-Manager Outreach & Contacts in Full App">Outreach (' + outDue.totalContacts + ") \u2197</button>";
 
-    if (!parts.pipeline.length) {
+    const openOutBtn = document.getElementById("gsrWkOpenOutreachBtn");
+    if (openOutBtn) {
+      openOutBtn.addEventListener("click", () => {
+        apiCall("open_outreach_crm", "", outDue.totalDue > 0 ? "due" : "all");
+      });
+    }
+
+    const dueHtml = outDue.dueItems.length
+      ? '<div class="pcard" id="gsrWidgetOutreachDueBox" style="border-color:var(--gsr-gap-border,rgba(251,113,133,0.5))">' +
+          '<h4><span>Outreach Follow-Ups Due (' + outDue.totalDue + ')</span><span style="color:var(--gsr-gap-text,#fda4af);text-transform:none">' +
+            (outDue.overdue > 0 ? (outDue.overdue + " Overdue") : "Due Today") +
+          "</span></h4>" +
+          outDue.dueItems.map((entry) => {
+            const it = entry.item;
+            const fs = entry.fs;
+            const badgeCls = fs.kind === "overdue" ? "urg" : "warn";
+            const slotChip = it.cvSlotLabel
+              ? '<span class="rchip purp">' + escHtml(String(it.cvSlotLabel).slice(0, 22)) + "</span>"
+              : "";
+            return (
+              '<div class="rcard closing" data-oid="' + escHtml(it.id) + '">' +
+                '<div class="rc-top">' +
+                  '<div style="min-width:0">' +
+                    '<div class="rc-title">' + escHtml(it.contactName || "Hiring Manager") + (it.contactTitle ? (" \u00b7 " + escHtml(it.contactTitle)) : "") + "</div>" +
+                    '<div class="rc-org">' + escHtml(it.org || "Club") + (it.roleTitle ? (" \u2014 " + escHtml(it.roleTitle)) : "") + "</div>" +
+                  "</div>" +
+                  '<span class="rchip ' + badgeCls + '">' + escHtml(fs.label) + "</span>" +
+                "</div>" +
+                '<div class="rc-badges">' +
+                  (it.channel ? '<span class="rchip">' + escHtml(String(it.channel).toUpperCase()) + "</span>" : "") +
+                  slotChip +
+                "</div>" +
+                (it.notes ? '<div style="font-size:10px;color:var(--gsr-text-secondary,#cbd5e1);line-height:1.35">' + escHtml(String(it.notes).slice(0, 120)) + "</div>" : "") +
+                '<div class="rc-actions">' +
+                  '<button type="button" class="act-btn star" data-oact="bump" title="Log follow-up sent today and schedule next in +7 days">Log +7d</button>' +
+                  '<button type="button" class="act-btn live" data-oact="replied" title="Mark contact as Replied">Replied</button>' +
+                  '<button type="button" class="act-btn" data-oact="crm" title="Open in Pipeline CRM Outreach tab">Open CRM \u2197</button>' +
+                  (it.roleId ? '<button type="button" class="act-btn" data-oact="role" data-rid="' + escHtml(it.roleId) + '">Role \u2197</button>' : "") +
+                "</div>" +
+              "</div>"
+            );
+          }).join("") +
+        "</div>"
+      : "";
+
+    function bindOutreachDueActions() {
+      body.querySelectorAll("[data-oid]").forEach((card) => {
+        const oid = card.getAttribute("data-oid");
+        card.querySelectorAll("[data-oact]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const act = btn.getAttribute("data-oact");
+            if (act === "bump") {
+              updateWidgetOutreach(oid, {
+                status: "followed_up",
+                lastTouchDate: todayIsoW(),
+                nextFollowUpDate: addDaysIsoW(todayIsoW(), 7)
+              }, "Follow-up logged (+7d)");
+            } else if (act === "replied") {
+              updateWidgetOutreach(oid, {
+                status: "replied",
+                lastTouchDate: todayIsoW()
+              }, "Marked Replied");
+            } else if (act === "crm") {
+              apiCall("open_outreach_crm", "", "due");
+            } else if (act === "role") {
+              const rid = btn.getAttribute("data-rid");
+              if (rid) apiCall("open_role_in_full_app", rid, "fit");
+            }
+          });
+        });
+      });
+    }
+
+    if (!parts.pipeline.length && !outDue.dueItems.length) {
       body.innerHTML =
         '<div class="empty-box">' +
           '<strong style="color:var(--gsr-text-primary,#fff)">Your Pipeline is Empty</strong><br />' +
-          "Click <strong>\u2605 Shortlist</strong> on any role in Inbox (or in the Full Map) to track closing deadlines, follow-ups, and export 1-click Prep Dossiers here." +
+          "Click <strong>\u2605 Shortlist</strong> on any role in Inbox (or in the Full Map) to track closing deadlines, follow-ups, and export 1-click Apply Packs." +
         "</div>";
       return;
     }
 
-    body.innerHTML = parts.pipeline.map((item) => {
+    if (!parts.pipeline.length && outDue.dueItems.length) {
+      body.innerHTML = dueHtml;
+      bindOutreachDueActions();
+      return;
+    }
+
+    body.innerHTML = dueHtml + parts.pipeline.map((item) => {
       const o = item.opp;
       const id = String(o.id || "");
       const rec = item.rec || {};
@@ -808,7 +975,7 @@
       });
     });
 
-    body.querySelectorAll(".rcard").forEach((card) => {
+    body.querySelectorAll(".rcard[data-rid]").forEach((card) => {
       const rid = card.getAttribute("data-rid");
       const opp = state.opportunities.find((x) => String(x.id) === rid);
       card.querySelectorAll("[data-pact]").forEach((btn) => {
@@ -823,6 +990,7 @@
         });
       });
     });
+    bindOutreachDueActions();
     bindSpecIntelHandlers(body);
   }
 
@@ -1018,7 +1186,11 @@
       });
     });
 
-    window.addEventListener("storage", (ev) => {
+    window.addEventListener("gsr-crm-external-sync", () => {
+    renderAll();
+  });
+
+  window.addEventListener("storage", (ev) => {
       if (!ev || !ev.key) return;
       if (ev.key === CRM_KEY || ev.key === GATES_KEY || ev.key === HOME_KEY || ev.key === PROFILE_KEY) {
         pushFilterSyncToDesktop();

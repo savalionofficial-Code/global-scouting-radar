@@ -1509,6 +1509,38 @@ class DesktopJSBridge:
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 
+    def open_outreach_crm(self, role_id: str = "", filter_mode: str = "due") -> dict[str, Any]:
+        try:
+            self._ctrl.show_full_app()
+            if getattr(self._ctrl, "full_window", None) is not None:
+                detail = json.dumps({
+                    "roleId": str(role_id or "").strip(),
+                    "filter": str(filter_mode or "due").strip() or "due",
+                })
+                js = f"setTimeout(function(){{ window.dispatchEvent(new CustomEvent('gsr-open-outreach-crm', {{ detail: {detail} }})); }}, 140);"
+                self._ctrl.full_window.evaluate_js(js)
+            return {"ok": True}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def notify_crm_updated(self, source: str = "main") -> dict[str, Any]:
+        try:
+            src = str(source or "main").strip().lower()
+            target = (
+                getattr(self._ctrl, "full_window", None)
+                if src == "widget"
+                else getattr(self._ctrl, "widget_window", None)
+            )
+            if target is not None:
+                js = f"window.dispatchEvent(new CustomEvent('gsr-crm-external-sync', {{ detail: {{ source: {json.dumps(src)} }} }}));"
+                try:
+                    target.evaluate_js(js)
+                except Exception:
+                    pass
+            return {"ok": True}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
     def _broadcast_cv_updated(self, payload: dict[str, Any]) -> None:
         self._ctrl._push_status_to_widget()
         if self._ctrl.full_window is not None:
