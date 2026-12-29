@@ -946,3 +946,314 @@ def test_cv_matcher_false_positive_guards_and_alias_dedup(tmp_path) -> None:
     assert gap_names.count("Git / Software Engineering") == 1
     assert "Git" not in gap_names
     assert any(g["name"] == "UEFA Licence" and g["status"] == "adaptable" for g in sg["gaps"])
+
+# =============================================================================
+# Phase 1 Regression Tests: Multi-CV Vault (5 Slots), Per-Slot Projections,
+# Cross-CV Role Comparison, Union vs Tailoring Leaks & Submission Safety Lock
+# =============================================================================
+
+
+def test_docs_multi_cv_vault_design_exists() -> None:
+    from pathlib import Path as _Path
+
+    doc_p = _Path(__file__).resolve().parent.parent / "docs" / "MULTI_CV_VAULT_DESIGN.md"
+    assert doc_p.exists()
+    content = doc_p.read_text(encoding="utf-8")
+    assert "Orthogonal Discipline x Reality" in content
+    assert "Hard Non-Hallucination Guardrail" in content
+
+
+def test_cv_vault_migration_and_five_slot_cap(tmp_path) -> None:
+    _ensure_repo_root()
+    import json as _json
+    import pytest as _pytest
+    from registry_tools import cv_matcher
+
+    legacy_p = tmp_path / "candidate_cv.json"
+    bank = cv_matcher.parse_cv_evidence_bank(
+        "Connor Hartley\nSKILLS\n- Python and PFSA Level 2 Technical Scouting.\n",
+        source_filename="legacy_scout.pdf",
+    )
+    legacy_p.write_text(_json.dumps(bank), encoding="utf-8")
+
+    vault_dir = tmp_path / "cv_vault"
+    st = cv_matcher.get_cv_vault_status(vault_dir=vault_dir, legacy_bank_path=legacy_p)
+    assert st["ok"] is True
+    assert st["max_slots"] == 5
+    assert len(st["slots"]) == 5
+    assert st["migrated_from_legacy"] is True
+    assert st["loaded_count"] == 1
+    assert st["slots"][0]["slot_id"] == "slot_1"
+    assert st["slots"][0]["real"]["loaded"] is True
+    assert st["slots"][0]["real"]["original_filename"] == "legacy_scout.pdf"
+
+    sample_file = tmp_path / "extra.md"
+    sample_file.write_text("Python", encoding="utf-8")
+    with _pytest.raises(ValueError):
+        cv_matcher.upload_cv_to_slot("slot_6", sample_file, vault_dir=vault_dir, legacy_bank_path=legacy_p)
+
+
+def test_cv_vault_upload_rename_view_and_delete_crud(tmp_path) -> None:
+    _ensure_repo_root()
+    from registry_tools import cv_matcher
+
+    vault_dir = tmp_path / "cv_vault"
+    legacy_p = tmp_path / "candidate_cv.json"
+
+    src_cv = tmp_path / "scout_v1.md"
+    src_cv.write_text(
+        "Connor Hartley\nEXPERIENCE\n- Live scouting dossiers and PFSA Level 2 certification.\n",
+        encoding="utf-8",
+    )
+    up = cv_matcher.upload_cv_to_slot(
+        "slot_2",
+        src_cv,
+        display_name="EFL Scout Master",
+        vault_dir=vault_dir,
+        legacy_bank_path=legacy_p,
+    )
+    assert up["ok"] is True
+    slot2 = [s for s in up["slots"] if s["slot_id"] == "slot_2"][0]
+    assert slot2["display_name"] == "EFL Scout Master"
+    assert slot2["real"]["loaded"] is True
+    assert slot2["has_viewable_file"] is True
+
+    src_cv.unlink()
+    stored_p = cv_matcher.get_cv_slot_file_path("slot_2", kind="real", vault_dir=vault_dir, legacy_bank_path=legacy_p)
+    assert stored_p is not None and stored_p.exists()
+
+    ren = cv_matcher.rename_cv_slot(
+        "slot_2",
+        "Antwerp & EFL Scout CV",
+        vault_dir=vault_dir,
+        legacy_bank_path=legacy_p,
+    )
+    slot2_r = [s for s in ren["slots"] if s["slot_id"] == "slot_2"][0]
+    assert slot2_r["display_name"] == "Antwerp & EFL Scout CV"
+
+    dl = cv_matcher.delete_cv_slot("slot_2", kind="real", vault_dir=vault_dir, legacy_bank_path=legacy_p)
+    slot2_d = [s for s in dl["slots"] if s["slot_id"] == "slot_2"][0]
+    assert slot2_d["real"]["loaded"] is False
+    assert slot2_d["has_viewable_file"] is False
+    assert cv_matcher.get_cv_slot_file_path("slot_2", kind="real", vault_dir=vault_dir, legacy_bank_path=legacy_p) is None
+
+
+def test_cv_vault_cross_role_comparison_and_cross_track_winner(tmp_path) -> None:
+    _ensure_repo_root()
+    from registry_tools import cv_matcher
+
+    vault_dir = tmp_path / "cv_vault"
+    legacy_p = tmp_path / "candidate_cv.json"
+
+    scout_cv = tmp_path / "scout.md"
+    scout_cv.write_text(
+        "EXPERIENCE\n- Live scouting and player identification across academy fixtures.\n"
+        "- PFSA Level 2 Technical Scouting.\n",
+        encoding="utf-8",
+    )
+    data_cv = tmp_path / "data.md"
+    data_cv.write_text(
+        "EXPERIENCE\n- Built Python, PyTorch STGNN, SQL and Metrica tracking data models.\n"
+        "- MSc Computer Science with Artificial Intelligence.\n",
+        encoding="utf-8",
+    )
+    cv_matcher.upload_cv_to_slot("slot_2", scout_cv, vault_dir=vault_dir, legacy_bank_path=legacy_p)
+    cv_matcher.upload_cv_to_slot("slot_4", data_cv, vault_dir=vault_dir, legacy_bank_path=legacy_p)
+
+    opp = {
+        "id": "hybrid-1",
+        "org": "Brighton & Hove Albion",
+        "title": "Technical Recruitment Scout (Data)",
+        "roleTrack": "Scouting / Talent ID",
+        "requirements": [
+            "Strong Python and PyTorch machine learning modelling",
+            "SQL database querying and Metrica tracking data pipelines",
+            "MSc Computer Science or Artificial Intelligence degree",
+        ],
+        "jd_structured": {
+            "tools_required": ["Python", "PyTorch", "SQL", "Metrica Tracking"],
+            "degrees_required": ["MSc / Postgraduate Degree"],
+        },
+    }
+    cmp_res = cv_matcher.compare_vault_against_role(
+        opp,
+        vault_dir=vault_dir,
+        archive_db_path=tmp_path / "none.db",
+        legacy_bank_path=legacy_p,
+    )
+    assert cmp_res["ok"] is True
+    assert len(cmp_res["slots"]) == 2
+    assert cmp_res["best_slot_id"] == "slot_4"
+    assert cmp_res["cross_track_surprise"] is True
+    assert "Data / Quantitative CV" in cmp_res["surprise_note"]
+
+
+def test_cv_vault_union_vs_single_slot_tailoring_leak(tmp_path) -> None:
+    _ensure_repo_root()
+    import json as _json
+    from registry_tools import cv_matcher
+
+    vault_dir = tmp_path / "cv_vault"
+    legacy_p = tmp_path / "candidate_cv.json"
+
+    scout_cv = tmp_path / "scout.md"
+    scout_cv.write_text("SKILLS\n- Live scouting and PFSA Level 2 Technical Scouting.\n", encoding="utf-8")
+    data_cv = tmp_path / "data.md"
+    data_cv.write_text("SKILLS\n- Python, StatsBomb, SQL, PyTorch.\n", encoding="utf-8")
+    cv_matcher.upload_cv_to_slot("slot_2", scout_cv, vault_dir=vault_dir, legacy_bank_path=legacy_p)
+    cv_matcher.upload_cv_to_slot("slot_4", data_cv, vault_dir=vault_dir, legacy_bank_path=legacy_p)
+
+    opps_p = tmp_path / "opps.json"
+    opps_p.write_text(
+        _json.dumps({
+            "opportunities": [
+                {
+                    "id": "r1",
+                    "org": "Club X",
+                    "title": "Data Scout",
+                    "competition": "Premier League",
+                    "jd_structured": {
+                        "tools_required": ["Python", "Catapult GPS"],
+                        "badges_required": ["PFSA Level 2"],
+                    },
+                }
+            ]
+        }),
+        encoding="utf-8",
+    )
+
+    union_sg = cv_matcher.build_skill_gap_roadmap(
+        opps_path=opps_p,
+        scope="portfolio_union",
+        vault_dir=vault_dir,
+        cv_bank_path=legacy_p,
+        archive_db_path=tmp_path / "none.db",
+    )
+    assert union_sg["scope"] == "portfolio_union"
+    union_gap_names = [g["name"] for g in union_sg["gaps"]]
+    assert "Python" not in union_gap_names
+    assert "Catapult GPS" in union_gap_names
+
+    slot2_sg = cv_matcher.build_skill_gap_roadmap(
+        opps_path=opps_p,
+        scope="slot_2",
+        vault_dir=vault_dir,
+        cv_bank_path=legacy_p,
+        archive_db_path=tmp_path / "none.db",
+    )
+    py_gap = next((g for g in slot2_sg["gaps"] if g["name"] == "Python"), None)
+    assert py_gap is not None
+    assert py_gap["is_tailoring_leak"] is True
+    assert any(h["slot_id"] == "slot_4" for h in py_gap["covered_in_slots"])
+
+
+def test_cv_vault_per_slot_projection_delta_and_newly_unlocked_roles(tmp_path) -> None:
+    _ensure_repo_root()
+    import json as _json
+    from registry_tools import cv_matcher
+
+    vault_dir = tmp_path / "cv_vault"
+    legacy_p = tmp_path / "candidate_cv.json"
+
+    scout_cv = tmp_path / "scout.md"
+    scout_cv.write_text(
+        "SKILLS\n- Live scouting and PFSA Level 2 Technical Scouting.\n- Adaptable to Wyscout.\n",
+        encoding="utf-8",
+    )
+    cv_matcher.upload_cv_to_slot("slot_2", scout_cv, vault_dir=vault_dir, legacy_bank_path=legacy_p)
+    cv_matcher.save_slot_projection(
+        "slot_2",
+        {
+            "enabled": True,
+            "label": "2027 Target Scout",
+            "added_direct_skills": ["Catapult GPS"],
+            "promoted_from_adaptable": ["Wyscout"],
+            "hypothetical_bullets": ["Managed Catapult GPS workload benchmarks and Wyscout shortlists."],
+        },
+        vault_dir=vault_dir,
+        legacy_bank_path=legacy_p,
+    )
+
+    opps_p = tmp_path / "opps.json"
+    opp = {
+        "id": "unlock-1",
+        "org": "Unlock FC",
+        "title": "Academy Scout",
+        "competition": "EFL Championship",
+        "requirements": [
+            "Experience with Catapult GPS metrics",
+            "Proficiency using Wyscout scouting platform",
+        ],
+        "jd_structured": {"tools_required": ["Catapult GPS", "Wyscout"]},
+    }
+    opps_p.write_text(_json.dumps({"opportunities": [opp]}), encoding="utf-8")
+
+    cmp_res = cv_matcher.compare_vault_against_role(
+        opp,
+        vault_dir=vault_dir,
+        archive_db_path=tmp_path / "none.db",
+        legacy_bank_path=legacy_p,
+    )
+    s2 = cmp_res["slots"][0]
+    assert s2["projection_enabled"] is True
+    assert s2["projected_fit_pct"] > s2["fit_pct"]
+    assert s2["delta_pct"] > 0
+    assert len(s2["flipped_criteria"]) >= 1
+
+    sg = cv_matcher.build_skill_gap_roadmap(
+        opps_path=opps_p,
+        scope="slot_2",
+        include_projection=True,
+        vault_dir=vault_dir,
+        cv_bank_path=legacy_p,
+        archive_db_path=tmp_path / "none.db",
+    )
+    imp = sg["projection_impact"]
+    assert imp is not None and imp["enabled"] is True
+    assert imp["projected_avg_fit_pct"] > imp["real_avg_fit_pct"]
+    assert imp["zero_gap_delta"] == 1
+    assert any(r["id"] == "unlock-1" for r in imp["newly_unlocked_roles"])
+
+
+def test_cv_vault_projection_pack_hard_submission_lock(tmp_path) -> None:
+    _ensure_repo_root()
+    from registry_tools import cv_matcher
+
+    vault_dir = tmp_path / "cv_vault"
+    legacy_p = tmp_path / "candidate_cv.json"
+
+    scout_cv = tmp_path / "scout.md"
+    scout_cv.write_text("Connor Hartley\nSKILLS\n- Live scouting.\n", encoding="utf-8")
+    cv_matcher.upload_cv_to_slot("slot_2", scout_cv, vault_dir=vault_dir, legacy_bank_path=legacy_p)
+    cv_matcher.save_slot_projection(
+        "slot_2",
+        {"enabled": True, "label": "Future UEFA B", "added_direct_skills": ["UEFA Licence"]},
+        vault_dir=vault_dir,
+        legacy_bank_path=legacy_p,
+    )
+
+    opp = {
+        "id": "lock-1",
+        "org": "Safety FC",
+        "title": "Lead Scout",
+        "location": "Newcastle, UK",
+        "requirements": ["UEFA Licence coaching qualification", "Live scouting"],
+        "jd_structured": {"badges_required": ["UEFA Licence"], "tools_required": ["Live Scouting"]},
+    }
+    sim_pack = cv_matcher.build_application_pack(
+        opp,
+        slot_id="slot_2",
+        use_projection=True,
+        vault_dir=vault_dir,
+        cv_bank_path=legacy_p,
+        archive_db_path=tmp_path / "none.db",
+        profiles_path=tmp_path / "no_prof.json",
+    )
+    assert sim_pack["ok"] is True
+    assert sim_pack["is_projected"] is True
+    assert sim_pack["submission_locked"] is True
+    assert "DO NOT SUBMIT" in sim_pack["projection_warning"]
+    assert sim_pack["cover_letter"] == ""
+    assert sim_pack["polish_prompt"] == ""
+    assert sim_pack["filename"].startswith("simulation-plan-")
+    assert "Dear Safety FC Recruitment Team" not in sim_pack["markdown"]

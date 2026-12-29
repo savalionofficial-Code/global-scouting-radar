@@ -347,13 +347,80 @@ class DualRootHTTPHandler(http.server.SimpleHTTPRequestHandler):
         if split.path == "/api/v1/spec-intel":
             self._send_json(self._build_spec_intel_map())
             return
+        if split.path == "/api/v1/cv/vault":
+            if cv_matcher is None:
+                self._send_json({"ok": False, "error": "cv_matcher unavailable"}, status=500)
+                return
+            try:
+                self._send_json(cv_matcher.get_cv_vault_status())
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=500)
+            return
+        if split.path.startswith("/api/v1/cv/vault/") and split.path.endswith("/file"):
+            if cv_matcher is None:
+                self._send_json({"ok": False, "error": "cv_matcher unavailable"}, status=500)
+                return
+            parts = [p for p in split.path.split("/") if p]
+            if len(parts) != 6:
+                self._send_json({"ok": False, "error": "Invalid vault file path"}, status=400)
+                return
+            slot_id = parts[4]
+            qs = urllib.parse.parse_qs(split.query)
+            kind = (qs.get("kind") or ["real"])[0]
+            try:
+                fpath = cv_matcher.get_cv_slot_file_path(slot_id, kind=kind)
+            except ValueError as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=400)
+                return
+            if fpath is None or not fpath.exists():
+                self._send_json({"ok": False, "error": "No stored CV file for this slot"}, status=404)
+                return
+            ext = fpath.suffix.lower()
+            if ext == ".pdf":
+                blob = fpath.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/pdf")
+                self.send_header("Content-Disposition", f'inline; filename="{fpath.name}"')
+                self.send_header("Content-Length", str(len(blob)))
+                self.end_headers()
+                self.wfile.write(blob)
+            else:
+                import html as _html
+                try:
+                    preview_txt = cv_matcher.read_cv_raw_text(fpath)
+                except Exception:
+                    preview_txt = fpath.read_text(encoding="utf-8", errors="replace")
+                doc = (
+                    "<!doctype html><html><head><meta charset='utf-8'>"
+                    "<style>body{background:#0d0d12;color:#e2e8f0;font-family:ui-monospace,Consolas,monospace;"
+                    "padding:20px;line-height:1.55;white-space:pre-wrap;font-size:12.5px;}</style>"
+                    f"</head><body>{_html.escape(preview_txt)}</body></html>"
+                ).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(doc)))
+                self.end_headers()
+                self.wfile.write(doc)
+            return
         if split.path == "/api/v1/skill-gap":
             if cv_matcher is None:
                 self._send_json({"ok": False, "error": "cv_matcher unavailable"}, status=500)
                 return
             opps_p, arch_p = self._resolve_opps_and_archive()
+            qs = urllib.parse.parse_qs(split.query)
+            scope = (qs.get("scope") or ["auto"])[0]
+            slot_id = (qs.get("slot_id") or [None])[0]
+            inc_proj = str((qs.get("include_projection") or ["0"])[0]).lower() in ("1", "true", "yes")
             try:
-                self._send_json(cv_matcher.build_skill_gap_roadmap(opps_path=opps_p, archive_db_path=arch_p))
+                self._send_json(
+                    cv_matcher.build_skill_gap_roadmap(
+                        opps_path=opps_p,
+                        archive_db_path=arch_p,
+                        scope=scope,
+                        slot_id=slot_id,
+                        include_projection=inc_proj,
+                    )
+                )
             except Exception as exc:
                 self._send_json({"ok": False, "error": str(exc)}, status=500)
             return
@@ -1312,7 +1379,147 @@ class DesktopJSBridge:
         except Exception as exc:
             return {"ok": False, "error": str(exc), "diffs": []}
 
-    def generate_application_pack(self, opp: dict[str, Any], save_dialog: bool = True) -> dict[str, Any]:
+    def _broadcast_cv_updated(self, payload: dict[str, Any]) -> None:
+        self._ctrl._push_status_to_widget()
+        if self._ctrl.full_window is not None:
+            try:
+                self._ctrl.full_window.evaluate_js(
+                    f"window.dispatchEvent(new CustomEvent('gsr-cv-updated', {{ detail: {json.dumps(payload)} }}));"
+                )
+            except Exception:
+                pass
+
+    def get_cv_vault(self) -> dict[str, Any]:
+        if cv_matcher is None:
+            return {"ok": False, "error": "cv_matcher unavailable"}
+        try:
+            return cv_matcher.get_cv_vault_status()
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def upload_cv_to_slot(
+        self,
+        slot_id: str,
+        kind: str = "real",
+        display_name: str | None = None,
+    ) -> dict[str, Any]:
+        if cv_matcher is None:
+            return {"ok": False, "error": "cv_matcher unavailable"}
+        win = self._ctrl.full_window if self._ctrl.full_visible else (self._ctrl.widget_window or self._ctrl.full_window)
+        if win is None:
+            return {"ok": False, "error": "No active window"}
+        default_dir = str(Path.home() / "Documents")
+        if not Path(default_dir).exists():
+            default_dir = str(Path.home())
+        dialog_type = getattr(getattr(webview, "FileDialog", None), "OPEN", None)
+        if dialog_type is None:
+            dialog_type = getattr(webview, "OPEN_DIALOG", 10)
+        try:
+            chosen = win.create_file_dialog(
+                dialog_type,
+                directory=default_dir,
+                allow_multiple=False,
+                file_types=(
+                    "CV Files (*.pdf;*.docx;*.md;*.txt)",
+                    "PDF Files (*.pdf)",
+                    "Word Documents (*.docx)",
+                    "Markdown Files (*.md;*.txt)",
+                    "All files (*.*)",
+                ),
+            )
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+        if not chosen:
+            return {"ok": False, "cancelled": True}
+        src = Path(chosen[0] if isinstance(chosen, (list, tuple)) else str(chosen))
+        try:
+            vault_state = cv_matcher.upload_cv_to_slot(slot_id, src, kind=kind, display_name=display_name)
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+        self._broadcast_cv_updated(vault_state)
+        return {"ok": True, "vault": vault_state}
+
+    def rename_cv_slot(
+        self,
+        slot_id: str,
+        new_name: str,
+        discipline_id: str | None = None,
+        bound_tracks: list[str] | None = None,
+    ) -> dict[str, Any]:
+        if cv_matcher is None:
+            return {"ok": False, "error": "cv_matcher unavailable"}
+        try:
+            vault_state = cv_matcher.rename_cv_slot(
+                slot_id,
+                new_name,
+                discipline_id=discipline_id,
+                bound_tracks=bound_tracks,
+            )
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+        self._broadcast_cv_updated(vault_state)
+        return {"ok": True, "vault": vault_state}
+
+    def delete_cv_slot(self, slot_id: str, kind: str = "real") -> dict[str, Any]:
+        if cv_matcher is None:
+            return {"ok": False, "error": "cv_matcher unavailable"}
+        try:
+            vault_state = cv_matcher.delete_cv_slot(slot_id, kind=kind)
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+        self._broadcast_cv_updated(vault_state)
+        return {"ok": True, "vault": vault_state}
+
+    def save_slot_projection(self, slot_id: str, projection_cfg: dict[str, Any]) -> dict[str, Any]:
+        if cv_matcher is None:
+            return {"ok": False, "error": "cv_matcher unavailable"}
+        try:
+            vault_state = cv_matcher.save_slot_projection(slot_id, projection_cfg)
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+        self._broadcast_cv_updated(vault_state)
+        return {"ok": True, "vault": vault_state}
+
+    def open_cv_slot_external(self, slot_id: str, kind: str = "real") -> dict[str, Any]:
+        if cv_matcher is None:
+            return {"ok": False, "error": "cv_matcher unavailable"}
+        import os as _os
+        import webbrowser as _wb
+        try:
+            fpath = cv_matcher.get_cv_slot_file_path(slot_id, kind=kind)
+            if fpath is None or not fpath.exists():
+                return {"ok": False, "error": "No stored file found for this slot"}
+            if hasattr(_os, "startfile"):
+                _os.startfile(str(fpath))
+            else:
+                _wb.open(fpath.as_uri())
+            return {"ok": True, "path": str(fpath)}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def compare_role_across_vault(self, opp: dict[str, Any]) -> dict[str, Any]:
+        if cv_matcher is None:
+            return {"ok": False, "error": "cv_matcher unavailable"}
+        if not isinstance(opp, dict):
+            return {"ok": False, "error": "Invalid opportunity payload"}
+        d_dir = self._resolve_runtime_data_dir()
+        archive_db = d_dir / "cache" / "jd_archive.db"
+        if not archive_db.exists():
+            alt = Path.cwd() / "data" / "cache" / "jd_archive.db"
+            if alt.exists():
+                archive_db = alt
+        try:
+            return cv_matcher.compare_vault_against_role(opp, archive_db_path=archive_db)
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def generate_application_pack(
+        self,
+        opp: dict[str, Any],
+        save_dialog: bool = True,
+        slot_id: str | None = None,
+        use_projection: bool = False,
+    ) -> dict[str, Any]:
         if cv_matcher is None:
             return {"ok": False, "error": "cv_matcher unavailable"}
         if not isinstance(opp, dict):
@@ -1331,6 +1538,8 @@ class DesktopJSBridge:
                 opp,
                 archive_db_path=archive_db,
                 profiles_path=profiles_p,
+                slot_id=slot_id,
+                use_projection=bool(use_projection),
             )
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
@@ -1346,10 +1555,16 @@ class DesktopJSBridge:
             "path": save_res.get("path", ""),
             "error": save_res.get("error", ""),
             "filename": pack["filename"],
+            "is_projected": bool(pack.get("is_projected")),
             "stats": pack["stats"],
         }
 
-    def get_skill_gap_roadmap(self) -> dict[str, Any]:
+    def get_skill_gap_roadmap(
+        self,
+        scope: str = "auto",
+        slot_id: str | None = None,
+        include_projection: bool = False,
+    ) -> dict[str, Any]:
         if cv_matcher is None:
             return {"ok": False, "error": "cv_matcher unavailable"}
         d_dir = self._resolve_runtime_data_dir()
@@ -1367,6 +1582,9 @@ class DesktopJSBridge:
             return cv_matcher.build_skill_gap_roadmap(
                 opps_path=opps_p,
                 archive_db_path=archive_db,
+                scope=scope,
+                slot_id=slot_id,
+                include_projection=bool(include_projection),
             )
         except Exception as exc:
             return {"ok": False, "error": str(exc)}

@@ -13,6 +13,7 @@ import io
 import json
 import os
 import re
+import shutil
 import sqlite3
 import xml.etree.ElementTree as ET
 import zipfile
@@ -28,6 +29,7 @@ except ImportError:
 ROOT = Path(__file__).resolve().parent.parent
 APP_DATA_DIR = Path(os.environ.get("APPDATA", Path.home())) / "GlobalScoutingRadar"
 DEFAULT_CV_BANK_PATH = APP_DATA_DIR / "candidate_cv.json"
+DEFAULT_CV_VAULT_DIR = APP_DATA_DIR / "cv_vault"
 DEFAULT_ARCHIVE_DB = ROOT / "data" / "cache" / "jd_archive.db"
 DEFAULT_PROFILES = ROOT / "data" / "region_profiles.json"
 DEFAULT_OPPS = ROOT / "data" / "opportunities.json"
@@ -813,8 +815,28 @@ def build_application_pack(
     cv_bank_path: Path = DEFAULT_CV_BANK_PATH,
     archive_db_path: Path = DEFAULT_ARCHIVE_DB,
     profiles_path: Path = DEFAULT_PROFILES,
+    slot_id: str | None = None,
+    use_projection: bool = False,
+    vault_dir: Path = DEFAULT_CV_VAULT_DIR,
+    cv_bank_override: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    cv_bank = load_cv_bank(cv_bank_path)
+    if cv_bank_override is not None:
+        cv_bank = cv_bank_override
+    elif slot_id:
+        cv_bank = load_slot_bank(
+            slot_id,
+            use_projection=use_projection,
+            vault_dir=vault_dir,
+            legacy_bank_path=cv_bank_path,
+        )
+    else:
+        cv_bank = load_cv_bank(cv_bank_path)
+    is_projected = bool(use_projection or (cv_bank or {}).get("is_projected"))
+    projection_warning = (
+        "SIMULATED PROJECTION -- FOR CAREER PLANNING ONLY. DO NOT SUBMIT AS A REAL APPLICATION."
+        if is_projected
+        else ""
+    )
     spec = lookup_archived_spec(opp, archive_db_path)
     region = _lookup_region_context(opp, profiles_path)
 
@@ -1031,14 +1053,39 @@ def build_application_pack(
     pr_match = re.search(r"## 5\. Constrained Polish Prompt[^\n]*\n```text\n(.*?)\n```", markdown, re.S)
     polish_prompt_txt = pr_match.group(1).strip() if pr_match else ""
 
+    if is_projected:
+        cover_letter_txt = ""
+        polish_prompt_txt = ""
+        sim_added = list((cv_bank or {}).get("projected_added_skills") or [])
+        sim_banner = (
+            f"> **SIMULATION ONLY -- DO NOT SUBMIT:** {projection_warning}\n"
+            + (f"> **Simulated Additions:** {', '.join(sim_added)}\n\n" if sim_added else "\n")
+        )
+        markdown = re.sub(
+            r"Dear .*?(?=\n## 6\. Relocation|\Z)",
+            (
+                "## 4. Development Simulation Brief (Submission Locked)\n"
+                "Cover letter drafting is locked in Future Projection mode so unattained skills "
+                "cannot accidentally be submitted. Use Section 1 Scorecard above to see which "
+                "requirements flip to Matched once these target skills are completed.\n"
+            ),
+            markdown,
+            flags=re.S,
+        )
+        markdown = sim_banner + markdown
+
     return {
         "ok": True,
-        "filename": f"application-pack-{slug}.md",
+        "filename": f"{'simulation-plan' if is_projected else 'application-pack'}-{slug}.md",
         "markdown": markdown,
         "org": org,
         "title": title,
         "location": loc,
         "url": url,
+        "slot_id": slot_id or "",
+        "is_projected": is_projected,
+        "submission_locked": is_projected,
+        "projection_warning": projection_warning,
         "spec_source": spec_desc,
         "cv_source": cv_desc,
         "attachment_urls": list((spec or {}).get("attachment_urls") or []),
@@ -1150,10 +1197,40 @@ def build_skill_gap_roadmap(
     opps_path: Path = DEFAULT_OPPS,
     cv_bank_path: Path = DEFAULT_CV_BANK_PATH,
     archive_db_path: Path = DEFAULT_ARCHIVE_DB,
+    scope: str = "auto",
+    slot_id: str | None = None,
+    include_projection: bool = False,
+    vault_dir: Path = DEFAULT_CV_VAULT_DIR,
+    cv_bank_override: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    # Cross-reference local CV Evidence Bank against live opportunities + archived full specs
-    # to rank missing/adaptable skills by number of live roles unlocked.
-    cv_bank = load_cv_bank(cv_bank_path)
+    # Cross-reference local CV Evidence Bank (or Multi-CV Vault Union / Slot / Projection)
+    # against live opportunities + archived full specs to rank gaps by live roles unlocked.
+    active_scope = str(scope or "auto").strip().lower()
+    skill_slot_map: dict[str, list[dict[str, str]]] = {}
+    if cv_bank_override is not None:
+        cv_bank = cv_bank_override
+        active_scope = str(slot_id or active_scope)
+    elif active_scope == "portfolio_union":
+        cv_bank, skill_slot_map = build_union_cv_bank(vault_dir=vault_dir, legacy_bank_path=cv_bank_path)
+    elif active_scope.startswith("slot_") or slot_id:
+        target_slot = slot_id or active_scope
+        active_scope = target_slot
+        _, skill_slot_map = build_union_cv_bank(vault_dir=vault_dir, legacy_bank_path=cv_bank_path)
+        cv_bank = load_slot_bank(
+            target_slot,
+            use_projection=False,
+            vault_dir=vault_dir,
+            legacy_bank_path=cv_bank_path,
+        )
+    elif active_scope == "auto" and cv_bank_path == DEFAULT_CV_BANK_PATH and (vault_dir / "vault_index.json").exists():
+        union_bank, skill_slot_map = build_union_cv_bank(vault_dir=vault_dir, legacy_bank_path=cv_bank_path)
+        if union_bank:
+            cv_bank = union_bank
+            active_scope = "portfolio_union"
+        else:
+            cv_bank = load_cv_bank(cv_bank_path)
+    else:
+        cv_bank = load_cv_bank(cv_bank_path)
     opps: list[dict[str, Any]] = []
     opps_error = ""
     if opps_path.exists():
@@ -1351,6 +1428,16 @@ def build_skill_gap_roadmap(
     )
     for g in gaps_out:
         g["pct_of_market"] = round((g["roles_count"] / denom) * 100, 1)
+        if active_scope.startswith("slot_") and skill_slot_map:
+            holders = [
+                h for h in (skill_slot_map.get(g["name"].lower()) or [])
+                if h.get("slot_id") != active_scope
+            ]
+            g["covered_in_slots"] = holders
+            g["is_tailoring_leak"] = bool(holders)
+        else:
+            g["covered_in_slots"] = []
+            g["is_tailoring_leak"] = False
 
     strengths_out = sorted(
         strength_map.values(),
@@ -1361,9 +1448,66 @@ def build_skill_gap_roadmap(
 
     quick_wins.sort(key=lambda x: (len(x["missing_skills"]), -x["fit_pct"], x["org"].lower()))
 
+    projection_impact: dict[str, Any] | None = None
+    if include_projection and cv_bank_override is None and not opps_error:
+        proj_bank = None
+        if active_scope.startswith("slot_"):
+            proj_bank = load_slot_bank(
+                active_scope,
+                use_projection=True,
+                vault_dir=vault_dir,
+                legacy_bank_path=cv_bank_path,
+            )
+        elif active_scope == "portfolio_union":
+            proj_bank, _ = build_union_cv_bank(
+                vault_dir=vault_dir,
+                legacy_bank_path=cv_bank_path,
+                include_projections=True,
+            )
+        if proj_bank and proj_bank.get("is_projected"):
+            proj_res = build_skill_gap_roadmap(
+                opps_path=opps_path,
+                cv_bank_path=cv_bank_path,
+                archive_db_path=archive_db_path,
+                scope=active_scope,
+                include_projection=False,
+                vault_dir=vault_dir,
+                cv_bank_override=proj_bank,
+            )
+            real_avg = round(sum(fit_scores) / len(fit_scores)) if fit_scores else 0
+            proj_avg = proj_res.get("avg_fit_pct") if proj_res.get("avg_fit_pct") is not None else real_avg
+            proj_missing_ids = {str(q.get("id") or "") for q in (proj_res.get("quick_wins") or [])}
+            proj_skills_lc = {s.lower() for s in (proj_bank.get("skills") or [])}
+            newly_unlocked = [
+                {
+                    "id": q["id"],
+                    "org": q["org"],
+                    "title": q["title"],
+                    "location": q.get("location", ""),
+                    "previous_missing": q.get("missing_skills", []),
+                }
+                for q in quick_wins
+                if q["id"] and q["id"] not in proj_missing_ids
+                and all(_canonicalize_roadmap_skill(ms).lower() in proj_skills_lc for ms in (q.get("missing_skills") or []))
+            ]
+            projection_impact = {
+                "enabled": True,
+                "scope": active_scope,
+                "label": str(proj_bank.get("projection_label") or "Projected Simulation"),
+                "added_skills": list(proj_bank.get("projected_added_skills") or []),
+                "real_avg_fit_pct": real_avg,
+                "projected_avg_fit_pct": proj_avg,
+                "avg_fit_delta": proj_avg - real_avg,
+                "real_zero_gap_roles": zero_gap_roles,
+                "projected_zero_gap_roles": int(proj_res.get("zero_gap_roles") or 0),
+                "zero_gap_delta": int(proj_res.get("zero_gap_roles") or 0) - zero_gap_roles,
+                "newly_unlocked_roles": newly_unlocked[:12],
+            }
+
     return {
         "ok": not bool(opps_error),
         "error": opps_error,
+        "scope": active_scope,
         "generated_utc": utc_now_iso(),
         "cv_loaded": bool(cv_bank),
         "cv_filename": str((cv_bank or {}).get("source_filename") or ""),
@@ -1377,9 +1521,11 @@ def build_skill_gap_roadmap(
         "avg_fit_pct": round(sum(fit_scores) / len(fit_scores)) if fit_scores else None,
         "zero_gap_roles": zero_gap_roles,
         "almost_unlocked_roles": almost_unlocked_roles,
+        "tailoring_leak_count": sum(1 for g in gaps_out if g.get("is_tailoring_leak")),
         "gaps": gaps_out[:24],
         "strengths": strengths_out[:16],
         "quick_wins": quick_wins[:12],
+        "projection_impact": projection_impact,
     }
 
 PII_EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
@@ -1673,6 +1819,750 @@ def match_profile_against_opportunities(
         "matches": top,
     }
 
+
+
+# =============================================================================
+# Multi-CV Vault (5 Extensible Discipline Slots + Per-Slot Projection Layer)
+# =============================================================================
+
+MAX_CV_SLOTS = 5
+ALLOWED_CV_EXTENSIONS = {".pdf", ".docx", ".md", ".txt"}
+
+DISCIPLINE_CATALOG: list[dict[str, Any]] = [
+    {
+        "slot_id": "slot_1",
+        "order": 1,
+        "discipline_id": "general",
+        "display_name": "General / Hybrid CV",
+        "bound_tracks": [],
+    },
+    {
+        "slot_id": "slot_2",
+        "order": 2,
+        "discipline_id": "scouting",
+        "display_name": "Scouting / Talent ID CV",
+        "bound_tracks": ["Scouting / Talent ID"],
+    },
+    {
+        "slot_id": "slot_3",
+        "order": 3,
+        "discipline_id": "video",
+        "display_name": "Video Analysis CV",
+        "bound_tracks": ["Video Analysis"],
+    },
+    {
+        "slot_id": "slot_4",
+        "order": 4,
+        "discipline_id": "data",
+        "display_name": "Data / Quantitative CV",
+        "bound_tracks": ["Data / Quantitative"],
+    },
+    {
+        "slot_id": "slot_5",
+        "order": 5,
+        "discipline_id": "custom",
+        "display_name": "Custom / Emerging Track CV",
+        "bound_tracks": [],
+    },
+]
+VALID_SLOT_IDS = {c["slot_id"] for c in DISCIPLINE_CATALOG}
+
+
+def _vault_paths(vault_dir: Path = DEFAULT_CV_VAULT_DIR) -> tuple[Path, Path, Path]:
+    return vault_dir / "vault_index.json", vault_dir / "banks", vault_dir / "files"
+
+
+def _default_slot_entry(spec: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "slot_id": spec["slot_id"],
+        "order": int(spec["order"]),
+        "discipline_id": spec["discipline_id"],
+        "display_name": spec["display_name"],
+        "bound_tracks": list(spec.get("bound_tracks") or []),
+        "real": {
+            "loaded": False,
+            "original_filename": "",
+            "stored_file": "",
+            "file_ext": "",
+            "bank_file": "",
+            "direct_skill_count": 0,
+            "adaptable_skill_count": 0,
+            "bullet_count": 0,
+            "updated_utc": "",
+        },
+        "projection": {
+            "enabled": False,
+            "mode": "delta_overlay",
+            "label": "",
+            "added_direct_skills": [],
+            "promoted_from_adaptable": [],
+            "hypothetical_bullets": [],
+            "original_filename": "",
+            "stored_file": "",
+            "file_ext": "",
+            "bank_file": "",
+            "updated_utc": "",
+        },
+    }
+
+
+def _validate_slot_id(slot_id: str) -> str:
+    sid = str(slot_id or "").strip().lower()
+    if sid not in VALID_SLOT_IDS:
+        raise ValueError(f"Invalid CV slot_id {slot_id!r}. Allowed: {sorted(VALID_SLOT_IDS)}")
+    return sid
+
+
+def _validate_kind(kind: str) -> str:
+    k = str(kind or "real").strip().lower()
+    if k not in ("real", "proj"):
+        raise ValueError(f"Invalid CV kind {kind!r}. Must be 'real' or 'proj'.")
+    return k
+
+
+def save_cv_vault(vault: dict[str, Any], vault_dir: Path = DEFAULT_CV_VAULT_DIR) -> None:
+    index_p, banks_d, files_d = _vault_paths(vault_dir)
+    banks_d.mkdir(parents=True, exist_ok=True)
+    files_d.mkdir(parents=True, exist_ok=True)
+    vault["updated_utc"] = utc_now_iso()
+    index_p.write_text(json.dumps(vault, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def _find_slot(vault: dict[str, Any], slot_id: str) -> dict[str, Any]:
+    sid = _validate_slot_id(slot_id)
+    for sl in vault.get("slots") or []:
+        if sl.get("slot_id") == sid:
+            return sl
+    raise ValueError(f"Slot {sid} not found in vault.")
+
+
+def load_cv_vault(
+    vault_dir: Path = DEFAULT_CV_VAULT_DIR,
+    legacy_bank_path: Path = DEFAULT_CV_BANK_PATH,
+) -> dict[str, Any]:
+    index_p, banks_d, files_d = _vault_paths(vault_dir)
+    if index_p.exists():
+        try:
+            vault = json.loads(index_p.read_text(encoding="utf-8"))
+        except Exception:
+            vault = {}
+    else:
+        vault = {}
+
+    if not isinstance(vault, dict) or not isinstance(vault.get("slots"), list):
+        vault = {
+            "schema_version": "2.0",
+            "max_slots": MAX_CV_SLOTS,
+            "default_slot_id": "slot_1",
+            "migrated_from_legacy": False,
+            "slots": [_default_slot_entry(c) for c in DISCIPLINE_CATALOG],
+        }
+        if legacy_bank_path.exists():
+            legacy_bank = load_cv_bank(legacy_bank_path)
+            if legacy_bank:
+                banks_d.mkdir(parents=True, exist_ok=True)
+                files_d.mkdir(parents=True, exist_ok=True)
+                bank_rel = "banks/slot_1_real.json"
+                (vault_dir / bank_rel).write_text(
+                    json.dumps(legacy_bank, indent=2, ensure_ascii=False),
+                    encoding="utf-8",
+                )
+                sl1 = vault["slots"][0]
+                sl1["real"].update({
+                    "loaded": True,
+                    "original_filename": str(legacy_bank.get("source_filename") or "candidate_cv"),
+                    "stored_file": "",
+                    "file_ext": Path(str(legacy_bank.get("source_filename") or "")).suffix.lower(),
+                    "bank_file": bank_rel,
+                    "direct_skill_count": len(legacy_bank.get("skills") or []),
+                    "adaptable_skill_count": len(legacy_bank.get("adaptable_skills") or []),
+                    "bullet_count": len(legacy_bank.get("bullets") or []),
+                    "updated_utc": str(legacy_bank.get("parsed_utc") or utc_now_iso()),
+                })
+                vault["migrated_from_legacy"] = True
+                save_cv_vault(vault, vault_dir)
+    else:
+        existing_ids = {s.get("slot_id") for s in vault["slots"] if isinstance(s, dict)}
+        for spec in DISCIPLINE_CATALOG:
+            if spec["slot_id"] not in existing_ids:
+                vault["slots"].append(_default_slot_entry(spec))
+        vault["slots"] = [
+            s for s in vault["slots"]
+            if isinstance(s, dict) and s.get("slot_id") in VALID_SLOT_IDS
+        ][:MAX_CV_SLOTS]
+        vault["slots"].sort(key=lambda s: int(s.get("order") or 99))
+
+    return vault
+
+
+def get_cv_vault_status(
+    vault_dir: Path = DEFAULT_CV_VAULT_DIR,
+    legacy_bank_path: Path = DEFAULT_CV_BANK_PATH,
+) -> dict[str, Any]:
+    vault = load_cv_vault(vault_dir=vault_dir, legacy_bank_path=legacy_bank_path)
+    slots_out = []
+    loaded_count = 0
+    projected_count = 0
+    for sl in vault.get("slots") or []:
+        r = sl.get("real") or {}
+        p = sl.get("projection") or {}
+        if r.get("loaded"):
+            loaded_count += 1
+        if p.get("enabled"):
+            projected_count += 1
+        slots_out.append({
+            "slot_id": sl["slot_id"],
+            "order": sl["order"],
+            "discipline_id": sl["discipline_id"],
+            "display_name": sl["display_name"],
+            "bound_tracks": list(sl.get("bound_tracks") or []),
+            "real": dict(r),
+            "projection": dict(p),
+            "has_viewable_file": bool(r.get("stored_file") and (vault_dir / r["stored_file"]).exists()),
+            "has_viewable_proj_file": bool(p.get("stored_file") and (vault_dir / p["stored_file"]).exists()),
+        })
+    return {
+        "ok": True,
+        "schema_version": vault.get("schema_version", "2.0"),
+        "max_slots": MAX_CV_SLOTS,
+        "loaded_count": loaded_count,
+        "projected_count": projected_count,
+        "default_slot_id": vault.get("default_slot_id", "slot_1"),
+        "migrated_from_legacy": bool(vault.get("migrated_from_legacy")),
+        "slots": slots_out,
+    }
+
+
+def upload_cv_to_slot(
+    slot_id: str,
+    src_path: Path,
+    *,
+    kind: str = "real",
+    display_name: str | None = None,
+    vault_dir: Path = DEFAULT_CV_VAULT_DIR,
+    legacy_bank_path: Path = DEFAULT_CV_BANK_PATH,
+) -> dict[str, Any]:
+    sid = _validate_slot_id(slot_id)
+    k = _validate_kind(kind)
+    path = Path(src_path)
+    if not path.exists():
+        raise FileNotFoundError(f"CV file not found: {path}")
+    ext = path.suffix.lower() or ".txt"
+    if ext not in ALLOWED_CV_EXTENSIONS:
+        raise ValueError(f"Unsupported CV extension {ext!r}. Allowed: {sorted(ALLOWED_CV_EXTENSIONS)}")
+
+    vault = load_cv_vault(vault_dir=vault_dir, legacy_bank_path=legacy_bank_path)
+    sl = _find_slot(vault, sid)
+    _, banks_d, files_d = _vault_paths(vault_dir)
+    banks_d.mkdir(parents=True, exist_ok=True)
+    files_d.mkdir(parents=True, exist_ok=True)
+
+    for old_f in files_d.glob(f"{sid}_{k}.*"):
+        try:
+            old_f.unlink()
+        except Exception:
+            pass
+
+    stored_rel = f"files/{sid}_{k}{ext}"
+    shutil.copyfile(path, vault_dir / stored_rel)
+
+    raw_text = read_cv_raw_text(path)
+    bank = parse_cv_evidence_bank(raw_text, source_filename=path.name)
+    bank["slot_id"] = sid
+    bank["is_projected"] = (k == "proj")
+    bank_rel = f"banks/{sid}_{k}.json"
+    (vault_dir / bank_rel).write_text(json.dumps(bank, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    now_iso = utc_now_iso()
+    graduated_skills: list[str] = []
+    if k == "real":
+        sl["real"].update({
+            "loaded": True,
+            "original_filename": path.name,
+            "stored_file": stored_rel,
+            "file_ext": ext,
+            "bank_file": bank_rel,
+            "direct_skill_count": len(bank.get("skills") or []),
+            "adaptable_skill_count": len(bank.get("adaptable_skills") or []),
+            "bullet_count": len(bank.get("bullets") or []),
+            "updated_utc": now_iso,
+        })
+        if display_name and display_name.strip():
+            sl["display_name"] = display_name.strip()[:80]
+        real_lc = {s.lower() for s in (bank.get("skills") or [])}
+        proj_added = list((sl.get("projection") or {}).get("added_direct_skills") or [])
+        graduated_skills = [s for s in proj_added if _canonicalize_roadmap_skill(s).lower() in real_lc]
+        if sid == vault.get("default_slot_id") or not legacy_bank_path.exists():
+            legacy_bank_path.parent.mkdir(parents=True, exist_ok=True)
+            legacy_bank_path.write_text(json.dumps(bank, indent=2, ensure_ascii=False), encoding="utf-8")
+    else:
+        sl["projection"].update({
+            "enabled": True,
+            "mode": "uploaded_draft",
+            "label": (display_name.strip()[:80] if display_name and display_name.strip() else f"Draft Future ({path.name})"),
+            "original_filename": path.name,
+            "stored_file": stored_rel,
+            "file_ext": ext,
+            "bank_file": bank_rel,
+            "updated_utc": now_iso,
+        })
+
+    save_cv_vault(vault, vault_dir)
+    out = get_cv_vault_status(vault_dir=vault_dir, legacy_bank_path=legacy_bank_path)
+    out["updated_slot_id"] = sid
+    out["graduated_skills"] = graduated_skills
+    return out
+
+
+def rename_cv_slot(
+    slot_id: str,
+    new_name: str,
+    *,
+    discipline_id: str | None = None,
+    bound_tracks: list[str] | None = None,
+    vault_dir: Path = DEFAULT_CV_VAULT_DIR,
+    legacy_bank_path: Path = DEFAULT_CV_BANK_PATH,
+) -> dict[str, Any]:
+    sid = _validate_slot_id(slot_id)
+    clean_name = re.sub(r"\s+", " ", str(new_name or "")).strip()[:80]
+    if not clean_name:
+        raise ValueError("Slot display name cannot be empty.")
+
+    vault = load_cv_vault(vault_dir=vault_dir, legacy_bank_path=legacy_bank_path)
+    sl = _find_slot(vault, sid)
+    sl["display_name"] = clean_name
+    if discipline_id is not None and str(discipline_id).strip():
+        sl["discipline_id"] = re.sub(r"[^a-z0-9_]+", "_", str(discipline_id).strip().lower())[:40]
+    if bound_tracks is not None and isinstance(bound_tracks, list):
+        sl["bound_tracks"] = [str(t).strip() for t in bound_tracks if str(t).strip()][:5]
+
+    save_cv_vault(vault, vault_dir)
+    return get_cv_vault_status(vault_dir=vault_dir, legacy_bank_path=legacy_bank_path)
+
+
+def delete_cv_slot(
+    slot_id: str,
+    *,
+    kind: str = "real",
+    vault_dir: Path = DEFAULT_CV_VAULT_DIR,
+    legacy_bank_path: Path = DEFAULT_CV_BANK_PATH,
+) -> dict[str, Any]:
+    sid = _validate_slot_id(slot_id)
+    k = _validate_kind(kind)
+    vault = load_cv_vault(vault_dir=vault_dir, legacy_bank_path=legacy_bank_path)
+    sl = _find_slot(vault, sid)
+    _, banks_d, files_d = _vault_paths(vault_dir)
+
+    for old_f in files_d.glob(f"{sid}_{k}.*"):
+        try:
+            old_f.unlink()
+        except Exception:
+            pass
+    bank_p = banks_d / f"{sid}_{k}.json"
+    if bank_p.exists():
+        try:
+            bank_p.unlink()
+        except Exception:
+            pass
+
+    if k == "real":
+        sl["real"] = {
+            "loaded": False,
+            "original_filename": "",
+            "stored_file": "",
+            "file_ext": "",
+            "bank_file": "",
+            "direct_skill_count": 0,
+            "adaptable_skill_count": 0,
+            "bullet_count": 0,
+            "updated_utc": "",
+        }
+    else:
+        sl["projection"] = {
+            "enabled": False,
+            "mode": "delta_overlay",
+            "label": "",
+            "added_direct_skills": [],
+            "promoted_from_adaptable": [],
+            "hypothetical_bullets": [],
+            "original_filename": "",
+            "stored_file": "",
+            "file_ext": "",
+            "bank_file": "",
+            "updated_utc": "",
+        }
+
+    save_cv_vault(vault, vault_dir)
+    return get_cv_vault_status(vault_dir=vault_dir, legacy_bank_path=legacy_bank_path)
+
+
+def save_slot_projection(
+    slot_id: str,
+    projection_cfg: dict[str, Any],
+    *,
+    vault_dir: Path = DEFAULT_CV_VAULT_DIR,
+    legacy_bank_path: Path = DEFAULT_CV_BANK_PATH,
+) -> dict[str, Any]:
+    sid = _validate_slot_id(slot_id)
+    if not isinstance(projection_cfg, dict):
+        raise ValueError("projection_cfg must be a dict.")
+
+    vault = load_cv_vault(vault_dir=vault_dir, legacy_bank_path=legacy_bank_path)
+    sl = _find_slot(vault, sid)
+    proj = sl.get("projection") or {}
+
+    added = []
+    for s in (projection_cfg.get("added_direct_skills") or []):
+        cs = _canonicalize_roadmap_skill(str(s))
+        if cs and cs not in added:
+            added.append(cs)
+
+    promoted = []
+    for s in (projection_cfg.get("promoted_from_adaptable") or []):
+        cs = _canonicalize_roadmap_skill(str(s))
+        if cs and cs not in promoted:
+            promoted.append(cs)
+
+    bullets = [
+        re.sub(r"\s+", " ", str(b)).strip()[:260]
+        for b in (projection_cfg.get("hypothetical_bullets") or [])
+        if str(b).strip()
+    ][:12]
+
+    mode = str(projection_cfg.get("mode") or proj.get("mode") or "delta_overlay").strip().lower()
+    if mode not in ("delta_overlay", "uploaded_draft"):
+        mode = "delta_overlay"
+
+    enabled = bool(projection_cfg.get("enabled", bool(added or promoted or bullets or proj.get("bank_file"))))
+    label = str(projection_cfg.get("label") or proj.get("label") or f"{sl['display_name']} (Future)").strip()[:80]
+
+    proj.update({
+        "enabled": enabled,
+        "mode": mode,
+        "label": label,
+        "added_direct_skills": added,
+        "promoted_from_adaptable": promoted,
+        "hypothetical_bullets": bullets,
+        "updated_utc": utc_now_iso(),
+    })
+    sl["projection"] = proj
+    save_cv_vault(vault, vault_dir)
+    return get_cv_vault_status(vault_dir=vault_dir, legacy_bank_path=legacy_bank_path)
+
+
+def get_cv_slot_file_path(
+    slot_id: str,
+    *,
+    kind: str = "real",
+    vault_dir: Path = DEFAULT_CV_VAULT_DIR,
+    legacy_bank_path: Path = DEFAULT_CV_BANK_PATH,
+) -> Path | None:
+    sid = _validate_slot_id(slot_id)
+    k = _validate_kind(kind)
+    vault = load_cv_vault(vault_dir=vault_dir, legacy_bank_path=legacy_bank_path)
+    sl = _find_slot(vault, sid)
+    rel = str((sl.get("real" if k == "real" else "projection") or {}).get("stored_file") or "").strip()
+    if not rel:
+        return None
+    _, _, files_d = _vault_paths(vault_dir)
+    target = (vault_dir / rel).resolve()
+    files_root = files_d.resolve()
+    if files_root not in target.parents or not target.exists():
+        return None
+    return target
+
+
+def load_slot_bank(
+    slot_id: str,
+    *,
+    use_projection: bool = False,
+    vault_dir: Path = DEFAULT_CV_VAULT_DIR,
+    legacy_bank_path: Path = DEFAULT_CV_BANK_PATH,
+) -> dict[str, Any] | None:
+    sid = _validate_slot_id(slot_id)
+    vault = load_cv_vault(vault_dir=vault_dir, legacy_bank_path=legacy_bank_path)
+    sl = _find_slot(vault, sid)
+
+    r_meta = sl.get("real") or {}
+    real_bank: dict[str, Any] | None = None
+    if r_meta.get("loaded") and r_meta.get("bank_file"):
+        bp = vault_dir / r_meta["bank_file"]
+        if bp.exists():
+            real_bank = load_cv_bank(bp)
+            if real_bank:
+                real_bank["slot_id"] = sid
+                real_bank["slot_display_name"] = sl["display_name"]
+                real_bank["is_projected"] = False
+
+    if not use_projection:
+        return real_bank
+
+    p_meta = sl.get("projection") or {}
+    if not p_meta.get("enabled"):
+        return real_bank
+
+    if p_meta.get("mode") == "uploaded_draft" and p_meta.get("bank_file"):
+        pbp = vault_dir / p_meta["bank_file"]
+        if pbp.exists():
+            proj_bank = load_cv_bank(pbp)
+            if proj_bank:
+                real_lc = {s.lower() for s in ((real_bank or {}).get("skills") or [])}
+                added_diff = [s for s in (proj_bank.get("skills") or []) if s.lower() not in real_lc]
+                proj_bank["slot_id"] = sid
+                proj_bank["slot_display_name"] = sl["display_name"]
+                proj_bank["is_projected"] = True
+                proj_bank["projection_label"] = str(p_meta.get("label") or f"{sl['display_name']} (Future Draft)")
+                proj_bank["projected_added_skills"] = added_diff
+                return proj_bank
+
+    base = json.loads(json.dumps(real_bank)) if real_bank else {
+        "schema_version": "2.1",
+        "source_filename": f"{sl['display_name']} (Simulated)",
+        "candidate_name": "",
+        "raw_text": "",
+        "skills": [],
+        "adaptable_skills": [],
+        "bullets": [],
+    }
+    direct = list(base.get("skills") or [])
+    direct_lc = {s.lower() for s in direct}
+    adaptable = list(base.get("adaptable_skills") or [])
+
+    added_all: list[str] = []
+    for sk in list(p_meta.get("added_direct_skills") or []) + list(p_meta.get("promoted_from_adaptable") or []):
+        csk = _canonicalize_roadmap_skill(str(sk))
+        if csk and csk.lower() not in direct_lc:
+            direct.append(csk)
+            direct_lc.add(csk.lower())
+            added_all.append(csk)
+
+    promoted_lc = {_canonicalize_roadmap_skill(str(s)).lower() for s in (p_meta.get("promoted_from_adaptable") or [])}
+    promoted_lc.update(direct_lc)
+    adaptable = [s for s in adaptable if _canonicalize_roadmap_skill(s).lower() not in promoted_lc]
+
+    bullets = list(base.get("bullets") or [])
+    hyp_texts = [str(hb).strip() for hb in (p_meta.get("hypothetical_bullets") or []) if str(hb).strip()]
+    for hb_str in hyp_texts:
+        bullets.append({
+            "section": "projected_target",
+            "text": hb_str,
+            "skills": extract_skills_from_text(hb_str),
+        })
+    hyp_join = " ".join(hyp_texts).lower()
+    for csk in added_all:
+        if csk.lower() not in hyp_join:
+            bullets.append({
+                "section": "projected_target",
+                "text": f"Projected target competency: {csk}",
+                "skills": [csk],
+            })
+
+    base["skills"] = direct
+    base["adaptable_skills"] = adaptable
+    base["bullets"] = bullets
+    base["slot_id"] = sid
+    base["slot_display_name"] = sl["display_name"]
+    base["is_projected"] = True
+    base["projection_label"] = str(p_meta.get("label") or f"{sl['display_name']} (Future)")
+    base["projected_added_skills"] = added_all
+    return base
+
+
+def build_union_cv_bank(
+    *,
+    vault_dir: Path = DEFAULT_CV_VAULT_DIR,
+    legacy_bank_path: Path = DEFAULT_CV_BANK_PATH,
+    include_projections: bool = False,
+) -> tuple[dict[str, Any] | None, dict[str, list[dict[str, str]]]]:
+    vault = load_cv_vault(vault_dir=vault_dir, legacy_bank_path=legacy_bank_path)
+    direct: list[str] = []
+    direct_lc: set[str] = set()
+    adaptable: list[str] = []
+    adapt_lc: set[str] = set()
+    bullets: list[dict[str, Any]] = []
+    seen_bullets: set[str] = set()
+    skill_slot_map: dict[str, list[dict[str, str]]] = {}
+    loaded_names: list[str] = []
+    projected_added: list[str] = []
+    any_projected = False
+    cand_name = ""
+
+    for sl in vault.get("slots") or []:
+        sid = sl["slot_id"]
+        bank = load_slot_bank(
+            sid,
+            use_projection=include_projections,
+            vault_dir=vault_dir,
+            legacy_bank_path=legacy_bank_path,
+        )
+        if not bank:
+            continue
+        if bank.get("is_projected"):
+            any_projected = True
+            for ps in (bank.get("projected_added_skills") or []):
+                if ps not in projected_added:
+                    projected_added.append(ps)
+        loaded_names.append(sl["display_name"])
+        if not cand_name and bank.get("candidate_name"):
+            cand_name = str(bank["candidate_name"])
+
+        slot_meta = {
+            "slot_id": sid,
+            "display_name": sl["display_name"],
+            "discipline_id": sl["discipline_id"],
+        }
+        for s in (bank.get("skills") or []):
+            cs = _canonicalize_roadmap_skill(s)
+            if not cs:
+                continue
+            k = cs.lower()
+            holders = skill_slot_map.setdefault(k, [])
+            if not any(h["slot_id"] == sid for h in holders):
+                holders.append(slot_meta)
+            if k not in direct_lc:
+                direct.append(cs)
+                direct_lc.add(k)
+
+        for s in (bank.get("adaptable_skills") or []):
+            cs = _canonicalize_roadmap_skill(s)
+            if cs and cs.lower() not in direct_lc and cs.lower() not in adapt_lc:
+                adaptable.append(cs)
+                adapt_lc.add(cs.lower())
+
+        for b in (bank.get("bullets") or []):
+            bt = str(b.get("text") or "").strip()
+            if bt and bt.lower() not in seen_bullets:
+                seen_bullets.add(bt.lower())
+                bullets.append(b)
+
+    adaptable = [s for s in adaptable if s.lower() not in direct_lc]
+    if not loaded_names:
+        return None, {}
+
+    union_bank = {
+        "schema_version": "2.1",
+        "source_filename": f"Portfolio Union ({len(loaded_names)} CVs: {', '.join(loaded_names[:3])})",
+        "candidate_name": cand_name,
+        "skills": direct,
+        "adaptable_skills": adaptable,
+        "bullets": bullets,
+        "is_projected": any_projected,
+        "projection_label": "Portfolio Future Simulation" if any_projected else "",
+        "projected_added_skills": projected_added,
+    }
+    return union_bank, skill_slot_map
+
+
+def compare_vault_against_role(
+    opp: dict[str, Any],
+    *,
+    vault_dir: Path = DEFAULT_CV_VAULT_DIR,
+    archive_db_path: Path = DEFAULT_ARCHIVE_DB,
+    legacy_bank_path: Path = DEFAULT_CV_BANK_PATH,
+) -> dict[str, Any]:
+    vault = load_cv_vault(vault_dir=vault_dir, legacy_bank_path=legacy_bank_path)
+    spec = lookup_archived_spec(opp, archive_db_path)
+    rubric_raw = _extract_rubric_items(opp, spec)
+    org = str(opp.get("org") or opp.get("club") or "Club")
+    role_track = str(opp.get("roleTrack") or opp.get("role_track") or opp.get("track") or "").strip().lower()
+
+    comparisons: list[dict[str, Any]] = []
+    for sl in vault.get("slots") or []:
+        sid = sl["slot_id"]
+        real_bank = load_slot_bank(sid, use_projection=False, vault_dir=vault_dir, legacy_bank_path=legacy_bank_path)
+        if not real_bank:
+            continue
+
+        real_rows = []
+        for it in rubric_raw:
+            sc = _score_rubric_item(it["text"], real_bank)
+            real_rows.append({"priority": it["priority"], "requirement": it["text"], "status": sc["status"]})
+
+        n_tot = len(real_rows)
+        n_m = sum(1 for r in real_rows if r["status"] == "Matched")
+        n_t = sum(1 for r in real_rows if r["status"] == "Transferable")
+        n_g = sum(1 for r in real_rows if r["status"] == "Gap")
+        ess_rows = [r for r in real_rows if r["priority"] == "Essential"]
+        ess_cov = sum(1 for r in ess_rows if r["status"] in ("Matched", "Transferable"))
+        fit_pct = round(((n_m + 0.65 * n_t) / n_tot) * 100) if n_tot else 0
+        other_clubs = _detect_other_club_mentions(real_bank.get("bullets") or [], org)
+
+        bound_lc = [t.lower() for t in (sl.get("bound_tracks") or [])]
+        track_matched = bool(role_track and any(role_track in bt or bt in role_track for bt in bound_lc))
+
+        entry: dict[str, Any] = {
+            "slot_id": sid,
+            "order": sl["order"],
+            "discipline_id": sl["discipline_id"],
+            "display_name": sl["display_name"],
+            "bound_tracks": list(sl.get("bound_tracks") or []),
+            "track_matched": track_matched,
+            "fit_pct": fit_pct,
+            "matched": n_m,
+            "transferable": n_t,
+            "gap": n_g,
+            "essential_covered": ess_cov,
+            "essential_total": len(ess_rows),
+            "other_clubs": other_clubs,
+            "projection_enabled": bool((sl.get("projection") or {}).get("enabled")),
+            "projected_fit_pct": None,
+            "delta_pct": 0,
+            "flipped_criteria": [],
+        }
+
+        if entry["projection_enabled"]:
+            proj_bank = load_slot_bank(sid, use_projection=True, vault_dir=vault_dir, legacy_bank_path=legacy_bank_path)
+            if proj_bank and proj_bank.get("is_projected"):
+                p_m = 0
+                p_t = 0
+                flipped: list[str] = []
+                for idx, it in enumerate(rubric_raw):
+                    psc = _score_rubric_item(it["text"], proj_bank)
+                    if psc["status"] == "Matched":
+                        p_m += 1
+                        if real_rows[idx]["status"] != "Matched":
+                            flipped.append(it["text"][:120])
+                    elif psc["status"] == "Transferable":
+                        p_t += 1
+                p_fit = round(((p_m + 0.65 * p_t) / n_tot) * 100) if n_tot else 0
+                entry["projected_fit_pct"] = p_fit
+                entry["delta_pct"] = p_fit - fit_pct
+                entry["flipped_criteria"] = flipped[:8]
+
+        comparisons.append(entry)
+
+    best_slot_id = ""
+    cross_track_surprise = False
+    surprise_note = ""
+    if comparisons:
+        ranked = sorted(
+            comparisons,
+            key=lambda c: (-c["fit_pct"], 0 if c["track_matched"] else 1, -c["essential_covered"], c["order"]),
+        )
+        best = ranked[0]
+        best_slot_id = best["slot_id"]
+        bound_winners = [c for c in comparisons if c["track_matched"]]
+        if bound_winners and not best["track_matched"]:
+            bw = max(bound_winners, key=lambda c: c["fit_pct"])
+            if best["fit_pct"] > bw["fit_pct"]:
+                cross_track_surprise = True
+                surprise_note = (
+                    f"{best['display_name']} ({best['fit_pct']}%) outperforms track-matched "
+                    f"{bw['display_name']} ({bw['fit_pct']}%) on this role's spec."
+                )
+
+    return {
+        "ok": True,
+        "org": org,
+        "title": str(opp.get("title") or ""),
+        "role_track": str(opp.get("roleTrack") or opp.get("role_track") or ""),
+        "spec_archived": bool(spec),
+        "rubric_count": len(rubric_raw),
+        "best_slot_id": best_slot_id,
+        "cross_track_surprise": cross_track_surprise,
+        "surprise_note": surprise_note,
+        "slots": comparisons,
+    }
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Local CV Evidence Bank & 1-Click Application Pack Generator (v2.0)")
