@@ -420,3 +420,338 @@ def test_companion_widget_files_exist_and_syntax() -> None:
     assert "window.GSRWidget" in js_txt and "__GSR_CRM_" not in js_txt
     if shutil.which("node"):
         subprocess.run(["node", "--check", str(w_js)], check=True)
+
+# =============================================================================
+# Regression Unit Tests: cv_matcher v2.1, Skill-Gap Roadmap, jd_archive Guards
+# & Non-Null Competition Schema
+# =============================================================================
+
+
+def _ensure_repo_root() -> None:
+    import sys as _sys
+    from pathlib import Path as _Path
+
+    root_str = str(_Path(__file__).resolve().parent.parent)
+    if root_str not in _sys.path:
+        _sys.path.insert(0, root_str)
+
+
+def test_cv_matcher_v21_pdf_reflow_and_adaptable_guard() -> None:
+    _ensure_repo_root()
+    from registry_tools import cv_matcher
+
+    wrapped = (
+        "EXPERIENCE\n"
+        "- Built an end-to-end Python and StatsBomb\n"
+        "tactical analysis pipeline for match reporting.\n"
+        "- Quick learner, adaptable to Hudl and Wyscout\n"
+        "within club recruitment workflows.\n"
+    )
+    reflowed = cv_matcher.reflow_pdf_lines(wrapped)
+    assert "StatsBomb tactical analysis pipeline" in reflowed
+
+    direct, adaptable = cv_matcher.extract_cv_skills_with_context(reflowed)
+    direct_lc = {s.lower() for s in direct}
+    adapt_lc = {s.lower() for s in adaptable}
+    assert "python" in direct_lc
+    assert "statsbomb" in direct_lc
+    assert "hudl" not in direct_lc
+    assert "hudl" in adapt_lc
+
+    bank = cv_matcher.parse_cv_evidence_bank(wrapped, source_filename="unit_test_cv.md")
+    hudl_score = cv_matcher._score_rubric_item("Proficiency with Hudl video analysis suite", bank)
+    assert hudl_score["status"] == "Transferable"
+    py_score = cv_matcher._score_rubric_item("Strong Python programming for football data analysis", bank)
+    assert py_score["status"] == "Matched"
+
+
+def test_cv_matcher_v21_cross_club_warning_and_pack_preview(tmp_path) -> None:
+    _ensure_repo_root()
+    import json as _json
+    import sqlite3 as _sqlite3
+    from registry_tools import cv_matcher, jd_archive
+
+    sample_cv = (
+        "Connor Hartley\n"
+        "Newcastle upon Tyne, UK\n"
+        "EXPERIENCE\n"
+        "- Prepared First Team recruitment dossiers for Bolton Wanderers using Python and StatsBomb.\n"
+        "- Completed PFSA Level 2 Technical Scouting in Football certification.\n"
+        "- Adaptable to Hudl and Wyscout video scouting platforms.\n"
+    )
+    bank = cv_matcher.parse_cv_evidence_bank(sample_cv, source_filename="connor_test.md")
+    cv_path = tmp_path / "candidate_cv.json"
+    cv_path.write_text(_json.dumps(bank), encoding="utf-8")
+
+    arch_path = tmp_path / "jd_archive.db"
+    conn = _sqlite3.connect(str(arch_path))
+    jd_archive.ensure_archive_schema(conn)
+    spec_text = (
+        "Head of Academy Analysis\n"
+        "Essential:\n"
+        "- Strong Python and football data analytics background.\n"
+        "- Experience with Hudl video analysis workflows.\n"
+        "Desirable:\n"
+        "- PFSA Level 2 Technical Scouting certification.\n"
+    )
+    sections = jd_archive.parse_sections(spec_text)
+    conn.execute(
+        "INSERT INTO jd_snapshots ("
+        "role_key, role_id, org, title, url, captured_utc, source_kind, "
+        "attachment_urls, content_hash, word_count, clean_html_text, "
+        "attachment_text, combined_text, sections_json, signals_json"
+        ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            "heart_of_midlothian|head of academy analysis|edinburgh",
+            "hearts-test-1",
+            "Heart of Midlothian",
+            "Head of Academy Analysis",
+            "https://example.com/hearts-jd",
+            "2026-12-28T12:00:00Z",
+            "html+pdf",
+            _json.dumps(["https://example.com/hearts-pack.pdf"]),
+            "hash123",
+            42,
+            spec_text,
+            "",
+            spec_text,
+            _json.dumps(sections),
+            _json.dumps({}),
+        ),
+    )
+    conn.commit()
+    conn.close()
+
+    opp = {
+        "id": "hearts-test-1",
+        "org": "Heart of Midlothian",
+        "title": "Head of Academy Analysis",
+        "location": "Edinburgh, UK",
+        "url": "https://example.com/hearts-jd",
+    }
+    pack = cv_matcher.build_application_pack(
+        opp,
+        cv_bank_path=cv_path,
+        archive_db_path=arch_path,
+        profiles_path=tmp_path / "missing_profiles.json",
+    )
+    assert pack["ok"] is True
+    assert pack["stats"]["cv_loaded"] is True
+    assert pack["stats"]["spec_archived"] is True
+    assert pack["scorecard"]
+    assert pack["top_bullets"]
+    assert pack["cover_letter"].startswith("Dear Heart of Midlothian Recruitment Team,")
+    assert "STRICT RULES:" in pack["polish_prompt"]
+    assert pack["attachment_urls"] == ["https://example.com/hearts-pack.pdf"]
+    assert any("bolton" in c.lower() for c in pack["other_clubs"])
+
+    same_club_mentions = cv_matcher._detect_other_club_mentions(bank.get("bullets") or [], "Bolton Wanderers")
+    assert not any("bolton" in c.lower() for c in same_club_mentions)
+
+
+def test_cv_matcher_skill_gap_roadmap_ranking(tmp_path) -> None:
+    _ensure_repo_root()
+    import json as _json
+    from registry_tools import cv_matcher
+
+    sample_cv = (
+        "Connor Hartley\n"
+        "SKILLS & PROJECTS\n"
+        "- Built football analytics models in Python using StatsBomb Open Data.\n"
+        "- Completed PFSA Level 2 Technical Scouting certification.\n"
+        "- Adaptable to Hudl video analysis platforms.\n"
+    )
+    bank = cv_matcher.parse_cv_evidence_bank(sample_cv, source_filename="roadmap_cv.md")
+    cv_path = tmp_path / "candidate_cv.json"
+    cv_path.write_text(_json.dumps(bank), encoding="utf-8")
+
+    opps_path = tmp_path / "opportunities.json"
+    opps_path.write_text(
+        _json.dumps(
+            {
+                "opportunities": [
+                    {
+                        "id": "r-zero",
+                        "org": "Data FC",
+                        "title": "Football Data Analyst",
+                        "location": "London",
+                        "competition": "Premier League",
+                        "jd_intel": {"tools_required": ["Python"]},
+                    },
+                    {
+                        "id": "r-one",
+                        "org": "Scout United",
+                        "title": "Regional Scout",
+                        "location": "Midlands",
+                        "competition": "EFL Championship",
+                        "jd_intel": {"tools_required": ["Wyscout"], "badges_required": ["PFSA Level 2"]},
+                    },
+                    {
+                        "id": "r-two",
+                        "org": "Tactics City",
+                        "title": "Academy Analyst",
+                        "location": "Edinburgh",
+                        "competition": "Scottish Premiership",
+                        "jd_intel": {
+                            "tools_required": ["Python", "Wyscout", "Hudl"],
+                            "badges_required": ["UEFA A"],
+                        },
+                    },
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    sg = cv_matcher.build_skill_gap_roadmap(
+        opps_path=opps_path,
+        cv_bank_path=cv_path,
+        archive_db_path=tmp_path / "no_archive.db",
+    )
+    assert sg["ok"] is True
+    assert sg["cv_loaded"] is True
+    assert sg["total_roles"] == 3
+    assert sg["zero_gap_roles"] == 1
+    assert sg["almost_unlocked_roles"] == 2
+    assert sg["gaps"][0]["name"] == "Wyscout"
+    assert sg["gaps"][0]["roles_count"] == 2
+    assert sg["gaps"][0]["unlock_1gap_count"] == 1
+    assert any(g["name"] == "Hudl" and g["status"] == "adaptable" for g in sg["gaps"])
+    assert any(s["name"] == "Python" and s["roles_count"] == 2 for s in sg["strengths"])
+
+
+def test_jd_archive_challenge_and_invalid_page_guards() -> None:
+    _ensure_repo_root()
+    from registry_tools import jd_archive
+
+    cf_text = (
+        "Just a moment... www.teamworkonline.com Performing security verification. "
+        "Waiting for www.teamworkonline.com to respond"
+    )
+    assert jd_archive._is_challenge_page(cf_text) is True
+    assert jd_archive._is_challenge_page("First Team Performance Analyst. Responsibilities: match analysis.") is False
+
+    hibob_dir = (
+        "Careers | Current openings | Total: 30 | Sort by | Goalkeeper Coach Developer | "
+        "Posted on Nov 20, 2026 | Academy Therapist | Qualification required | Posted on Aug 5, 2026 | "
+        "Lead Academy Coach | Salary competitive | Posted on Oct 7, 2026"
+    )
+    assert (
+        jd_archive._is_invalid_spec_page(
+            hibob_dir,
+            role_title="Introduction to Talent Identification",
+            org_name="Fulham",
+        )
+        == "directory_index"
+    )
+
+    cercle_news = (
+        "TEAMS | FANS | Nieuws & Media | ARTIKELS | "
+        "0-1! Cercle head into the winter break and 2027 with three points | Read more | December 26, 2026 | "
+        "Spectacular clash between Cercle and Zulte Waregem ends in a 3-3 draw | December 19, 2026"
+    )
+    assert (
+        jd_archive._is_invalid_spec_page(
+            cercle_news,
+            role_title="Cercle is looking for an intern Performance Analyst",
+            org_name="Cercle Brugge K.S.V.",
+            requested_url="https://cerclebrugge.be/en/news/articles/stageperformanceanalyst",
+            final_url="https://cerclebrugge.be/en/news/articles/stageperformanceanalyst",
+        )
+        == "generic_news_feed"
+    )
+
+    assert (
+        jd_archive._is_invalid_spec_page(
+            "Sorry, this vacancy is no longer available. Browse other careers.",
+            role_title="First Team Analyst",
+        )
+        == "soft_404_or_expired"
+    )
+
+    assert (
+        jd_archive._is_invalid_spec_page(
+            "Local Academy Scout | Welcome | Thank you for applying to Birmingham City FC.",
+            role_title="Local Academy Scout",
+            org_name="Birmingham City",
+        )
+        == ""
+    )
+
+
+def test_jd_archive_hibob_api_resolver(monkeypatch) -> None:
+    _ensure_repo_root()
+    from registry_tools import jd_archive
+
+    assert jd_archive._hibob_company_from_url("https://fulhamfc.careers.hibob.com/jobs") == ("fulhamfc", "")
+    assert jd_archive._hibob_company_from_url("https://fulhamfc.careers.hibob.com/jobs/abc-123") == ("fulhamfc", "abc-123")
+    assert jd_archive._hibob_company_from_url("https://example.com/jobs") == ("", "")
+
+    mock_payload = {
+        "filterGroups": [],
+        "jobAdDetails": [
+            {
+                "id": "fulham-scout-1",
+                "title": "Casual Academy Scout (Midlands)",
+                "department": "Academy",
+                "site": "Motspur Park",
+                "employmentType": "Casual",
+                "description": "<p>The National Academy scouting team identifies and monitors talented youth players across regional grassroots and Academy fixtures.</p>",
+                "requirements": "<ul><li>FA Talent ID Level 1 qualification</li><li>Strong live scouting reporting skills</li></ul>",
+                "benefits": "Applications close Friday 15 January.",
+                "sectionLabels": {"benefits": "Closing Date"},
+                "payTransparencyMinSalary": 25000,
+                "payTransparencyMaxSalary": 32000,
+                "payTransparencySalaryCurrency": "GBP",
+                "payTransparencySalaryPayPeriod": "Annual",
+            }
+        ],
+    }
+    assert len(jd_archive._hibob_extract_items(mock_payload)) == 1
+
+    monkeypatch.setattr(jd_archive, "_hibob_api_get_json", lambda api_url, company, timeout=18: mock_payload)
+
+    hit = jd_archive._fetch_hibob_spec(
+        "https://fulhamfc.careers.hibob.com/jobs",
+        role_title="Casual Academy Scout (Midlands)",
+    )
+    assert hit is not None
+    assert hit["status"] == 200
+    assert hit["source_kind"] == "hibob_api"
+    assert "FA Talent ID Level 1" in hit["combined_text"]
+    assert "Closing Date:" in hit["combined_text"]
+    assert "Compensation:" in hit["combined_text"]
+
+    miss = jd_archive._fetch_hibob_spec(
+        "https://fulhamfc.careers.hibob.com/jobs",
+        role_title="Introduction to Talent Identification",
+    )
+    assert miss is not None
+    assert miss["status"] == 404
+    assert "no longer listed" in str(miss.get("error") or "")
+
+
+def test_opportunities_competition_non_null_and_map_guard() -> None:
+    import json as _json
+    from pathlib import Path as _Path
+
+    root = _Path(__file__).resolve().parent.parent
+    opps_path = root / "data" / "opportunities.json"
+    assert opps_path.exists()
+    payload = _json.loads(opps_path.read_text(encoding="utf-8"))
+    opps = payload.get("opportunities", payload) if isinstance(payload, dict) else payload
+    assert isinstance(opps, list) and len(opps) > 0
+
+    bad = [
+        (o.get("org"), o.get("title"), o.get("competition"))
+        for o in opps
+        if not isinstance(o.get("competition"), str)
+        or not o["competition"].strip()
+        or o["competition"].strip().lower() in ("null", "none")
+    ]
+    assert not bad, f"Found opportunities with null/empty competition: {bad[:5]}"
+
+    html_path = root / "frontend" / "global-scouting-map.html"
+    assert html_path.exists()
+    html_txt = html_path.read_text(encoding="utf-8", errors="replace")
+    assert "Football Ecosystem / Vendor" in html_txt

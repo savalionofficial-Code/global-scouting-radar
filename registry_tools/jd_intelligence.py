@@ -723,6 +723,9 @@ def main() -> None:
 
     payload = json.loads(args.opps.read_text(encoding="utf-8"))
     items = payload.get("opportunities", []) if isinstance(payload, dict) else payload
+    for _it in (items if isinstance(items, list) else []):
+        if isinstance(_it, dict) and not str(_it.get("competition") or "").strip():
+            _it["competition"] = "Football Ecosystem / Vendor"
 
     args.db.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(args.db))
