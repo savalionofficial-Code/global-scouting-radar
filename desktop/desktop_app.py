@@ -174,6 +174,71 @@ def make_radar_icon(status_color: str = "#7C3AED", save_png: bool = False) -> Im
     return img
 
 
+# === GSR_UI_PREFS_START ===
+DEFAULT_UI_PREFS: dict[str, Any] = {
+    "schema_version": "1.0",
+    "theme": "plain",
+    "skin": "plain_purple",
+    "pattern_intensity": "balanced",
+    "sync_map_basemap": True,
+    "reduced_effects": False,
+}
+
+VALID_UI_THEMES = {"plain", "gloss", "swirl", "tactical", "carbon"}
+VALID_UI_SKINS: dict[str, str] = {
+    "plain_light": "plain", "plain_dark": "plain", "plain_blue": "plain", "plain_purple": "plain", "plain_red": "plain",
+    "gloss_pearl": "gloss", "gloss_obsidian": "gloss", "gloss_sapphire": "gloss", "gloss_emerald": "gloss", "gloss_ruby": "gloss",
+    "swirl_aurora": "swirl", "swirl_ocean": "swirl", "swirl_solar": "swirl", "swirl_botanical": "swirl", "swirl_nebula": "swirl",
+    "tactical_turf": "tactical", "tactical_chalk": "tactical", "tactical_blueprint": "tactical", "tactical_parchment": "tactical", "tactical_var": "tactical",
+    "carbon_stealth": "carbon", "carbon_titanium": "carbon", "carbon_volt": "carbon", "carbon_cobalt": "carbon", "carbon_crimson": "carbon",
+}
+
+
+def get_default_ui_prefs_path() -> Path:
+    import os as _os
+    if cv_matcher is not None and hasattr(cv_matcher, "APP_DATA_DIR"):
+        return Path(cv_matcher.APP_DATA_DIR) / "ui_prefs.json"
+    base = Path(_os.environ.get("APPDATA") or (Path.home() / ".local" / "share"))
+    return base / "GlobalScoutingRadar" / "ui_prefs.json"
+
+
+def normalize_ui_prefs(raw: Any) -> dict[str, Any]:
+    src = raw if isinstance(raw, dict) else {}
+    skin = str(src.get("skin") or DEFAULT_UI_PREFS["skin"]).strip().lower()
+    if skin not in VALID_UI_SKINS:
+        skin = str(DEFAULT_UI_PREFS["skin"])
+    theme = VALID_UI_SKINS[skin]
+    pat = str(src.get("pattern_intensity") or DEFAULT_UI_PREFS["pattern_intensity"]).strip().lower()
+    if pat not in ("subtle", "balanced", "vivid"):
+        pat = "balanced"
+    return {
+        "schema_version": "1.0",
+        "theme": theme,
+        "skin": skin,
+        "pattern_intensity": pat,
+        "sync_map_basemap": bool(src.get("sync_map_basemap", True)),
+        "reduced_effects": bool(src.get("reduced_effects", False)),
+    }
+
+
+def load_ui_prefs_file(prefs_path: Path | None = None) -> dict[str, Any]:
+    p = prefs_path or get_default_ui_prefs_path()
+    if p.exists():
+        try:
+            return normalize_ui_prefs(json.loads(p.read_text(encoding="utf-8")))
+        except Exception:
+            pass
+    return dict(DEFAULT_UI_PREFS)
+
+
+def save_ui_prefs_file(raw: Any, prefs_path: Path | None = None) -> dict[str, Any]:
+    norm = normalize_ui_prefs(raw)
+    p = prefs_path or get_default_ui_prefs_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(norm, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return norm
+# === GSR_UI_PREFS_END ===
+
 class DualRootHTTPHandler(http.server.SimpleHTTPRequestHandler):
     extensions_map = {
         **http.server.SimpleHTTPRequestHandler.extensions_map,
@@ -346,6 +411,12 @@ class DualRootHTTPHandler(http.server.SimpleHTTPRequestHandler):
         split = urllib.parse.urlsplit(self.path)
         if split.path == "/api/v1/spec-intel":
             self._send_json(self._build_spec_intel_map())
+            return
+        if split.path == "/api/v1/ui-prefs":
+            try:
+                self._send_json({"ok": True, "prefs": load_ui_prefs_file()})
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=500)
             return
         if split.path == "/api/v1/cv/vault":
             if cv_matcher is None:
@@ -1378,6 +1449,37 @@ class DesktopJSBridge:
             return {"ok": True, "role_key": rkey, "snapshot_count": snap_cnt, "diffs": diffs}
         except Exception as exc:
             return {"ok": False, "error": str(exc), "diffs": []}
+
+    def _broadcast_ui_prefs(self, prefs: dict[str, Any]) -> None:
+        js = f"window.dispatchEvent(new CustomEvent('gsr-theme-updated', {{ detail: {json.dumps(prefs)} }}));"
+        for win in (getattr(self._ctrl, "full_window", None), getattr(self._ctrl, "widget_window", None)):
+            if win is not None:
+                try:
+                    win.evaluate_js(js)
+                except Exception:
+                    pass
+
+    def get_ui_prefs(self) -> dict[str, Any]:
+        try:
+            return {"ok": True, "prefs": load_ui_prefs_file()}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def save_ui_prefs(self, prefs: dict[str, Any]) -> dict[str, Any]:
+        try:
+            saved = save_ui_prefs_file(prefs)
+            self._broadcast_ui_prefs(saved)
+            return {"ok": True, "prefs": saved}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def reset_ui_prefs(self) -> dict[str, Any]:
+        try:
+            saved = save_ui_prefs_file(DEFAULT_UI_PREFS)
+            self._broadcast_ui_prefs(saved)
+            return {"ok": True, "prefs": saved}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
 
     def _broadcast_cv_updated(self, payload: dict[str, Any]) -> None:
         self._ctrl._push_status_to_widget()

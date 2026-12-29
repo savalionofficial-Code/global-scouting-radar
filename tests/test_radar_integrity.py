@@ -1293,3 +1293,98 @@ def test_cv_vault_phase3_role_inspector_and_skill_gap_wired() -> None:
     assert "is_tailoring_leak" in pd_txt
     assert "projection_impact" in pd_txt
     assert "data-sg-scope" in pd_txt
+
+# =============================================================================
+# Phase 1 Regression Tests: 5x5 Theme & Skin Engine, Persistence & Widget Sync
+# =============================================================================
+
+
+def test_docs_theme_and_display_settings_design_exists() -> None:
+    from pathlib import Path as _Path
+
+    doc_p = _Path(__file__).resolve().parent.parent / "docs" / "THEME_AND_DISPLAY_SETTINGS_DESIGN.md"
+    assert doc_p.exists()
+    content = doc_p.read_text(encoding="utf-8")
+    assert "Orthogonal `Theme x Skin` Token Engine" in content
+    assert "Cross-Window Companion Widget Transfer" in content
+
+
+def test_theme_engine_catalog_25_skins_and_tokens() -> None:
+    import re as _re
+    from pathlib import Path as _Path
+
+    root = _Path(__file__).resolve().parent.parent
+    css_p = root / "frontend" / "theme-tokens.css"
+    js_p = root / "frontend" / "theme-engine.js"
+    assert css_p.exists() and js_p.exists()
+
+    css_txt = css_p.read_text(encoding="utf-8")
+    for th in ("plain", "gloss", "swirl", "tactical", "carbon"):
+        assert f'data-gsr-theme="{th}"' in css_txt
+    assert 'data-gsr-polarity="light"' in css_txt
+    assert 'data-gsr-density="widget"' in css_txt
+    assert 'data-gsr-red-family="1"' in css_txt
+
+    js_txt = js_p.read_text(encoding="utf-8")
+    assert "window.GSRThemeEngine" in js_txt
+    assert "gsr-theme-updated" in js_txt
+    skins_found = _re.findall(r'makeSkin\(\s*"([a-z0-9_]+)"\s*,\s*"([a-z]+)"', js_txt)
+    assert len(skins_found) == 25, f"Expected 25 skins (5x5), found {len(skins_found)}"
+    per_theme: dict[str, int] = {}
+    for _sid, _th in skins_found:
+        per_theme[_th] = per_theme.get(_th, 0) + 1
+    assert per_theme == {"plain": 5, "gloss": 5, "swirl": 5, "tactical": 5, "carbon": 5}
+
+    html_txt = (root / "frontend" / "global-scouting-map.html").read_text(encoding="utf-8")
+    assert "theme-tokens.css" in html_txt
+    assert "theme-engine.js" in html_txt
+
+    sw_txt = (root / "frontend" / "sw.js").read_text(encoding="utf-8")
+    assert "theme-tokens.css" in sw_txt
+    assert "theme-engine.js" in sw_txt
+
+
+def test_desktop_ui_prefs_persistence_and_widget_broadcast(tmp_path) -> None:
+    import json as _json
+    from pathlib import Path as _Path
+
+    da_p = _Path(__file__).resolve().parent.parent / "desktop" / "desktop_app.py"
+    da_txt = da_p.read_text(encoding="utf-8")
+    assert "def _broadcast_ui_prefs(" in da_txt
+    assert "full_window" in da_txt and "widget_window" in da_txt
+    assert '"/api/v1/ui-prefs"' in da_txt
+
+    # Execute pure-stdlib ui_prefs slice directly so test runs cleanly on ubuntu-latest without pywebview
+    s0 = da_txt.index("# === GSR_UI_PREFS_START ===")
+    s1 = da_txt.index("# === GSR_UI_PREFS_END ===")
+    ns = {"json": _json, "Path": _Path, "Any": object, "cv_matcher": None}
+    exec("from __future__ import annotations\n" + da_txt[s0:s1], ns)
+
+    assert len(ns["VALID_UI_SKINS"]) == 25
+    prefs_p = tmp_path / "ui_prefs.json"
+
+    d0 = ns["load_ui_prefs_file"](prefs_p)
+    assert d0["theme"] == "plain"
+    assert d0["skin"] == "plain_purple"
+
+    saved = ns["save_ui_prefs_file"](
+        {
+            "theme": "plain",
+            "skin": "swirl_aurora",
+            "pattern_intensity": "vivid",
+            "sync_map_basemap": False,
+            "reduced_effects": True,
+        },
+        prefs_p,
+    )
+    assert saved["theme"] == "swirl"
+    assert saved["skin"] == "swirl_aurora"
+    assert saved["pattern_intensity"] == "vivid"
+    assert saved["sync_map_basemap"] is False
+    assert saved["reduced_effects"] is True
+    assert ns["load_ui_prefs_file"](prefs_p) == saved
+
+    bad = ns["normalize_ui_prefs"]({"skin": "nonexistent_skin", "pattern_intensity": "extreme"})
+    assert bad["theme"] == "plain"
+    assert bad["skin"] == "plain_purple"
+    assert bad["pattern_intensity"] == "balanced"
