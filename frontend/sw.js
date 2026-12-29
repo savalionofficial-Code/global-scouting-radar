@@ -3,7 +3,7 @@
  * ============================================================================ */
 "use strict";
 
-const SHELL_CACHE = "gsr-shell-v23";
+const SHELL_CACHE = "gsr-shell-v24";
 const DATA_CACHE = "gsr-data-v1";
 const TILE_CACHE = "gsr-tiles-v1";
 const MAX_TILES = 180;

@@ -989,3 +989,286 @@ html[data-gsr-density="widget"] #gsrWidgetToast {
   background: linear-gradient(135deg, var(--gsr-accent), var(--gsr-accent-2)) !important;
   color: var(--gsr-accent-on-fill) !important;
 }
+/* === PHASE 3.6 INSPECTOR LIGHT-SKIN, BRIGHT MAP PINS & PATTERN INTENSITY === */
+
+/* 1. Keep Map Pins & Map Key Dots Vivid Across Dark & Light Skins */
+.pin-paid {
+  background: #22d3ee !important;
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.78) !important;
+}
+.pin-vol {
+  background: #10b981 !important;
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.75) !important;
+}
+.pin-intern {
+  background: #e879f9 !important;
+  box-shadow: 0 0 12px rgba(232, 121, 249, 0.75) !important;
+}
+.pin-ongoing {
+  background: #f59e0b !important;
+}
+html[data-gsr-polarity="light"] .pin-dot {
+  border-color: #ffffff !important;
+  box-shadow: 0 1px 6px rgba(15, 23, 42, 0.48), 0 0 10px rgba(34, 211, 238, 0.45) !important;
+}
+html[data-gsr-polarity="light"] .legend-row {
+  color: var(--gsr-text-primary) !important;
+  font-weight: 600;
+}
+
+/* 2. Topbar Coverage & Health Pill Harmonization on Light Skins */
+html[data-gsr-polarity="light"] #gsrHealthPill,
+html[data-gsr-polarity="light"] .gsr-health-pill,
+html[data-gsr-polarity="light"] #coverageHealthBtn,
+html[data-gsr-polarity="light"] .coverage-health-pill,
+html[data-gsr-polarity="light"] [data-gsr-health-pill="1"] {
+  background: var(--gsr-bg-surface) !important;
+  border-color: var(--gsr-border-strong) !important;
+  color: var(--gsr-text-primary) !important;
+}
+
+/* 3. Right-Side Role Inspector & Live Here (region-explorer.js) Light-Skin Readability */
+html[data-gsr-polarity="light"] #gsrRoleInspector,
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-ri-body,
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-ri-sec,
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-wrap {
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-ri-top {
+  background: var(--gsr-bg-elevated) !important;
+  border-bottom-color: var(--gsr-border-subtle) !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-ri-pos,
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-meta {
+  color: var(--gsr-text-secondary) !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-place,
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-ri-sec strong,
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-ri-sec b,
+html[data-gsr-polarity="light"] #gsrRoleInspector [class*="gsr-lh-"] {
+  color: var(--gsr-text-primary);
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-ri-sec div,
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-ri-sec span,
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-ri-sec p,
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-ri-sec li {
+  color: inherit;
+}
+/* Override dark-mode inline hex colors inside Role Inspector & Live Here on Light skins */
+html[data-gsr-polarity="light"] #gsrRoleInspector [style*="color:#fff"],
+html[data-gsr-polarity="light"] #gsrRoleInspector [style*="color: #fff"],
+html[data-gsr-polarity="light"] #gsrRoleInspector [style*="color:#f8fafc"],
+html[data-gsr-polarity="light"] #gsrRoleInspector [style*="color:#e2e8f0"],
+html[data-gsr-polarity="light"] #gsrRoleInspector [style*="color:#f1f5f9"] {
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector [style*="color:#cbd5e1"],
+html[data-gsr-polarity="light"] #gsrRoleInspector [style*="color:#94a3b8"] {
+  color: var(--gsr-text-secondary) !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector [style*="color:#5eead4"],
+html[data-gsr-polarity="light"] #gsrRoleInspector [style*="color:#2dd4bf"],
+html[data-gsr-polarity="light"] #gsrRoleInspector [style*="color:#99f6e4"],
+html[data-gsr-polarity="light"] #gsrRoleInspector [style*="color:#22d3ee"] {
+  color: var(--gsr-leak-text) !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector [style*="color:#34d399"],
+html[data-gsr-polarity="light"] #gsrRoleInspector [style*="color:#6ee7b7"],
+html[data-gsr-polarity="light"] #gsrRoleInspector [style*="color:#a7f3d0"] {
+  color: var(--gsr-ok-text) !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector [style*="color:#fbbf24"],
+html[data-gsr-polarity="light"] #gsrRoleInspector [style*="color:#fde68a"],
+html[data-gsr-polarity="light"] #gsrRoleInspector [style*="color:#fcd34d"] {
+  color: var(--gsr-warn-text) !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector [style*="color:#c4b5fd"],
+html[data-gsr-polarity="light"] #gsrRoleInspector [style*="color:#a78bfa"],
+html[data-gsr-polarity="light"] #gsrRoleInspector [style*="color:#ddd6fe"],
+html[data-gsr-polarity="light"] #gsrRoleInspector [style*="color:#ede9fe"] {
+  color: var(--gsr-accent) !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector [style*="color:#fda4af"],
+html[data-gsr-polarity="light"] #gsrRoleInspector [style*="color:#fecdd3"],
+html[data-gsr-polarity="light"] #gsrRoleInspector [style*="color:#fca5a5"] {
+  color: var(--gsr-gap-text) !important;
+}
+
+/* Live Here buttons, pills, drive-time chips, OECD bars & cards on Light skins */
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-ri-tab-btn {
+  color: var(--gsr-text-secondary) !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-ri-tab-btn.active {
+  color: var(--gsr-text-primary) !important;
+  border-bottom-color: var(--gsr-accent) !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-ri-tab-btn.live-tab.active {
+  color: var(--gsr-leak-text) !important;
+  border-bottom-color: var(--gsr-leak-text) !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-town-pill,
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-back-btn,
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-radius-btn,
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-ri-sec button:not(.active):not(.primary):not(#gsrRiPreviewPackBtn) {
+  background: var(--gsr-pill-bg) !important;
+  border-color: var(--gsr-pill-border) !important;
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-town-dist {
+  color: var(--gsr-leak-text) !important;
+  font-weight: 800;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-town-pill.active,
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-radius-btn.active {
+  background: linear-gradient(135deg, #0d9488, #0f766e) !important;
+  border-color: #0d9488 !important;
+  color: #ffffff !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-town-pill.active .gsr-lh-town-dist {
+  color: #ccfbf1 !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-ri-sec button.active {
+  background: linear-gradient(135deg, var(--gsr-accent), var(--gsr-accent-2)) !important;
+  border-color: var(--gsr-accent-border) !important;
+  color: var(--gsr-accent-on-fill) !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-ri-sec [class*="track"],
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-ri-sec [class*="bar-bg"] {
+  background: var(--gsr-pill-bg) !important;
+}
+/* Preserve white text over dark photo/video overlays & primary buttons */
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-photo-cap,
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-play-badge,
+html[data-gsr-polarity="light"] #gsrRoleInspector #gsrRiPreviewPackBtn,
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-ri-cta.primary {
+  color: #ffffff !important;
+}
+html[data-gsr-polarity="light"] #gsrRiPackBtn {
+  background: var(--gsr-ok-bg) !important;
+  border-color: var(--gsr-ok-border) !important;
+  color: var(--gsr-ok-text) !important;
+}
+html[data-gsr-polarity="light"] #gsrRiCvBtn {
+  background: var(--gsr-leak-bg) !important;
+  border-color: var(--gsr-leak-border) !important;
+  color: var(--gsr-leak-text) !important;
+}
+html[data-gsr-polarity="light"] .gsr-si-head {
+  color: var(--gsr-accent) !important;
+}
+html[data-gsr-polarity="light"] .gsr-si-pill {
+  background: var(--gsr-pill-bg) !important;
+  border-color: var(--gsr-pill-border) !important;
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-polarity="light"] .gsr-si-pill.pdf {
+  background: var(--gsr-ok-bg) !important;
+  border-color: var(--gsr-ok-border) !important;
+  color: var(--gsr-ok-text) !important;
+}
+html[data-gsr-polarity="light"] .gsr-si-pill.soft {
+  background: var(--gsr-leak-bg) !important;
+  border-color: var(--gsr-leak-border) !important;
+  color: var(--gsr-leak-text) !important;
+}
+html[data-gsr-polarity="light"] .gsr-si-pill.urg {
+  background: var(--gsr-gap-bg) !important;
+  border-color: var(--gsr-gap-border) !important;
+  color: var(--gsr-gap-text) !important;
+}
+html[data-gsr-polarity="light"] .gsr-si-diff {
+  background: var(--gsr-bg-elevated) !important;
+  border-color: var(--gsr-accent-border) !important;
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-polarity="light"] .gsr-si-diff summary {
+  color: var(--gsr-accent) !important;
+}
+html[data-gsr-polarity="light"] .gsr-si-line.add {
+  background: var(--gsr-ok-bg) !important;
+  color: var(--gsr-ok-text) !important;
+}
+html[data-gsr-polarity="light"] .gsr-si-line.rem {
+  background: var(--gsr-gap-bg) !important;
+  color: var(--gsr-gap-text) !important;
+}
+html[data-gsr-polarity="light"] .gsr-pop-inspect-btn {
+  background: var(--gsr-accent-soft) !important;
+  border-color: var(--gsr-accent-border) !important;
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-polarity="light"] .gsr-pop-inspect-btn:hover {
+  background: var(--gsr-accent) !important;
+  color: var(--gsr-accent-on-fill) !important;
+}
+
+/* Purchasing Power Overlay Tooltip & Panel on Light Skins */
+html[data-gsr-polarity="light"] .gsr-ppp-leaflet-tt {
+  background: var(--gsr-bg-modal) !important;
+  border-color: var(--gsr-border-strong) !important;
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-polarity="light"] .gsr-ppp-tt-head,
+html[data-gsr-polarity="light"] .gsr-ppp-head {
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-polarity="light"] .gsr-ppp-tt-row,
+html[data-gsr-polarity="light"] .gsr-ppp-ticks,
+html[data-gsr-polarity="light"] .gsr-ppp-note,
+html[data-gsr-polarity="light"] .gsr-ppp-field label {
+  color: var(--gsr-text-secondary) !important;
+}
+html[data-gsr-polarity="light"] .gsr-ppp-tt-cc {
+  color: var(--gsr-accent) !important;
+}
+html[data-gsr-polarity="light"] .gsr-ppp-tt-sub {
+  color: var(--gsr-ok-text) !important;
+}
+html[data-gsr-polarity="light"] .gsr-ppp-tab {
+  background: var(--gsr-pill-bg) !important;
+  border-color: var(--gsr-pill-border) !important;
+  color: var(--gsr-text-secondary) !important;
+}
+html[data-gsr-polarity="light"] .gsr-ppp-tab.active {
+  background: linear-gradient(135deg, var(--gsr-accent), var(--gsr-accent-2)) !important;
+  border-color: var(--gsr-accent-border) !important;
+  color: var(--gsr-accent-on-fill) !important;
+}
+
+/* 4. Live Pattern Intensity Scaling (Subtle / Balanced / Vivid) */
+html[data-gsr-theme="swirl"][data-gsr-pattern="subtle"] {
+  --gsr-surface-overlay:
+    radial-gradient(ellipse 68% 48% at 12% 18%, var(--gsr-swirl-a), transparent 68%),
+    radial-gradient(ellipse 62% 52% at 88% 22%, var(--gsr-swirl-b), transparent 70%),
+    radial-gradient(ellipse 75% 54% at 48% 92%, var(--gsr-swirl-c), transparent 72%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 500' preserveAspectRatio='none'%3E%3Cpath d='M-60,390 C140,260 280,470 480,290 C630,155 720,230 870,95' fill='none' stroke='rgba(255,255,255,0.05)' stroke-width='46' stroke-linecap='round'/%3E%3Cpath d='M-40,150 C170,280 350,40 560,210 C685,310 755,245 860,350' fill='none' stroke='rgba(255,255,255,0.035)' stroke-width='30' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+html[data-gsr-theme="swirl"][data-gsr-pattern="vivid"] {
+  --gsr-surface-overlay:
+    radial-gradient(ellipse 68% 48% at 12% 18%, var(--gsr-swirl-a), transparent 64%),
+    radial-gradient(ellipse 62% 52% at 88% 22%, var(--gsr-swirl-b), transparent 66%),
+    radial-gradient(ellipse 75% 54% at 48% 92%, var(--gsr-swirl-c), transparent 68%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 500' preserveAspectRatio='none'%3E%3Cpath d='M-60,390 C140,260 280,470 480,290 C630,155 720,230 870,95' fill='none' stroke='rgba(255,255,255,0.25)' stroke-width='52' stroke-linecap='round'/%3E%3Cpath d='M-40,150 C170,280 350,40 560,210 C685,310 755,245 860,350' fill='none' stroke='rgba(255,255,255,0.18)' stroke-width='34' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+html[data-gsr-theme="swirl"][data-gsr-polarity="light"][data-gsr-pattern="subtle"] {
+  --gsr-surface-overlay:
+    radial-gradient(ellipse 68% 48% at 12% 18%, var(--gsr-swirl-a), transparent 68%),
+    radial-gradient(ellipse 62% 52% at 88% 22%, var(--gsr-swirl-b), transparent 70%),
+    radial-gradient(ellipse 75% 54% at 48% 92%, var(--gsr-swirl-c), transparent 72%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 500' preserveAspectRatio='none'%3E%3Cpath d='M-60,390 C140,260 280,470 480,290 C630,155 720,230 870,95' fill='none' stroke='rgba(15,23,42,0.03)' stroke-width='46' stroke-linecap='round'/%3E%3Cpath d='M-40,150 C170,280 350,40 560,210 C685,310 755,245 860,350' fill='none' stroke='rgba(15,23,42,0.025)' stroke-width='30' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+html[data-gsr-theme="swirl"][data-gsr-polarity="light"][data-gsr-pattern="vivid"] {
+  --gsr-surface-overlay:
+    radial-gradient(ellipse 68% 48% at 12% 18%, var(--gsr-swirl-a), transparent 64%),
+    radial-gradient(ellipse 62% 52% at 88% 22%, var(--gsr-swirl-b), transparent 66%),
+    radial-gradient(ellipse 75% 54% at 48% 92%, var(--gsr-swirl-c), transparent 68%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 500' preserveAspectRatio='none'%3E%3Cpath d='M-60,390 C140,260 280,470 480,290 C630,155 720,230 870,95' fill='none' stroke='rgba(15,23,42,0.16)' stroke-width='52' stroke-linecap='round'/%3E%3Cpath d='M-40,150 C170,280 350,40 560,210 C685,310 755,245 860,350' fill='none' stroke='rgba(15,23,42,0.12)' stroke-width='34' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+html[data-gsr-theme="gloss"][data-gsr-pattern="subtle"] {
+  --gsr-card-highlight: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 44%);
+  --gsr-surface-overlay: radial-gradient(circle at 18% 0%, rgba(255, 255, 255, 0.05), transparent 46%);
+}
+html[data-gsr-theme="gloss"][data-gsr-pattern="vivid"] {
+  --gsr-card-highlight: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.08) 38%, rgba(255, 255, 255, 0) 64%);
+  --gsr-surface-overlay: radial-gradient(circle at 18% 0%, rgba(255, 255, 255, 0.22), transparent 56%);
+}

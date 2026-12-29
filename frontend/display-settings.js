@@ -501,7 +501,7 @@
       '<div class="gsr-ds-body">' +
         '<div class="gsr-ds-controls">' +
           '<div class="gsr-ds-ctrl-group">' +
-            "<span>Pattern Intensity:</span>" +
+            "<span>Pattern Intensity:</span>" + (state.draft.theme === "plain" ? '<span style="font-size:10px;color:var(--gsr-text-muted);font-weight:600">(Textured themes)</span>' : "") +
             '<div class="gsr-ds-seg">' +
               patBtn("subtle", "Subtle") +
               patBtn("balanced", "Balanced") +

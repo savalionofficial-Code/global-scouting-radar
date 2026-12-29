@@ -305,6 +305,14 @@
     }
   }
 
+  function scaleRgbaAlpha(colorStr, mult, maxAlpha) {
+    const s = String(colorStr || "");
+    const m = s.match(/^rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([0-9.]+)\s*\)$/i);
+    if (!m) return s;
+    const nextA = Math.max(0.015, Math.min(maxAlpha || 0.8, parseFloat(m[4]) * mult));
+    return "rgba(" + m[1] + "," + m[2] + "," + m[3] + "," + nextA.toFixed(3) + ")";
+  }
+
   function applyPrefs(prefs, opts) {
     const norm = normalizePrefs(prefs);
     const skin = SKIN_INDEX[norm.skin] || SKIN_INDEX[DEFAULT_PREFS.skin];
@@ -321,6 +329,8 @@
     root.setAttribute("data-gsr-reduced-effects", norm.reduced_effects ? "1" : "0");
     root.style.colorScheme = skin.polarity;
 
+    const patMult = norm.pattern_intensity === "subtle" ? 0.35 : (norm.pattern_intensity === "vivid" ? 2.15 : 1.0);
+    const gridMult = norm.pattern_intensity === "subtle" ? 0.4 : (norm.pattern_intensity === "vivid" ? 2.6 : 1.0);
     const varMap = {
       "--gsr-bg-canvas": t.canvas,
       "--gsr-bg-surface": t.surface,
@@ -337,10 +347,10 @@
       "--gsr-accent-soft": t.accentSoft,
       "--gsr-accent-border": t.accentBorder,
       "--gsr-accent-on-fill": t.accentOnFill,
-      "--gsr-swirl-a": t.swirlA,
-      "--gsr-swirl-b": t.swirlB,
-      "--gsr-swirl-c": t.swirlC,
-      "--gsr-grid-line": t.gridLine
+      "--gsr-swirl-a": scaleRgbaAlpha(t.swirlA, patMult, 0.78),
+      "--gsr-swirl-b": scaleRgbaAlpha(t.swirlB, patMult, 0.72),
+      "--gsr-swirl-c": scaleRgbaAlpha(t.swirlC, patMult, 0.68),
+      "--gsr-grid-line": scaleRgbaAlpha(t.gridLine, gridMult, 0.34)
     };
     Object.keys(varMap).forEach((k) => {
       root.style.setProperty(k, varMap[k]);

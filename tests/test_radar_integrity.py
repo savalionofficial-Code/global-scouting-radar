@@ -1481,3 +1481,20 @@ def test_theme_light_skin_clarity_draggable_settings_and_widget_live_preview() -
     da_txt = (root / "desktop" / "desktop_app.py").read_text(encoding="utf-8")
     assert "def preview_ui_prefs(" in da_txt
     assert "gsr-theme-preview" in da_txt
+
+def test_theme_phase36_inspector_light_bright_pins_and_pattern_intensity() -> None:
+    from pathlib import Path as _Path
+
+    root = _Path(__file__).resolve().parent.parent
+    css_txt = (root / "frontend" / "theme-tokens.css").read_text(encoding="utf-8")
+    assert ".pin-paid" in css_txt and "#22d3ee" in css_txt
+    assert '.gsr-lh-town-pill' in css_txt
+    assert '[data-gsr-pattern="vivid"]' in css_txt
+    assert '[data-gsr-pattern="subtle"]' in css_txt
+
+    te_txt = (root / "frontend" / "theme-engine.js").read_text(encoding="utf-8")
+    assert "function scaleRgbaAlpha(" in te_txt
+    assert "patMult" in te_txt and "gridMult" in te_txt
+
+    html_txt = (root / "frontend" / "global-scouting-map.html").read_text(encoding="utf-8")
+    assert "--cyan: #22d3ee;" in html_txt
