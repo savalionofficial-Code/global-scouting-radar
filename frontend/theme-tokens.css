@@ -1272,3 +1272,211 @@ html[data-gsr-theme="gloss"][data-gsr-pattern="vivid"] {
   --gsr-card-highlight: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.08) 38%, rgba(255, 255, 255, 0) 64%);
   --gsr-surface-overlay: radial-gradient(circle at 18% 0%, rgba(255, 255, 255, 0.22), transparent 56%);
 }
+/* === PHASE 3.7 MAP NODE POPUP THEMING & LIVE HERE KPI CLARITY === */
+
+/* 1. Leaflet Map Node Popups: Full Theme (Plain/Gloss/Swirl/Tactical/Carbon) + Skin Support */
+html[data-gsr-skin] .leaflet-popup-content-wrapper {
+  background-color: var(--gsr-bg-modal) !important;
+  background-image: var(--gsr-surface-overlay) !important;
+  color: var(--gsr-text-primary) !important;
+  border: 1.5px solid var(--gsr-border-strong) !important;
+  border-radius: var(--gsr-radius-card) !important;
+  box-shadow: var(--gsr-shadow-modal) !important;
+}
+html[data-gsr-theme="tactical"] .leaflet-popup-content-wrapper {
+  background-size: 22px 22px, 22px 22px, 100% 100% !important;
+}
+html[data-gsr-theme="swirl"] .leaflet-popup-content-wrapper {
+  background-size: 100% 100% !important;
+}
+html[data-gsr-skin] .leaflet-popup-tip {
+  background: var(--gsr-bg-modal) !important;
+  border: 1px solid var(--gsr-border-strong) !important;
+}
+html[data-gsr-skin] .leaflet-popup-close-button {
+  color: var(--gsr-text-muted) !important;
+}
+html[data-gsr-skin] .leaflet-popup-close-button:hover {
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-skin] .leaflet-popup-content {
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-skin] .leaflet-popup-content .popup-title {
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-skin] .leaflet-popup-content .popup-org {
+  color: var(--gsr-text-secondary) !important;
+}
+html[data-gsr-skin] .leaflet-popup-content .popup-sum {
+  color: var(--gsr-text-muted) !important;
+}
+html[data-gsr-skin] .leaflet-popup-content .popup-link {
+  background: linear-gradient(135deg, var(--gsr-accent), var(--gsr-accent-2)) !important;
+  color: var(--gsr-accent-on-fill) !important;
+  border: 1px solid var(--gsr-accent-border) !important;
+}
+html[data-gsr-skin] .leaflet-popup-content .badge {
+  background: var(--gsr-pill-bg) !important;
+  border-color: var(--gsr-pill-border) !important;
+  color: var(--gsr-pill-text) !important;
+}
+
+/* Careful Light-Skin Contrast Overrides inside Map Node Popups (zero white-on-white) */
+html[data-gsr-polarity="light"] .leaflet-popup-content .badge-paid {
+  color: #0369a1 !important;
+  background: rgba(3, 105, 161, 0.11) !important;
+  border-color: rgba(3, 105, 161, 0.36) !important;
+}
+html[data-gsr-polarity="light"] .leaflet-popup-content .badge-vol {
+  color: #047857 !important;
+  background: rgba(5, 150, 105, 0.12) !important;
+  border-color: rgba(5, 150, 105, 0.36) !important;
+}
+html[data-gsr-polarity="light"] .leaflet-popup-content .badge-intern {
+  color: #a21caf !important;
+  background: rgba(162, 28, 175, 0.1) !important;
+  border-color: rgba(162, 28, 175, 0.34) !important;
+}
+html[data-gsr-polarity="light"] .leaflet-popup-content .badge-match,
+html[data-gsr-polarity="light"] .leaflet-popup-content .badge-warn {
+  color: #b45309 !important;
+  background: rgba(217, 119, 6, 0.12) !important;
+  border-color: rgba(217, 119, 6, 0.38) !important;
+}
+html[data-gsr-polarity="light"] .leaflet-popup-content .gsr-commute-popup,
+html[data-gsr-polarity="light"] .leaflet-popup-content [class*="gsr-ppp-"],
+html[data-gsr-polarity="light"] .leaflet-popup-content [style*="background:rgba(15,23,42"],
+html[data-gsr-polarity="light"] .leaflet-popup-content [style*="background: rgba(15, 23, 42"],
+html[data-gsr-polarity="light"] .leaflet-popup-content [style*="background:rgba(13,13,18"],
+html[data-gsr-polarity="light"] .leaflet-popup-content [style*="background:rgba(124,58,237"],
+html[data-gsr-polarity="light"] .leaflet-popup-content [style*="background:rgba(34,211,238"] {
+  background: var(--gsr-bg-surface) !important;
+  border-color: var(--gsr-border-subtle) !important;
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-polarity="light"] .leaflet-popup-content .gsr-commute-zone {
+  background: var(--gsr-leak-bg) !important;
+  border-color: var(--gsr-leak-border) !important;
+  color: var(--gsr-leak-text) !important;
+}
+html[data-gsr-polarity="light"] .leaflet-popup-content .gsr-urg-popup-strip > * {
+  background: var(--gsr-ok-bg) !important;
+  border-color: var(--gsr-ok-border) !important;
+  color: var(--gsr-ok-text) !important;
+}
+html[data-gsr-polarity="light"] .leaflet-popup-content [style*="color:#fff"],
+html[data-gsr-polarity="light"] .leaflet-popup-content [style*="color: #fff"],
+html[data-gsr-polarity="light"] .leaflet-popup-content [style*="color:#f8fafc"],
+html[data-gsr-polarity="light"] .leaflet-popup-content [style*="color:#e2e8f0"],
+html[data-gsr-polarity="light"] .leaflet-popup-content [style*="color:#f1f5f9"] {
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-polarity="light"] .leaflet-popup-content [style*="color:#cbd5e1"],
+html[data-gsr-polarity="light"] .leaflet-popup-content [style*="color:#94a3b8"] {
+  color: var(--gsr-text-secondary) !important;
+}
+html[data-gsr-polarity="light"] .leaflet-popup-content [style*="color:#c4b5fd"],
+html[data-gsr-polarity="light"] .leaflet-popup-content [style*="color:#a78bfa"],
+html[data-gsr-polarity="light"] .leaflet-popup-content [style*="color:#ddd6fe"] {
+  color: var(--gsr-accent) !important;
+}
+html[data-gsr-polarity="light"] .leaflet-popup-content [style*="color:#34d399"],
+html[data-gsr-polarity="light"] .leaflet-popup-content [style*="color:#6ee7b7"],
+html[data-gsr-polarity="light"] .leaflet-popup-content [style*="color:#a7f3d0"] {
+  color: var(--gsr-ok-text) !important;
+}
+html[data-gsr-polarity="light"] .leaflet-popup-content [style*="color:#22d3ee"],
+html[data-gsr-polarity="light"] .leaflet-popup-content [style*="color:#5eead4"],
+html[data-gsr-polarity="light"] .leaflet-popup-content [style*="color:#2dd4bf"],
+html[data-gsr-polarity="light"] .leaflet-popup-content [style*="color:#99f6e4"] {
+  color: var(--gsr-leak-text) !important;
+}
+html[data-gsr-polarity="light"] .leaflet-popup-content [style*="color:#fbbf24"],
+html[data-gsr-polarity="light"] .leaflet-popup-content [style*="color:#fde68a"],
+html[data-gsr-polarity="light"] .leaflet-popup-content [style*="color:#fcd34d"] {
+  color: var(--gsr-warn-text) !important;
+}
+html[data-gsr-polarity="light"] .leaflet-popup-content [style*="color:#fda4af"],
+html[data-gsr-polarity="light"] .leaflet-popup-content [style*="color:#fca5a5"] {
+  color: var(--gsr-gap-text) !important;
+}
+
+/* 2. Region Explorer (Live Here) KPI Cards: Nearest Airport, Career Safety Net, Schools, IMD, OECD & Policy */
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-kpi {
+  background: var(--gsr-bg-elevated) !important;
+  border-color: var(--gsr-border-subtle) !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-kpi .k-lbl {
+  color: var(--gsr-text-muted) !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-kpi .k-val {
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-kpi .k-sub {
+  color: var(--gsr-text-secondary) !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-tier-high {
+  color: var(--gsr-ok-text) !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-tier-mod {
+  color: var(--gsr-disc-video) !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-tier-iso {
+  color: var(--gsr-warn-text) !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-hh-bar {
+  background: var(--gsr-bg-elevated) !important;
+  border-color: var(--gsr-border-subtle) !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-hh-btn {
+  color: var(--gsr-text-secondary) !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-hh-btn.active {
+  background: var(--gsr-accent-soft) !important;
+  border-color: var(--gsr-accent-border) !important;
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-oecd-top,
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-policy-row .pv,
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-video-title {
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-policy-row .pk,
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-portal .p-k {
+  color: var(--gsr-accent) !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-stress {
+  background: var(--gsr-warn-bg) !important;
+  border-color: var(--gsr-warn-border) !important;
+  color: var(--gsr-warn-text) !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-school-row,
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-portal,
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-imd-mix,
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-video-meta {
+  background: var(--gsr-bg-elevated) !important;
+  border-color: var(--gsr-border-subtle) !important;
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-school-meta,
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-video-ch {
+  color: var(--gsr-text-secondary) !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-school-badge,
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-imd-pill.high {
+  background: var(--gsr-ok-bg) !important;
+  border-color: var(--gsr-ok-border) !important;
+  color: var(--gsr-ok-text) !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-imd-pill.mid,
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-school-link {
+  background: var(--gsr-accent-soft) !important;
+  border-color: var(--gsr-accent-border) !important;
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-imd-pill.low {
+  background: var(--gsr-warn-bg) !important;
+  border-color: var(--gsr-warn-border) !important;
+  color: var(--gsr-warn-text) !important;
+}

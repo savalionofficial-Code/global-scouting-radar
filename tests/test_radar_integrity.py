@@ -1498,3 +1498,21 @@ def test_theme_phase36_inspector_light_bright_pins_and_pattern_intensity() -> No
 
     html_txt = (root / "frontend" / "global-scouting-map.html").read_text(encoding="utf-8")
     assert "--cyan: #22d3ee;" in html_txt
+
+def test_theme_phase37_leaflet_popup_and_live_here_kpis() -> None:
+    from pathlib import Path as _Path
+
+    root = _Path(__file__).resolve().parent.parent
+    sg_txt = (root / "frontend" / "suitability-gates.js").read_text(encoding="utf-8")
+    assert "background: var(--gsr-bg-modal, #0d0d14) !important;" in sg_txt
+    assert "background: #0d0d14 !important;" not in sg_txt
+
+    css_txt = (root / "frontend" / "theme-tokens.css").read_text(encoding="utf-8")
+    for sel in (
+        "html[data-gsr-skin] .leaflet-popup-content-wrapper",
+        ".gsr-commute-popup",
+        ".gsr-lh-kpi .k-val",
+        ".gsr-lh-kpi .k-sub",
+        ".gsr-lh-school-row",
+    ):
+        assert sel in css_txt, f"Missing Phase 3.7 selector {sel} in theme-tokens.css"
