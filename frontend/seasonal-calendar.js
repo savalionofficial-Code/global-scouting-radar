@@ -446,17 +446,27 @@
     if (!box) return;
     const skillsBody = box.querySelector(".gsr-modal-body");
     const wavesPane = document.getElementById("gsrSeasonalTabPane");
+    const gapPane = document.getElementById("gsrSkillGapTabPane");
     const tabSkills = document.getElementById("gsrMiTabSkills");
+    const tabGap = document.getElementById("gsrMiTabSkillGap");
     const tabWaves = document.getElementById("gsrMiTabWaves");
 
     const showWaves = state.activeTab === "waves";
-    if (skillsBody) skillsBody.style.display = showWaves ? "none" : "flex";
+    const showGap = state.activeTab === "skillgap";
+    const showSkills = !showWaves && !showGap;
+
+    if (skillsBody) skillsBody.style.display = showSkills ? "flex" : "none";
     if (wavesPane) wavesPane.classList.toggle("open", showWaves);
-    if (tabSkills) tabSkills.classList.toggle("active", !showWaves);
+    if (gapPane) gapPane.style.display = showGap ? "flex" : "none";
+    if (tabSkills) tabSkills.classList.toggle("active", showSkills);
+    if (tabGap) tabGap.classList.toggle("active", showGap);
     if (tabWaves) tabWaves.classList.toggle("active", showWaves);
 
     if (showWaves && wavesPane) {
       loadSeasonalData(false).finally(() => renderWavesPanel(wavesPane));
+    }
+    if (showGap && gapPane && window.GSRPrepDossier && typeof window.GSRPrepDossier.renderSkillGapPane === "function") {
+      window.GSRPrepDossier.renderSkillGapPane(gapPane);
     }
   }
 
@@ -472,6 +482,7 @@
       bar.className = "gsr-mi-tabbar";
       bar.innerHTML =
         '<button type="button" class="gsr-mi-tab" id="gsrMiTabSkills">Skills, Badges &amp; Salaries</button>' +
+        '<button type="button" class="gsr-mi-tab" id="gsrMiTabSkillGap">CV Skill-Gap Roadmap</button>' +
         '<button type="button" class="gsr-mi-tab" id="gsrMiTabWaves">Seasonal Hiring Waves (52w)</button>';
       hdr.insertAdjacentElement("afterend", bar);
 
@@ -479,10 +490,21 @@
         state.activeTab = "skills";
         applyTabVisibility();
       });
+      document.getElementById("gsrMiTabSkillGap").addEventListener("click", () => {
+        state.activeTab = "skillgap";
+        applyTabVisibility();
+      });
       document.getElementById("gsrMiTabWaves").addEventListener("click", () => {
         state.activeTab = "waves";
         applyTabVisibility();
       });
+    }
+
+    if (!document.getElementById("gsrSkillGapTabPane")) {
+      const gPane = document.createElement("div");
+      gPane.id = "gsrSkillGapTabPane";
+      gPane.style.cssText = "display:none;flex-direction:column;gap:12px;padding:14px 16px;overflow-y:auto;font-size:12px;";
+      box.appendChild(gPane);
     }
 
     if (!document.getElementById("gsrSeasonalTabPane")) {
@@ -493,6 +515,11 @@
 
     applyTabVisibility();
   }
+
+  window.addEventListener("gsr-open-skillgap-tab", () => {
+    state.activeTab = "skillgap";
+    setTimeout(enhanceTelemetryModal, 60);
+  });
 
   function openSeasonalTab() {
     state.activeTab = "waves";

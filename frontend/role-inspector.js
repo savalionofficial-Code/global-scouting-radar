@@ -1008,27 +1008,289 @@
         ? ("CV: " + String(cvState.filename || "Loaded").slice(0, 18) + " (" + (cvState.skill_count || 0) + " skills)")
         : "Upload CV (.pdf/.docx/.md)";
 
+      function escP(s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function ensurePackPreviewStyles() {
+        if (document.getElementById("gsrPackPreviewStyles")) return;
+        const st = document.createElement("style");
+        st.id = "gsrPackPreviewStyles";
+        st.textContent = `
+          #gsrPackPreviewBackdrop {
+            position: fixed; inset: 0; z-index: 10050;
+            background: rgba(6, 6, 12, 0.78); backdrop-filter: blur(5px);
+            display: none; align-items: center; justify-content: center; padding: 18px;
+          }
+          #gsrPackPreviewBackdrop.open { display: flex; }
+          #gsrPackPreviewModal {
+            width: min(920px, 96vw); max-height: 90vh; overflow: hidden;
+            background: #0d0d12; color: #e2e8f0;
+            border: 1px solid rgba(167, 139, 250, 0.45); border-radius: 14px;
+            box-shadow: 0 24px 70px rgba(0, 0, 0, 0.7);
+            display: flex; flex-direction: column;
+          }
+          .gsr-pp-hdr {
+            padding: 13px 16px; border-bottom: 1px solid rgba(255,255,255,0.1);
+            display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+            background: linear-gradient(135deg, rgba(124,58,237,0.18), rgba(13,13,18,0.92));
+          }
+          .gsr-pp-hdr h3 { margin: 0; font-size: 15px; font-weight: 800; color: #f8fafc; }
+          .gsr-pp-hdr .sub { font-size: 11px; color: #cbd5e1; margin-top: 3px; }
+          .gsr-pp-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; }
+          .gsr-pp-btn {
+            border-radius: 7px; padding: 6px 10px; font-size: 11px; font-weight: 800;
+            cursor: pointer; border: 1px solid rgba(255,255,255,0.18);
+            background: rgba(255,255,255,0.06); color: #f1f5f9; white-space: nowrap;
+          }
+          .gsr-pp-btn:hover { border-color: #a78bfa; background: rgba(124,58,237,0.22); }
+          .gsr-pp-btn.primary { background: linear-gradient(135deg,#7c3aed,#5b21b6); border-color: #c4b5fd; color: #fff; }
+          .gsr-pp-btn.emerald { background: rgba(16,185,129,0.2); border-color: rgba(52,211,153,0.55); color: #a7f3d0; }
+          .gsr-pp-body {
+            padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; font-size: 12px;
+          }
+          .gsr-pp-warn {
+            padding: 9px 11px; border-radius: 8px; font-size: 11.5px; line-height: 1.45;
+            background: rgba(245,158,11,0.14); border: 1px solid rgba(251,191,36,0.55); color: #fde68a;
+          }
+          .gsr-pp-kpis {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px;
+          }
+          .gsr-pp-kpi {
+            background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 9px; padding: 8px 10px;
+          }
+          .gsr-pp-kpi .k { font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; color: #94a3b8; font-weight: 700; }
+          .gsr-pp-kpi .v { font-size: 15px; font-weight: 800; color: #f8fafc; margin-top: 2px; }
+          .gsr-pp-card {
+            background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px; padding: 11px 13px;
+          }
+          .gsr-pp-card h4 {
+            margin: 0 0 8px 0; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;
+            color: #c4b5fd; display: flex; align-items: center; justify-content: space-between;
+          }
+          .gsr-pp-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+          .gsr-pp-table th {
+            text-align: left; padding: 6px 7px; color: #94a3b8; font-size: 10px;
+            text-transform: uppercase; border-bottom: 1px solid rgba(255,255,255,0.12);
+          }
+          .gsr-pp-table td {
+            padding: 6px 7px; vertical-align: top; border-bottom: 1px solid rgba(255,255,255,0.06);
+            line-height: 1.4; color: #cbd5e1;
+          }
+          .gsr-pp-pill {
+            display: inline-block; padding: 2px 7px; border-radius: 999px;
+            font-size: 10px; font-weight: 800; white-space: nowrap;
+          }
+          .gsr-pp-pill.matched { background: rgba(16,185,129,0.2); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.45); }
+          .gsr-pp-pill.trans { background: rgba(245,158,11,0.18); color: #fde68a; border: 1px solid rgba(251,191,36,0.45); }
+          .gsr-pp-pill.gap { background: rgba(244,63,94,0.18); color: #fda4af; border: 1px solid rgba(251,113,133,0.45); }
+          .gsr-pp-pill.ess { background: rgba(124,58,237,0.22); color: #ddd6fe; border: 1px solid rgba(167,139,250,0.45); }
+          .gsr-pp-pill.des { background: rgba(148,163,184,0.15); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.3); }
+          .gsr-pp-bullets { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; line-height: 1.45; }
+          .gsr-pp-letter {
+            white-space: pre-wrap; font-family: inherit; font-size: 12px; line-height: 1.55;
+            background: rgba(10,10,16,0.85); border: 1px solid rgba(167,139,250,0.28);
+            border-radius: 8px; padding: 12px; color: #f1f5f9; margin: 0;
+          }
+          .gsr-pp-prompt {
+            white-space: pre-wrap; font-family: ui-monospace, Consolas, monospace; font-size: 10.5px;
+            line-height: 1.45; background: rgba(0,0,0,0.45); border-radius: 7px; padding: 9px;
+            color: #cbd5e1; margin-top: 7px; border: 1px solid rgba(255,255,255,0.08);
+          }
+        `;
+        document.head.appendChild(st);
+      }
+
+      function closePackPreviewModal() {
+        const bd = document.getElementById("gsrPackPreviewBackdrop");
+        if (bd) bd.classList.remove("open");
+      }
+
+      if (!window.__gsrPackEscHooked) {
+        window.__gsrPackEscHooked = true;
+        document.addEventListener("keydown", (ev) => {
+          if (ev.key === "Escape") closePackPreviewModal();
+        });
+      }
+
+      function copyTextToClipboard(str, btn, doneLbl) {
+        const orig = btn.textContent;
+        const finish = (ok) => {
+          btn.textContent = ok ? doneLbl : "Copy Failed";
+          setTimeout(() => { btn.textContent = orig; }, 1800);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(str).then(() => finish(true)).catch(() => finish(false));
+        } else {
+          try {
+            const ta = document.createElement("textarea");
+            ta.value = str;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            ta.remove();
+            finish(true);
+          } catch (_) {
+            finish(false);
+          }
+        }
+      }
+
+      function openPackPreviewModal(pack) {
+        ensurePackPreviewStyles();
+        let bd = document.getElementById("gsrPackPreviewBackdrop");
+        if (!bd) {
+          bd = document.createElement("div");
+          bd.id = "gsrPackPreviewBackdrop";
+          bd.innerHTML = '<div id="gsrPackPreviewModal"></div>';
+          bd.addEventListener("click", (e) => { if (e.target === bd) closePackPreviewModal(); });
+          document.body.appendChild(bd);
+        }
+        const modal = document.getElementById("gsrPackPreviewModal");
+        const st = pack.stats || {};
+        const fitTxt = st.fit_pct != null ? (st.fit_pct + "% Weighted Fit") : "Upload CV to Score";
+        const fitColor = st.fit_pct == null ? "#94a3b8" : (st.fit_pct >= 75 ? "#34d399" : (st.fit_pct >= 55 ? "#fbbf24" : "#fb7185"));
+        const otherClubs = Array.isArray(pack.other_clubs) ? pack.other_clubs : [];
+        const scorecard = Array.isArray(pack.scorecard) ? pack.scorecard : [];
+        const topBullets = Array.isArray(pack.top_bullets) ? pack.top_bullets : [];
+        const attUrls = Array.isArray(pack.attachment_urls) ? pack.attachment_urls : [];
+        const coverLetter = String(pack.cover_letter || "").trim();
+        const polishPrompt = String(pack.polish_prompt || "").trim();
+
+        const scoreRowsHtml = scorecard.length
+          ? '<table class="gsr-pp-table"><thead><tr><th>Priority</th><th>Requirement</th><th>Status</th><th>CV Evidence / Bridge</th></tr></thead><tbody>' +
+            scorecard.map((r) => {
+              const pCls = String(r.priority || "").toLowerCase().startsWith("ess") ? "ess" : "des";
+              const sRaw = String(r.status || "Gap");
+              const sCls = sRaw === "Matched" ? "matched" : (sRaw === "Transferable" ? "trans" : "gap");
+              return (
+                "<tr>" +
+                  '<td><span class="gsr-pp-pill ' + pCls + '">' + escP(r.priority || "Req") + "</span></td>" +
+                  "<td>" + escP(r.requirement || "") + "</td>" +
+                  '<td><span class="gsr-pp-pill ' + sCls + '">' + escP(sRaw) + "</span></td>" +
+                  "<td>" + escP(r.evidence || "") + "</td>" +
+                "</tr>"
+              );
+            }).join("") +
+            "</tbody></table>"
+          : '<div style="color:#94a3b8;font-size:11.5px">Upload your local CV (.pdf/.docx/.md) to compute a full rubric scorecard.</div>';
+
+        const bulletsHtml = topBullets.length
+          ? '<ol class="gsr-pp-bullets">' + topBullets.map((b) => {
+              const sks = Array.isArray(b.matched_skills) && b.matched_skills.length
+                ? ' <span style="color:#a78bfa;font-size:10.5px">[' + escP(b.matched_skills.join(", ")) + "]</span>"
+                : "";
+              return "<li>" + escP(b.text || "") + sks + "</li>";
+            }).join("") + "</ol>"
+          : '<div style="color:#94a3b8;font-size:11.5px">No CV bullets ranked yet.</div>';
+
+        modal.innerHTML =
+          '<div class="gsr-pp-hdr">' +
+            "<div>" +
+              "<h3>" + escP(pack.title || "Application Pack") + " \u2014 " + escP(pack.org || "Club") + "</h3>" +
+              '<div class="sub">' + escP(pack.location || "") + " \u00b7 Spec: " + escP(pack.spec_source || "") + " \u00b7 CV: " + escP(pack.cv_source || "") + "</div>" +
+            "</div>" +
+            '<div class="gsr-pp-actions">' +
+              (coverLetter ? '<button type="button" class="gsr-pp-btn primary" id="gsrPpCopyLetterBtn">Copy Cover Letter</button>' : "") +
+              '<button type="button" class="gsr-pp-btn" id="gsrPpCopyMdBtn">Copy Full .md</button>' +
+              '<button type="button" class="gsr-pp-btn emerald" id="gsrPpSaveMdBtn">Save .md</button>' +
+              '<button type="button" class="gsr-pp-btn" id="gsrPpCloseBtn">\u00d7</button>' +
+            "</div>" +
+          "</div>" +
+          '<div class="gsr-pp-body">' +
+            (otherClubs.length
+              ? '<div class="gsr-pp-warn"><b>Tailoring Warning:</b> Your uploaded CV mentions <b>' + escP(otherClubs.join(", ")) + "</b>. Scrub club-specific references before submitting to <b>" + escP(pack.org || "this club") + "</b>.</div>"
+              : "") +
+            '<div class="gsr-pp-kpis">' +
+              '<div class="gsr-pp-kpi"><div class="k">Rubric Fit</div><div class="v" style="color:' + fitColor + '">' + escP(fitTxt) + "</div></div>" +
+              '<div class="gsr-pp-kpi"><div class="k">Breakdown</div><div class="v" style="font-size:13px"><span style="color:#34d399">' + (st.matched || 0) + ' Match</span> \u00b7 <span style="color:#fbbf24">' + (st.transferable || 0) + ' Bridge</span> \u00b7 <span style="color:#fda4af">' + (st.gap || 0) + " Gap</span></div></div>" +
+              '<div class="gsr-pp-kpi"><div class="k">Essential Covered</div><div class="v">' + (st.essential_covered || 0) + " / " + (st.essential_total || 0) + "</div></div>" +
+              '<div class="gsr-pp-kpi"><div class="k">Spec Depth</div><div class="v" style="font-size:13px">' + (st.spec_archived ? ((st.spec_word_count || 0) + "w archived") : "Summary only") + (attUrls.length ? ' <a href="' + escP(attUrls[0]) + '" target="_blank" rel="noopener noreferrer" style="color:#6ee7b7;font-size:11px;margin-left:4px">PDF \u2197</a>' : "") + "</div></div>" +
+            "</div>" +
+            '<div class="gsr-pp-card"><h4><span>1. Rubric Coverage Scorecard</span><span style="color:#94a3b8;text-transform:none">' + scorecard.length + " criteria parsed</span></h4>" + scoreRowsHtml + "</div>" +
+            '<div class="gsr-pp-card"><h4><span>2. Top CV Bullets to Lead With</span><span style="color:#94a3b8;text-transform:none">Ranked against spec</span></h4>' + bulletsHtml + "</div>" +
+            (coverLetter
+              ? '<div class="gsr-pp-card"><h4><span>3. Grounded Cover Letter Draft (Zero Hallucinations)</span><button type="button" class="gsr-pp-btn" id="gsrPpCopyLetterBtn2" style="padding:3px 8px;font-size:10px">Copy Draft</button></h4><div class="gsr-pp-letter">' + escP(coverLetter) + "</div>" +
+                (polishPrompt
+                  ? '<details style="margin-top:8px"><summary style="cursor:pointer;font-size:11px;font-weight:800;color:#a78bfa">Show Constrained LLM Polish Prompt</summary><div class="gsr-pp-prompt">' + escP(polishPrompt) + '</div><button type="button" class="gsr-pp-btn" id="gsrPpCopyPromptBtn" style="margin-top:6px;padding:4px 9px;font-size:10.5px">Copy Polish Prompt</button></details>'
+                  : "") +
+                "</div>"
+              : "") +
+          "</div>";
+
+        document.getElementById("gsrPpCloseBtn").onclick = closePackPreviewModal;
+        document.getElementById("gsrPpCopyMdBtn").onclick = (ev) => copyTextToClipboard(String(pack.markdown || ""), ev.currentTarget, "Copied .md!");
+        const clBtn1 = document.getElementById("gsrPpCopyLetterBtn");
+        if (clBtn1) clBtn1.onclick = (ev) => copyTextToClipboard(coverLetter.replace(/\*\*/g, ""), ev.currentTarget, "Copied Letter!");
+        const clBtn2 = document.getElementById("gsrPpCopyLetterBtn2");
+        if (clBtn2) clBtn2.onclick = (ev) => copyTextToClipboard(coverLetter.replace(/\*\*/g, ""), ev.currentTarget, "Copied!");
+        const prBtn = document.getElementById("gsrPpCopyPromptBtn");
+        if (prBtn) prBtn.onclick = (ev) => copyTextToClipboard(polishPrompt, ev.currentTarget, "Copied Prompt!");
+
+        document.getElementById("gsrPpSaveMdBtn").onclick = async (ev) => {
+          const btn = ev.currentTarget;
+          btn.textContent = "Saving...";
+          try {
+            if (api && typeof api.save_text_file === "function") {
+              const res = await api.save_text_file(pack.filename || "application-pack.md", pack.markdown || "");
+              btn.textContent = res && res.saved ? "Saved!" : "Save .md";
+            }
+          } catch (_) {
+            btn.textContent = "Save .md";
+          }
+          setTimeout(() => { if (btn) btn.textContent = "Save .md"; }, 2000);
+        };
+
+        bd.classList.add("open");
+      }
+
       bar.innerHTML =
-        '<button type="button" id="gsrRiPackBtn" style="flex:1;background:linear-gradient(135deg,#7c3aed,#5b21b6);color:#fff;border:1px solid #c4b5fd;border-radius:7px;padding:6px 9px;font-size:11px;font-weight:800;cursor:pointer;">1-Click Apply Pack (.md)</button>' +
+        '<button type="button" id="gsrRiPreviewPackBtn" style="flex:1;background:linear-gradient(135deg,#7c3aed,#5b21b6);color:#fff;border:1px solid #c4b5fd;border-radius:7px;padding:6px 9px;font-size:11px;font-weight:800;cursor:pointer;">Preview Apply Pack</button>' +
+        '<button type="button" id="gsrRiPackBtn" style="background:rgba(16,185,129,0.16);color:#a7f3d0;border:1px solid rgba(52,211,153,0.45);border-radius:7px;padding:6px 8px;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap;" title="Export full Application Pack directly via Save-As">Save .md</button>' +
         '<button type="button" id="gsrRiCvBtn" style="background:rgba(20,184,166,0.14);color:#99f6e4;border:1px solid rgba(45,212,191,0.45);border-radius:7px;padding:6px 8px;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap;" title="Stored strictly locally in %APPDATA%">' + cvLabel.replace(/</g, "&lt;") + "</button>";
 
+      const previewBtn = document.getElementById("gsrRiPreviewPackBtn");
       const packBtn = document.getElementById("gsrRiPackBtn");
       const cvBtn = document.getElementById("gsrRiCvBtn");
+      if (previewBtn) {
+        previewBtn.onclick = async () => {
+          previewBtn.textContent = "Scoring CV vs Spec...";
+          try {
+            const pack = await api.generate_application_pack(opp, false);
+            if (pack && pack.ok) {
+              openPackPreviewModal(pack);
+              const st = pack.stats || {};
+              previewBtn.textContent = st.fit_pct != null ? ("Preview (" + st.fit_pct + "% fit)") : "Preview Apply Pack";
+            } else {
+              previewBtn.textContent = "Preview Apply Pack";
+            }
+          } catch (_) {
+            previewBtn.textContent = "Preview Apply Pack";
+          }
+          setTimeout(() => { if (previewBtn) previewBtn.textContent = "Preview Apply Pack"; }, 2200);
+        };
+      }
       if (packBtn) {
         packBtn.onclick = async () => {
-          packBtn.textContent = "Building Pack...";
+          packBtn.textContent = "Saving...";
           try {
             const res = await api.generate_application_pack(opp, true);
             if (res && res.saved) {
               const st = res.stats || {};
-              packBtn.textContent = st.fit_pct != null ? ("Saved (" + st.fit_pct + "% fit)") : "Saved Pack!";
+              packBtn.textContent = st.fit_pct != null ? ("Saved " + st.fit_pct + "%") : "Saved!";
             } else {
-              packBtn.textContent = "1-Click Apply Pack (.md)";
+              packBtn.textContent = "Save .md";
             }
           } catch (_) {
-            packBtn.textContent = "1-Click Apply Pack (.md)";
+            packBtn.textContent = "Save .md";
           }
-          setTimeout(() => { if (packBtn) packBtn.textContent = "1-Click Apply Pack (.md)"; }, 2200);
+          setTimeout(() => { if (packBtn) packBtn.textContent = "Save .md"; }, 2200);
         };
       }
       if (cvBtn) {

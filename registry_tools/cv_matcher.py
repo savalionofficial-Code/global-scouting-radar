@@ -1002,10 +1002,27 @@ def build_application_pack(
     markdown = "\n".join(lines).strip() + "\n"
     slug = re.sub(r"[^a-z0-9]+", "-", f"{org}-{title}".lower()).strip("-")[:56] or "role"
 
+    cl_match = re.search(r"(Dear .+?)(?=\n## 5\. Constrained Polish Prompt|\Z)", markdown, re.S)
+    cover_letter_txt = cl_match.group(1).strip() if cl_match else ""
+    pr_match = re.search(r"## 5\. Constrained Polish Prompt[^\n]*\n```text\n(.*?)\n```", markdown, re.S)
+    polish_prompt_txt = pr_match.group(1).strip() if pr_match else ""
+
     return {
         "ok": True,
         "filename": f"application-pack-{slug}.md",
         "markdown": markdown,
+        "org": org,
+        "title": title,
+        "location": loc,
+        "url": url,
+        "spec_source": spec_desc,
+        "cv_source": cv_desc,
+        "attachment_urls": list((spec or {}).get("attachment_urls") or []),
+        "other_clubs": other_clubs,
+        "scorecard": scorecard,
+        "top_bullets": top_bullets,
+        "cover_letter": cover_letter_txt,
+        "polish_prompt": polish_prompt_txt,
         "stats": {
             "cv_loaded": bool(cv_bank),
             "spec_archived": bool(spec),
@@ -1019,6 +1036,258 @@ def build_application_pack(
         },
     }
 
+
+
+SKILL_GAP_NOISE = {
+    "Right to Work (UK)",
+    "Driving Licence",
+    "Enhanced DBS / Safeguarding",
+}
+SKILL_GAP_CATEGORIES = {
+    "FA Talent ID": "Badge",
+    "FA Talent ID L1": "Badge",
+    "FA Talent ID L2": "Badge",
+    "PFSA Scouting": "Badge",
+    "PFSA Level 2": "Badge",
+    "UEFA B": "Badge",
+    "UEFA A": "Badge",
+    "UEFA Pro": "Badge",
+    "UEFA Coaching": "Badge",
+    "BASES / UKSCA": "Badge",
+    "First Aid / Safeguarding": "Badge",
+    "BSc / MSc Degree": "Degree",
+    "Sports Science Degree": "Degree",
+    "Data / CS Degree": "Degree",
+    "MSc Computer Science / AI": "Degree",
+}
+
+
+def _classify_skill_category(name: str, source_bucket: str = "") -> str:
+    if name in SKILL_GAP_CATEGORIES:
+        return SKILL_GAP_CATEGORIES[name]
+    if source_bucket in ("badge", "degree"):
+        return "Badge" if source_bucket == "badge" else "Degree"
+    lc = name.lower()
+    if any(k in lc for k in ("uefa", "fa ", "pfsa", "licence", "license", "bases", "uksca", "safeguarding", "badge")):
+        return "Badge"
+    if any(k in lc for k in ("degree", "bsc", "msc", "phd", "diploma")):
+        return "Degree"
+    return "Tool / Skill"
+
+
+def build_skill_gap_roadmap(
+    *,
+    opps_path: Path = DEFAULT_OPPS,
+    cv_bank_path: Path = DEFAULT_CV_BANK_PATH,
+    archive_db_path: Path = DEFAULT_ARCHIVE_DB,
+) -> dict[str, Any]:
+    # Cross-reference local CV Evidence Bank against live opportunities + archived full specs
+    # to rank missing/adaptable skills by number of live roles unlocked.
+    cv_bank = load_cv_bank(cv_bank_path)
+    opps: list[dict[str, Any]] = []
+    if opps_path.exists():
+        try:
+            payload = json.loads(opps_path.read_text(encoding="utf-8"))
+            raw_list = payload.get("opportunities", payload) if isinstance(payload, dict) else payload
+            if isinstance(raw_list, list):
+                opps = [o for o in raw_list if isinstance(o, dict)]
+        except Exception:
+            opps = []
+
+    direct_skills = list((cv_bank or {}).get("skills") or [])
+    adaptable_skills = list((cv_bank or {}).get("adaptable_skills") or [])
+    direct_lc = {s.lower() for s in direct_skills}
+    adapt_lc = {s.lower() for s in adaptable_skills}
+
+    skill_eval_cache: dict[str, dict[str, Any]] = {}
+
+    def _eval_skill(sk_name: str) -> dict[str, Any]:
+        key = sk_name.strip().lower()
+        if key in skill_eval_cache:
+            return skill_eval_cache[key]
+        if not cv_bank:
+            res = {"status": "Gap", "evidence": "Upload your CV locally to score gaps against your real experience."}
+        elif key in direct_lc:
+            res = {"status": "Matched", "evidence": "Direct CV skill match."}
+        elif key in adapt_lc:
+            res = {"status": "Transferable", "evidence": f"Listed as adaptable on CV ({sk_name}) -- emphasise rapid ramp-up."}
+        else:
+            scored = _score_rubric_item(sk_name, cv_bank)
+            res = {"status": scored.get("status", "Gap"), "evidence": str(scored.get("evidence") or "")}
+        skill_eval_cache[key] = res
+        return res
+
+    gap_map: dict[str, dict[str, Any]] = {}
+    strength_map: dict[str, dict[str, Any]] = {}
+    quick_wins: list[dict[str, Any]] = []
+    roles_with_spec = 0
+    roles_evaluated = 0
+    zero_gap_roles = 0
+    almost_unlocked_roles = 0
+    fit_scores: list[float] = []
+
+    for opp in opps:
+        rid = str(opp.get("id") or "")
+        org = str(opp.get("org") or opp.get("club") or "Club")
+        title = str(opp.get("title") or "Role")
+        loc = str(opp.get("location") or "")
+        track = str(opp.get("role_track") or opp.get("category") or "")
+        jd = opp.get("jd_intel") if isinstance(opp.get("jd_intel"), dict) else {}
+
+        spec = lookup_archived_spec(opp, archive_db_path)
+        if spec:
+            roles_with_spec += 1
+
+        role_skills: dict[str, tuple[str, str, bool]] = {}
+
+        def _add_sk(raw_sk: str, bucket: str, essential: bool) -> None:
+            name = str(raw_sk or "").strip()
+            if not name or len(name) < 2 or name in SKILL_GAP_NOISE:
+                return
+            k = name.lower()
+            prev = role_skills.get(k)
+            if prev is None:
+                role_skills[k] = (name, bucket, essential)
+            elif essential and not prev[2]:
+                role_skills[k] = (prev[0], prev[1], True)
+
+        for t in (jd.get("tools_required") or []):
+            _add_sk(t, "tool", True)
+        for b in (jd.get("badges_required") or []):
+            _add_sk(b, "badge", True)
+        for d in (jd.get("degrees_required") or []):
+            _add_sk(d, "degree", True)
+        for t in (jd.get("tools_nice") or []):
+            _add_sk(t, "tool", False)
+
+        if spec and spec.get("combined_text"):
+            for s in extract_skills_from_text(str(spec["combined_text"])):
+                _add_sk(s, "tool", True)
+
+        if not role_skills:
+            continue
+
+        roles_evaluated += 1
+        r_matched = 0
+        r_trans = 0
+        r_gaps: list[str] = []
+        r_trans_names: list[str] = []
+
+        for k, (disp, bucket, is_ess) in role_skills.items():
+            ev = _eval_skill(disp)
+            st = ev["status"]
+            if st == "Matched":
+                r_matched += 1
+            elif st == "Transferable":
+                r_trans += 1
+                r_trans_names.append(disp)
+            else:
+                r_gaps.append(disp)
+
+        total_sk = len(role_skills)
+        fit_pct = round(((r_matched + 0.65 * r_trans) / total_sk) * 100) if total_sk else 100
+        fit_scores.append(fit_pct)
+
+        if not r_gaps:
+            zero_gap_roles += 1
+        elif 1 <= len(r_gaps) <= 2:
+            almost_unlocked_roles += 1
+            quick_wins.append({
+                "id": rid,
+                "org": org,
+                "title": title,
+                "location": loc,
+                "role_track": track,
+                "fit_pct": fit_pct,
+                "missing_skills": r_gaps,
+                "transferable_skills": r_trans_names[:3],
+                "spec_archived": bool(spec),
+            })
+
+        role_ref = {
+            "id": rid,
+            "org": org,
+            "title": title,
+            "location": loc,
+            "role_track": track,
+            "fit_pct": fit_pct,
+            "missing_count": len(r_gaps),
+        }
+
+        for k, (disp, bucket, is_ess) in role_skills.items():
+            ev = _eval_skill(disp)
+            st = ev["status"]
+            cat = _classify_skill_category(disp, bucket)
+            if st == "Matched":
+                entry = strength_map.setdefault(k, {
+                    "name": disp,
+                    "category": cat,
+                    "roles_count": 0,
+                    "roles": [],
+                })
+                entry["roles_count"] += 1
+                if len(entry["roles"]) < 8:
+                    entry["roles"].append(role_ref)
+            else:
+                entry = gap_map.setdefault(k, {
+                    "name": disp,
+                    "category": cat,
+                    "status": "adaptable" if st == "Transferable" else "gap",
+                    "bridge_note": ev["evidence"],
+                    "roles_count": 0,
+                    "essential_count": 0,
+                    "unlock_1gap_count": 0,
+                    "roles": [],
+                })
+                entry["roles_count"] += 1
+                if is_ess:
+                    entry["essential_count"] += 1
+                if len(r_gaps) == 1 and disp in r_gaps:
+                    entry["unlock_1gap_count"] += 1
+                if len(entry["roles"]) < 10:
+                    entry["roles"].append(role_ref)
+
+    denom = max(1, len(opps))
+    gaps_out = sorted(
+        gap_map.values(),
+        key=lambda x: (
+            0 if x["status"] == "gap" else 1,
+            -x["roles_count"],
+            -x["essential_count"],
+            x["name"].lower(),
+        ),
+    )
+    for g in gaps_out:
+        g["pct_of_market"] = round((g["roles_count"] / denom) * 100, 1)
+
+    strengths_out = sorted(
+        strength_map.values(),
+        key=lambda x: (-x["roles_count"], x["name"].lower()),
+    )
+    for s in strengths_out:
+        s["pct_of_market"] = round((s["roles_count"] / denom) * 100, 1)
+
+    quick_wins.sort(key=lambda x: (len(x["missing_skills"]), -x["fit_pct"], x["org"].lower()))
+
+    return {
+        "ok": True,
+        "generated_utc": utc_now_iso(),
+        "cv_loaded": bool(cv_bank),
+        "cv_filename": str((cv_bank or {}).get("source_filename") or ""),
+        "direct_skills_count": len(direct_skills),
+        "adaptable_skills_count": len(adaptable_skills),
+        "direct_skills": direct_skills,
+        "adaptable_skills": adaptable_skills,
+        "total_roles": len(opps),
+        "roles_evaluated": roles_evaluated,
+        "roles_with_spec": roles_with_spec,
+        "avg_fit_pct": round(sum(fit_scores) / len(fit_scores)) if fit_scores else None,
+        "zero_gap_roles": zero_gap_roles,
+        "almost_unlocked_roles": almost_unlocked_roles,
+        "gaps": gaps_out[:24],
+        "strengths": strengths_out[:16],
+        "quick_wins": quick_wins[:12],
+    }
 
 PII_EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 PII_PHONE_RE = re.compile(r"(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{3,5}\)?[\s.-]?)\d{3,4}[\s.-]?\d{3,4}\b")

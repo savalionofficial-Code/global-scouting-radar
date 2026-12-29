@@ -347,6 +347,16 @@ class DualRootHTTPHandler(http.server.SimpleHTTPRequestHandler):
         if split.path == "/api/v1/spec-intel":
             self._send_json(self._build_spec_intel_map())
             return
+        if split.path == "/api/v1/skill-gap":
+            if cv_matcher is None:
+                self._send_json({"ok": False, "error": "cv_matcher unavailable"}, status=500)
+                return
+            opps_p, arch_p = self._resolve_opps_and_archive()
+            try:
+                self._send_json(cv_matcher.build_skill_gap_roadmap(opps_path=opps_p, archive_db_path=arch_p))
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=500)
+            return
         if split.path == "/health":
             opps_p, arch_p = self._resolve_opps_and_archive()
             cnt = 0
@@ -1338,6 +1348,28 @@ class DesktopJSBridge:
             "filename": pack["filename"],
             "stats": pack["stats"],
         }
+
+    def get_skill_gap_roadmap(self) -> dict[str, Any]:
+        if cv_matcher is None:
+            return {"ok": False, "error": "cv_matcher unavailable"}
+        d_dir = self._resolve_runtime_data_dir()
+        opps_p = d_dir / "opportunities.json"
+        if not opps_p.exists():
+            alt_opps = Path.cwd() / "data" / "opportunities.json"
+            if alt_opps.exists():
+                opps_p = alt_opps
+        archive_db = d_dir / "cache" / "jd_archive.db"
+        if not archive_db.exists():
+            alt_db = Path.cwd() / "data" / "cache" / "jd_archive.db"
+            if alt_db.exists():
+                archive_db = alt_db
+        try:
+            return cv_matcher.build_skill_gap_roadmap(
+                opps_path=opps_p,
+                archive_db_path=archive_db,
+            )
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
 
     def save_text_file(self, filename: str, content: str) -> dict[str, Any]:
         safe_name = re.sub(r'[<>:"/\\|?*]+', "-", str(filename or "prep-dossier.md")).strip() or "prep-dossier.md"

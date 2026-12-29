@@ -850,10 +850,344 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 
+  // CV-vs-Market Skill-Gap Roadmap (Desktop CV Bank + Web Profile Fallback)
+  const sgState = {
+    data: null,
+    filter: "all"
+  };
+
+  function ensureSkillGapStyles() {
+    if (document.getElementById("gsrSkillGapStyles")) return;
+    const st = document.createElement("style");
+    st.id = "gsrSkillGapStyles";
+    st.textContent = `
+      .gsr-sg-topbar {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+        gap: 8px; padding: 9px 11px; border-radius: 9px;
+        background: rgba(124, 58, 237, 0.12); border: 1px solid rgba(167, 139, 250, 0.35);
+      }
+      .gsr-sg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+      .gsr-sg-item {
+        background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.09);
+        border-radius: 9px; padding: 10px 11px; display: flex; flex-direction: column; gap: 6px;
+      }
+      .gsr-sg-item-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+      .gsr-sg-name { font-size: 12.5px; font-weight: 800; color: #f8fafc; }
+      .gsr-sg-tag {
+        display: inline-block; padding: 2px 7px; border-radius: 999px;
+        font-size: 10px; font-weight: 800; white-space: nowrap;
+      }
+      .gsr-sg-tag.gap { background: rgba(244,63,94,0.18); color: #fda4af; border: 1px solid rgba(251,113,133,0.45); }
+      .gsr-sg-tag.adapt { background: rgba(245,158,11,0.18); color: #fde68a; border: 1px solid rgba(251,191,36,0.45); }
+      .gsr-sg-tag.unlock { background: rgba(20,184,166,0.18); color: #5eead4; border: 1px solid rgba(45,212,191,0.45); }
+      .gsr-sg-tag.cat { background: rgba(148,163,184,0.15); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.3); }
+      .gsr-sg-note { font-size: 11px; color: #94a3b8; line-height: 1.4; }
+      .gsr-sg-roles { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+      .gsr-sg-role-chip {
+        background: rgba(124,58,237,0.16); color: #ddd6fe; border: 1px solid rgba(167,139,250,0.4);
+        border-radius: 6px; padding: 3px 8px; font-size: 10.5px; font-weight: 700; cursor: pointer;
+      }
+      .gsr-sg-role-chip:hover { background: #7c3aed; color: #fff; border-color: #c4b5fd; }
+      .gsr-sg-qw-row {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+        gap: 8px; padding: 7px 9px; border-radius: 7px;
+        background: rgba(16,185,129,0.07); border: 1px solid rgba(52,211,153,0.25);
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function buildClientFallbackSkillGap() {
+    const list = (window.GSR_STATE && Array.isArray(window.GSR_STATE.opportunities) && window.GSR_STATE.opportunities.length)
+      ? window.GSR_STATE.opportunities
+      : (state.oppsList || []);
+    const mySet = new Set((state.profileSkills || []).map((s) => String(s).toLowerCase()));
+    const gapMap = new Map();
+    const strMap = new Map();
+    const quickWins = [];
+    let zeroGap = 0;
+    let almostUnlocked = 0;
+    let evalCount = 0;
+    const fits = [];
+
+    for (const opp of list) {
+      if (!opp || typeof opp !== "object") continue;
+      const jd = (window.GSRSuitability && window.GSRSuitability.getStructured)
+        ? window.GSRSuitability.getStructured(opp)
+        : (opp.jd_intel || {});
+      const reqs = [].concat(jd.tools_required || [], jd.badges_required || [], jd.degrees_required || []);
+      const nices = [].concat(jd.tools_nice || []);
+      const uniq = Array.from(new Set(reqs.concat(nices).map((x) => String(x || "").trim()).filter(Boolean)));
+      if (!uniq.length) continue;
+
+      evalCount++;
+      const matched = uniq.filter((x) => mySet.has(x.toLowerCase()));
+      const missing = uniq.filter((x) => !mySet.has(x.toLowerCase()));
+      const fitPct = Math.round((matched.length / uniq.length) * 100);
+      fits.push(fitPct);
+
+      const roleRef = {
+        id: String(opp.id || ""),
+        org: String(opp.org || opp.club || "Club"),
+        title: String(opp.title || "Role"),
+        location: String(opp.location || ""),
+        fit_pct: fitPct,
+        missing_count: missing.length
+      };
+
+      if (!missing.length) zeroGap++;
+      else if (missing.length <= 2) {
+        almostUnlocked++;
+        quickWins.push({
+          id: roleRef.id, org: roleRef.org, title: roleRef.title, location: roleRef.location,
+          fit_pct: fitPct, missing_skills: missing, transferable_skills: []
+        });
+      }
+
+      for (const sk of matched) {
+        const k = sk.toLowerCase();
+        const cur = strMap.get(k) || { name: sk, category: "Tool / Skill", roles_count: 0, roles: [] };
+        cur.roles_count++;
+        if (cur.roles.length < 8) cur.roles.push(roleRef);
+        strMap.set(k, cur);
+      }
+      for (const sk of missing) {
+        const k = sk.toLowerCase();
+        const cur = gapMap.get(k) || {
+          name: sk, category: "Tool / Skill", status: "gap",
+          bridge_note: (typeof GAP_PLAYBOOK !== "undefined" && GAP_PLAYBOOK[sk]) || "Not selected in your Quick Profile -- toggle in Prep Dossier or upload full CV on Desktop.",
+          roles_count: 0, essential_count: 0, unlock_1gap_count: 0, roles: []
+        };
+        cur.roles_count++;
+        if (reqs.some((r) => String(r).toLowerCase() === k)) cur.essential_count++;
+        if (missing.length === 1) cur.unlock_1gap_count++;
+        if (cur.roles.length < 10) cur.roles.push(roleRef);
+        gapMap.set(k, cur);
+      }
+    }
+
+    const denom = Math.max(1, list.length);
+    const gaps = Array.from(gapMap.values()).sort((a, b) => (b.roles_count - a.roles_count) || a.name.localeCompare(b.name));
+    gaps.forEach((g) => { g.pct_of_market = Math.round((g.roles_count / denom) * 1000) / 10; });
+    const strengths = Array.from(strMap.values()).sort((a, b) => (b.roles_count - a.roles_count) || a.name.localeCompare(b.name));
+    strengths.forEach((s) => { s.pct_of_market = Math.round((s.roles_count / denom) * 1000) / 10; });
+    quickWins.sort((a, b) => (a.missing_skills.length - b.missing_skills.length) || (b.fit_pct - a.fit_pct));
+
+    return {
+      ok: true,
+      mode: "profile_fallback",
+      cv_loaded: false,
+      cv_filename: "Browser Quick Profile (" + (state.profileSkills || []).length + " tags)",
+      direct_skills_count: (state.profileSkills || []).length,
+      adaptable_skills_count: 0,
+      total_roles: list.length,
+      roles_evaluated: evalCount,
+      roles_with_spec: 0,
+      avg_fit_pct: fits.length ? Math.round(fits.reduce((a, b) => a + b, 0) / fits.length) : null,
+      zero_gap_roles: zeroGap,
+      almost_unlocked_roles: almostUnlocked,
+      gaps: gaps.slice(0, 20),
+      strengths: strengths.slice(0, 14),
+      quick_wins: quickWins.slice(0, 10)
+    };
+  }
+
+  async function fetchSkillGapData(force) {
+    if (!force && sgState.data) return sgState.data;
+    const api = window.pywebview && window.pywebview.api;
+    if (api && typeof api.get_skill_gap_roadmap === "function") {
+      try {
+        const res = await api.get_skill_gap_roadmap();
+        if (res && res.ok) {
+          res.mode = "desktop_cv_bank";
+          sgState.data = res;
+          return res;
+        }
+      } catch (_) {}
+    }
+    if (window.location && /^https?:$/i.test(window.location.protocol)) {
+      try {
+        const r = await fetch("/api/v1/skill-gap", { cache: "no-store" });
+        if (r.ok) {
+          const j = await r.json();
+          if (j && j.ok) {
+            j.mode = "local_http_cv_bank";
+            sgState.data = j;
+            return j;
+          }
+        }
+      } catch (_) {}
+    }
+    const fb = buildClientFallbackSkillGap();
+    sgState.data = fb;
+    return fb;
+  }
+
+  function jumpToRoleById(roleId, fallbackOrg, fallbackTitle) {
+    const all = (window.GSR_STATE && Array.isArray(window.GSR_STATE.opportunities) && window.GSR_STATE.opportunities.length)
+      ? window.GSR_STATE.opportunities
+      : (state.oppsList || []);
+    let opp = all.find((o) => o && String(o.id || "") === String(roleId || ""));
+    if (!opp && fallbackOrg && fallbackTitle) {
+      opp = all.find((o) => o && String(o.org || "") === fallbackOrg && String(o.title || "") === fallbackTitle);
+    }
+    closeTelemetryModal();
+    if (opp && window.GSRInspector && typeof window.GSRInspector.open === "function") {
+      window.GSRInspector.open(opp);
+    }
+  }
+
+  function paintSkillGapPane(pane, d) {
+    ensureSkillGapStyles();
+    const isDesktop = !!(window.pywebview && window.pywebview.api && typeof window.pywebview.api.upload_cv_dialog === "function");
+    const allGaps = Array.isArray(d.gaps) ? d.gaps : [];
+    const shownGaps = allGaps.filter((g) => sgState.filter === "all" || g.status === sgState.filter);
+    const strengths = Array.isArray(d.strengths) ? d.strengths : [];
+    const quickWins = Array.isArray(d.quick_wins) ? d.quick_wins : [];
+
+    const sourceLabel = d.cv_loaded
+      ? ("Local CV Bank: " + escHtml(d.cv_filename || "Loaded") + " (" + (d.direct_skills_count || 0) + " direct" + (d.adaptable_skills_count ? (", " + d.adaptable_skills_count + " adaptable") : "") + ")")
+      : (d.mode === "profile_fallback" ? ("Web Profile Mode: " + escHtml(d.cv_filename || "")) : "No local CV uploaded yet");
+
+    const fBtn = (val, lbl) =>
+      '<button type="button" class="gsr-tel-tab' + (sgState.filter === val ? " active" : "") + '" data-sg-filter="' + val + '">' + lbl + "</button>";
+
+    const gapsHtml = shownGaps.length
+      ? shownGaps.map((g) => {
+          const isAdapt = g.status === "adaptable";
+          const roleChips = (g.roles || []).slice(0, 6).map((r) =>
+            '<button type="button" class="gsr-sg-role-chip" data-sg-rid="' + escHtml(r.id) + '" data-sg-org="' + escHtml(r.org) + '" data-sg-title="' + escHtml(r.title) + '" title="Inspect ' + escHtml(r.title) + ' at ' + escHtml(r.org) + ' (' + (r.fit_pct != null ? r.fit_pct + "% fit" : "") + ')">' +
+              escHtml(r.org) + " \u2014 " + escHtml(String(r.title || "").slice(0, 34)) +
+            "</button>"
+          ).join("");
+          return (
+            '<div class="gsr-sg-item">' +
+              '<div class="gsr-sg-item-head">' +
+                '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">' +
+                  '<span class="gsr-sg-name">' + escHtml(g.name) + "</span>" +
+                  '<span class="gsr-sg-tag cat">' + escHtml(g.category || "Skill") + "</span>" +
+                  '<span class="gsr-sg-tag ' + (isAdapt ? "adapt" : "gap") + '">' + (isAdapt ? "Adaptable / Bridgeable" : "Direct Gap") + "</span>" +
+                  (g.unlock_1gap_count > 0 ? '<span class="gsr-sg-tag unlock">+' + g.unlock_1gap_count + " Instant 0-Gap Unlock</span>" : "") +
+                "</div>" +
+                '<span style="font-size:11.5px;font-weight:800;color:' + (isAdapt ? "#fde68a" : "#fda4af") + '">' + escHtml(g.roles_count) + " roles (" + escHtml(g.pct_of_market) + "%)</span>" +
+              "</div>" +
+              (g.bridge_note ? '<div class="gsr-sg-note">' + escHtml(g.bridge_note) + "</div>" : "") +
+              (roleChips ? '<div class="gsr-sg-roles">' + roleChips + "</div>" : "") +
+            "</div>"
+          );
+        }).join("")
+      : '<div style="color:#94a3b8;font-size:11.5px">No gaps in this filter!</div>';
+
+    const qwHtml = quickWins.length
+      ? '<div style="display:flex;flex-direction:column;gap:6px">' + quickWins.slice(0, 8).map((q) =>
+          '<div class="gsr-sg-qw-row">' +
+            '<div><b style="color:#f8fafc">' + escHtml(q.org) + "</b> \u2014 " + escHtml(q.title) +
+              ' <span style="color:#6ee7b7;font-weight:800;font-size:11px">(' + escHtml(q.fit_pct) + "% fit)</span>" +
+              '<div style="font-size:10.5px;color:#fda4af;margin-top:2px">Missing: ' + escHtml((q.missing_skills || []).join(", ")) + "</div>" +
+            "</div>" +
+            '<button type="button" class="gsr-sg-role-chip" data-sg-rid="' + escHtml(q.id) + '" data-sg-org="' + escHtml(q.org) + '" data-sg-title="' + escHtml(q.title) + '">Inspect \u2192</button>' +
+          "</div>"
+        ).join("") + "</div>"
+      : '<div style="color:#94a3b8;font-size:11.5px">No 1-2 gap quick-win roles found yet.</div>';
+
+    const strBarsHtml = strengths.length
+      ? '<div class="gsr-bar-list">' + strengths.slice(0, 10).map((s) => {
+          const ceil = Math.max(10, strengths[0].pct_of_market || 10);
+          const w = Math.max(6, Math.min(100, Math.round((Number(s.pct_of_market || 0) / ceil) * 100)));
+          return (
+            '<div class="gsr-bar-row">' +
+              '<span class="gsr-bar-name" title="' + escHtml(s.name) + '"><span style="color:#34d399;margin-right:4px">\u2713</span>' + escHtml(s.name) + "</span>" +
+              '<div class="gsr-bar-track"><div class="gsr-bar-fill" style="width:' + w + '%;background:linear-gradient(90deg,#059669,#34d399)"></div></div>' +
+              '<span class="gsr-bar-val" style="color:#6ee7b7">' + escHtml(s.pct_of_market) + "% (" + escHtml(s.roles_count) + ")</span>" +
+            "</div>"
+          );
+        }).join("") + "</div>"
+      : '<div style="color:#94a3b8;font-size:11.5px">Upload your CV to chart your strongest market-matched skills.</div>';
+
+    pane.innerHTML =
+      '<div class="gsr-sg-topbar">' +
+        '<div><div style="font-size:11.5px;font-weight:800;color:#e9d5ff">' + sourceLabel + '</div>' +
+        '<div style="font-size:10.5px;color:#94a3b8;margin-top:2px">Cross-referenced against ' + escHtml(d.total_roles || 0) + " live roles" + (d.roles_with_spec ? (" (" + d.roles_with_spec + " full archived specs)") : "") + "</div></div>" +
+        '<div style="display:flex;gap:6px;align-items:center">' +
+          (isDesktop ? '<button type="button" class="gsr-act-btn emerald" id="gsrSgUploadCvBtn">' + (d.cv_loaded ? "Swap CV" : "Upload CV (.pdf/.docx)") + "</button>" : "") +
+          '<button type="button" class="gsr-act-btn" id="gsrSgRefreshBtn">Refresh</button>' +
+        "</div>" +
+      "</div>" +
+      '<div class="gsr-sg-grid">' +
+        '<div class="gsr-dos-kpi"><div class="k">Avg Live Skill Fit</div><div class="v" style="color:#a78bfa">' + (d.avg_fit_pct != null ? (d.avg_fit_pct + "%") : "--") + "</div></div>" +
+        '<div class="gsr-dos-kpi"><div class="k">Zero-Gap Roles</div><div class="v" style="color:#34d399">' + escHtml(d.zero_gap_roles || 0) + "</div></div>" +
+        '<div class="gsr-dos-kpi"><div class="k">Almost Unlocked (1-2 Gaps)</div><div class="v" style="color:#fbbf24">' + escHtml(d.almost_unlocked_roles || 0) + "</div></div>" +
+        '<div class="gsr-dos-kpi"><div class="k">Archived Specs Scored</div><div class="v">' + escHtml(d.roles_with_spec || 0) + " / " + escHtml(d.total_roles || 0) + "</div></div>" +
+      "</div>" +
+      '<div class="gsr-dos-card">' +
+        '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px">' +
+          '<h4 style="margin:0">Highest-ROI Skill &amp; Badge Gaps (Ranked by Roles Unlocked)</h4>' +
+          '<div class="gsr-tel-tabs">' +
+            fBtn("all", "All (" + allGaps.length + ")") +
+            fBtn("gap", "Direct Gaps (" + allGaps.filter((x) => x.status === "gap").length + ")") +
+            fBtn("adaptable", "Adaptable (" + allGaps.filter((x) => x.status === "adaptable").length + ")") +
+          "</div>" +
+        "</div>" +
+        '<div style="display:flex;flex-direction:column;gap:8px">' + gapsHtml + "</div>" +
+      "</div>" +
+      '<div class="gsr-dos-card"><h4>Almost-Unlocked Roles (1-2 Missing Skills)</h4>' + qwHtml + "</div>" +
+      '<div class="gsr-dos-card"><h4>Your Highest-Demand CV Strengths</h4>' + strBarsHtml + "</div>";
+
+    pane.querySelectorAll("[data-sg-filter]").forEach((b) => {
+      b.addEventListener("click", () => {
+        sgState.filter = b.getAttribute("data-sg-filter") || "all";
+        paintSkillGapPane(pane, d);
+      });
+    });
+    pane.querySelectorAll("[data-sg-rid]").forEach((b) => {
+      b.addEventListener("click", () => {
+        jumpToRoleById(b.getAttribute("data-sg-rid"), b.getAttribute("data-sg-org"), b.getAttribute("data-sg-title"));
+      });
+    });
+    const refBtn = document.getElementById("gsrSgRefreshBtn");
+    if (refBtn) {
+      refBtn.addEventListener("click", () => renderSkillGapPane(pane, true));
+    }
+    const upBtn = document.getElementById("gsrSgUploadCvBtn");
+    if (upBtn && isDesktop) {
+      upBtn.addEventListener("click", async () => {
+        const res = await window.pywebview.api.upload_cv_dialog();
+        if (res && res.ok) renderSkillGapPane(pane, true);
+      });
+    }
+  }
+
+  function renderSkillGapPane(pane, force) {
+    if (!pane) return;
+    if (force || !sgState.data) {
+      pane.innerHTML = '<div style="padding:20px;text-align:center;color:#94a3b8">Scoring your CV Evidence Bank against live opportunities &amp; archived specs...</div>';
+    }
+    fetchSkillGapData(!!force).then((d) => {
+      paintSkillGapPane(pane, d);
+    }).catch(() => {
+      paintSkillGapPane(pane, buildClientFallbackSkillGap());
+    });
+  }
+
+  function openSkillGap() {
+    loadTelemetry(false).finally(() => {
+      renderTelemetryModal();
+      window.dispatchEvent(new CustomEvent("gsr-open-skillgap-tab"));
+    });
+  }
+
+  window.addEventListener("gsr-cv-updated", () => {
+    sgState.data = null;
+    const gPane = document.getElementById("gsrSkillGapTabPane");
+    if (gPane && gPane.style.display === "flex") renderSkillGapPane(gPane, true);
+  });
+
   window.GSRPrepDossier = {
     openDossier,
     closeDossier: closeDossierModal,
     openTelemetry,
+    openSkillGap,
+    renderSkillGapPane,
     closeTelemetry: closeTelemetryModal,
     buildDossierModel,
     refreshTelemetry: () => loadTelemetry(true)
