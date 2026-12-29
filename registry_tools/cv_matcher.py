@@ -584,7 +584,7 @@ def lookup_archived_spec(opp: dict[str, Any], archive_db_path: Path = DEFAULT_AR
 INLINE_DESIRABLE_RE = re.compile(r"(?:\(\s*desirable\s*\)|\[\s*desirable\s*\]|\bdesirable\s*\.?$)", re.I)
 
 
-def _extract_rubric_items(opp: dict[str, Any], spec: dict[str, Any] | None) -> list[dict[str, str]]:
+def _extract_rubric_items_core(opp: dict[str, Any], spec: dict[str, Any] | None) -> list[dict[str, str]]:
     """Reflow wrapped PDF rubric lines, strip headings, and honour inline (Desirable) markers."""
     items: list[dict[str, str]] = []
     seen: set[str] = set()
@@ -646,7 +646,54 @@ def _extract_rubric_items(opp: dict[str, Any], spec: dict[str, Any] | None) -> l
     return items[:18]
 
 
+
+def _extract_rubric_items(opp: dict[str, Any], spec: dict[str, Any] | None) -> list[dict[str, str]]:
+    items = list(_extract_rubric_items_core(opp, spec) or [])
+    seen = {re.sub(r"\s+", " ", str(it.get("text") or "")).strip().lower() for it in items}
+
+    def _add_fb(priority: str, text: str) -> None:
+        clean = re.sub(r"\s+", " ", str(text or "")).strip(" -*\u2022\t")
+        if len(clean) < 4:
+            return
+        k = clean.lower()
+        if k in seen:
+            return
+        seen.add(k)
+        items.append({"priority": priority, "text": clean[:240]})
+
+    if not spec or len(items) < 2:
+        reqs = opp.get("requirements")
+        if isinstance(reqs, list):
+            for r in reqs:
+                _add_fb("Essential", str(r))
+        elif isinstance(reqs, str) and reqs.strip():
+            for part in re.split(r"[\r\n;]+", reqs):
+                if len(part.strip()) >= 8:
+                    _add_fb("Essential", part)
+
+    if len(items) < 2:
+        jd_struct = opp.get("jd_structured") if isinstance(opp.get("jd_structured"), dict) else {}
+        jd_intel = opp.get("jd_intel") if isinstance(opp.get("jd_intel"), dict) else {}
+        for src in (jd_struct, jd_intel, opp):
+            if not isinstance(src, dict):
+                continue
+            for t in (src.get("tools_required") or []):
+                _add_fb("Essential", f"Proficiency with {t}")
+            for b in (src.get("badges_required") or []):
+                _add_fb("Essential", f"Qualification: {b}")
+            for d in (src.get("degrees_required") or []):
+                _add_fb("Essential", f"Degree: {d}")
+            for t in (src.get("tools_nice") or []):
+                _add_fb("Desirable", f"Desirable tool experience: {t}")
+
+    return items[:24]
+
 def _score_rubric_item(item_text: str, cv_bank: dict[str, Any]) -> dict[str, Any]:
+    _item_low = str(item_text or '').lower()
+    _proj_skills = [str(s) for s in (cv_bank.get('projected_added_skills') or []) if str(s).strip()]
+    custom_direct_hits = [s for s in _proj_skills if len(s) >= 2 and s.lower() in _item_low]
+    if custom_direct_hits:
+        return {'status': 'Matched', 'skills_hit': custom_direct_hits, 'evidence': 'Projected target skill: ' + ', '.join(custom_direct_hits)}
     cv_skills = set(cv_bank.get("skills") or [])
     cv_adapt = set(cv_bank.get("adaptable_skills") or [])
     cv_bullets = list(cv_bank.get("bullets") or [])
