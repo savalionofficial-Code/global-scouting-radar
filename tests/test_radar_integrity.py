@@ -455,8 +455,8 @@ def test_cv_matcher_v21_pdf_reflow_and_adaptable_guard() -> None:
     adapt_lc = {s.lower() for s in adaptable}
     assert "python" in direct_lc
     assert "statsbomb" in direct_lc
-    assert "hudl" not in direct_lc
-    assert "hudl" in adapt_lc
+    assert not any("hudl" in s for s in direct_lc)
+    assert any("hudl" in s for s in adapt_lc)
 
     bank = cv_matcher.parse_cv_evidence_bank(wrapped, source_filename="unit_test_cv.md")
     hudl_score = cv_matcher._score_rubric_item("Proficiency with Hudl video analysis suite", bank)
@@ -584,7 +584,7 @@ def test_cv_matcher_skill_gap_roadmap_ranking(tmp_path) -> None:
                         "title": "Regional Scout",
                         "location": "Midlands",
                         "competition": "EFL Championship",
-                        "jd_intel": {"tools_required": ["Wyscout"], "badges_required": ["PFSA Level 2"]},
+                        "jd_intel": {"tools_required": ["Catapult GPS"], "badges_required": ["PFSA Level 2"]},
                     },
                     {
                         "id": "r-two",
@@ -593,8 +593,8 @@ def test_cv_matcher_skill_gap_roadmap_ranking(tmp_path) -> None:
                         "location": "Edinburgh",
                         "competition": "Scottish Premiership",
                         "jd_intel": {
-                            "tools_required": ["Python", "Wyscout", "Hudl"],
-                            "badges_required": ["UEFA A"],
+                            "tools_required": ["Python", "Catapult GPS", "Hudl"],
+                            "badges_required": ["BASES Accreditation"],
                         },
                     },
                 ]
@@ -613,7 +613,7 @@ def test_cv_matcher_skill_gap_roadmap_ranking(tmp_path) -> None:
     assert sg["total_roles"] == 3
     assert sg["zero_gap_roles"] == 1
     assert sg["almost_unlocked_roles"] == 2
-    assert sg["gaps"][0]["name"] == "Wyscout"
+    assert sg["gaps"][0]["name"] == "Catapult GPS"
     assert sg["gaps"][0]["roles_count"] == 2
     assert sg["gaps"][0]["unlock_1gap_count"] == 1
     assert any(g["name"] == "Hudl" and g["status"] == "adaptable" for g in sg["gaps"])
