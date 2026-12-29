@@ -755,3 +755,135 @@ def test_opportunities_competition_non_null_and_map_guard() -> None:
     assert html_path.exists()
     html_txt = html_path.read_text(encoding="utf-8", errors="replace")
     assert "Football Ecosystem / Vendor" in html_txt
+
+def test_notify_ntfy_spec_drift_high_priority_and_dedup(tmp_path) -> None:
+    _ensure_repo_root()
+    import sqlite3 as _sqlite3
+    from registry_tools import notify_ntfy
+
+    base_opp = {
+        "id": "drift-role-1",
+        "org": "Heart of Midlothian",
+        "title": "Recruitment Analyst",
+        "location": "Edinburgh, UK",
+        "country": "United Kingdom",
+        "days_open": 12,
+        "repost_count": 0,
+        "url": "https://example.com/hearts-ra",
+        "jd_structured": {"tools_all": ["Python", "Wyscout"], "visa_friction": "unspecified"},
+        "jd_intel": {
+            "spec_intel": {
+                "softening_flags": ["years_lowered", "essential_to_desirable"],
+                "urgency_flags": [],
+                "diff_summary": "Experience lowered from 3+ to 1+ years; Hudl moved to Desirable.",
+            }
+        },
+    }
+
+    cand = notify_ntfy.evaluate_alert_candidate(
+        base_opp,
+        home_lat=notify_ntfy.DEFAULT_HOME_LAT,
+        home_lon=notify_ntfy.DEFAULT_HOME_LON,
+        commute_miles=notify_ntfy.DEFAULT_COMMUTE_MILES,
+        stack_tools=set(notify_ntfy.DEFAULT_STACK_TOOLS),
+    )
+    assert cand is not None
+    assert cand["priority"] == 4
+    assert cand["has_softening"] is True
+    assert cand["has_spec_drift"] is True
+    assert any("Spec Softened" in t for t in cand["triggers"])
+    assert cand["spec_sig"]
+
+    blocked = dict(
+        base_opp,
+        id="drift-blocked",
+        country="United States",
+        location="Austin, TX",
+        jd_structured={"tools_all": ["Python"], "visa_friction": "no_sponsorship"},
+    )
+    assert notify_ntfy.evaluate_alert_candidate(
+        blocked,
+        home_lat=notify_ntfy.DEFAULT_HOME_LAT,
+        home_lon=notify_ntfy.DEFAULT_HOME_LON,
+        commute_miles=notify_ntfy.DEFAULT_COMMUTE_MILES,
+        stack_tools=set(notify_ntfy.DEFAULT_STACK_TOOLS),
+    ) is None
+
+    db_p = tmp_path / "alerts.db"
+    conn = _sqlite3.connect(str(db_p))
+    try:
+        conn.execute(
+            "CREATE TABLE ntfy_alerts_sent ("
+            "opp_key TEXT PRIMARY KEY, opp_id TEXT, org TEXT, title TEXT, "
+            "last_repost_count INTEGER DEFAULT 0, last_triggers TEXT, sent_utc TEXT NOT NULL)"
+        )
+        conn.commit()
+
+        u1 = notify_ntfy.filter_unsent_alerts(conn, [cand])
+        assert len(u1) == 1
+        notify_ntfy.record_sent_alerts(conn, u1, "2026-12-29T12:00:00Z")
+
+        u2 = notify_ntfy.filter_unsent_alerts(conn, [cand])
+        assert len(u2) == 0
+
+        opp_urg = dict(base_opp)
+        opp_urg["jd_intel"] = {
+            "spec_intel": {
+                "softening_flags": ["years_lowered", "essential_to_desirable"],
+                "urgency_flags": ["urgent_hire"],
+                "diff_summary": "Marked urgent hire with rolling interviews.",
+            }
+        }
+        cand2 = notify_ntfy.evaluate_alert_candidate(
+            opp_urg,
+            home_lat=notify_ntfy.DEFAULT_HOME_LAT,
+            home_lon=notify_ntfy.DEFAULT_HOME_LON,
+            commute_miles=notify_ntfy.DEFAULT_COMMUTE_MILES,
+            stack_tools=set(notify_ntfy.DEFAULT_STACK_TOOLS),
+        )
+        assert cand2 is not None and cand2["priority"] == 4
+        u3 = notify_ntfy.filter_unsent_alerts(conn, [cand2])
+        assert len(u3) == 1
+        notify_ntfy.record_sent_alerts(conn, u3, "2026-12-30T00:00:00Z")
+        assert len(notify_ntfy.filter_unsent_alerts(conn, [cand2])) == 0
+    finally:
+        conn.close()
+
+
+def test_notify_ntfy_dispatch_formats_spec_drift_payload(monkeypatch) -> None:
+    _ensure_repo_root()
+    from registry_tools import notify_ntfy
+
+    sent: list[dict] = []
+    monkeypatch.setattr(notify_ntfy, "send_ntfy_message", lambda **kw: sent.append(kw) or 200)
+
+    alert = {
+        "opp_key": "k1",
+        "opp_id": "id1",
+        "org": "Fulham",
+        "title": "Recruitment Analyst",
+        "location": "London, UK",
+        "url": "https://example.com/fulham",
+        "triggers": ["Spec Softened: Exp Lowered"],
+        "fit_reasons": ["Stack: Python", "UK RTW"],
+        "repost_count": 0,
+        "within_commute": False,
+        "priority": 4,
+        "score": 80,
+        "is_tier2": False,
+        "is_reposted": False,
+        "softening_flags": ["years_lowered"],
+        "urgency_flags": ["rolling_interviews"],
+        "has_softening": True,
+        "has_urgency": True,
+        "has_spec_drift": True,
+        "diff_summary": "Lowered min experience and enabled rolling interviews.",
+        "spec_sig": "years_lowered::rolling_interviews::abc123",
+    }
+    cnt = notify_ntfy.dispatch_alerts([alert], server="https://ntfy.sh", topic="test-topic")
+    assert cnt == 1
+    assert len(sent) == 1
+    assert sent[0]["priority"] == 4
+    assert "rotating_light" in sent[0]["tags"]
+    assert "Exp Lowered" in sent[0]["body"]
+    assert "Diff: Lowered min experience" in sent[0]["body"]

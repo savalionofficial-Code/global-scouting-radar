@@ -83,6 +83,41 @@ UK_TEXT_RE = re.compile(
 )
 
 
+SPEC_FLAG_LABELS = {
+    "years_lowered": "Exp Lowered",
+    "essential_to_desirable": "Ess -> Des",
+    "criteria_trimmed": "Criteria Trimmed",
+    "hybrid_or_remote_unlocked": "Hybrid/Remote Added",
+    "salary_disclosed_or_raised": "Salary Added/Up",
+    "immediate_start": "Immediate Start",
+    "rolling_interviews": "Rolling Interviews",
+    "urgent_hire": "Urgent Hire",
+    "closing_date_changed": "Deadline Shifted",
+}
+
+
+def _fmt_spec_flag(flag: str) -> str:
+    k = str(flag or "").strip()
+    return SPEC_FLAG_LABELS.get(k, k.replace("_", " ").title())
+
+
+def _extract_spec_drift(opp: dict[str, Any]) -> tuple[list[str], list[str], str, str]:
+    jd_intel = opp.get("jd_intel") if isinstance(opp.get("jd_intel"), dict) else {}
+    si = jd_intel.get("spec_intel") if isinstance(jd_intel.get("spec_intel"), dict) else {}
+    if not si and isinstance(opp.get("spec_intel"), dict):
+        si = opp["spec_intel"]
+    softening = [str(x).strip() for x in (si.get("softening_flags") or []) if str(x).strip()]
+    urgency = [str(x).strip() for x in (si.get("urgency_flags") or []) if str(x).strip()]
+    diff_summary = str(si.get("diff_summary") or "").strip()
+    if softening or urgency:
+        s_part = "|".join(sorted(set(softening)))
+        u_part = "|".join(sorted(set(urgency)))
+        d_part = hashlib.sha1(diff_summary.encode("utf-8", errors="ignore")).hexdigest()[:10] if diff_summary else ""
+        spec_sig = f"{s_part}::{u_part}::{d_part}"
+    else:
+        spec_sig = ""
+    return softening, urgency, diff_summary, spec_sig
+
 def haversine_miles(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     r_miles = 3958.7613
     p1, p2 = math.radians(lat1), math.radians(lat2)
@@ -163,7 +198,16 @@ def evaluate_alert_candidate(
     )
     is_tier2 = source_type == "ecosystem_tier2"
 
+    softening_flags, urgency_flags, diff_summary, spec_sig = _extract_spec_drift(opp)
+    has_softening = bool(softening_flags)
+    has_urgency = bool(urgency_flags)
+    has_spec_drift = has_softening or has_urgency
+
     triggers: list[str] = []
+    if has_softening:
+        triggers.append("Spec Softened: " + ", ".join(_fmt_spec_flag(f) for f in softening_flags[:2]))
+    if has_urgency:
+        triggers.append("Spec Urgent: " + ", ".join(_fmt_spec_flag(f) for f in urgency_flags[:2]))
     if is_reposted:
         triggers.append(f"Reposted ({max(1, repost_count)}x)")
     if is_new_today and not is_tier2:
@@ -230,9 +274,11 @@ def evaluate_alert_candidate(
     elif uk_role:
         fit_reasons.append("UK RTW")
 
-    priority = 4 if (within_commute or is_reposted) else 3
+    priority = 4 if (within_commute or is_reposted or has_spec_drift) else 3
     score = (
         (40 if within_commute else 0)
+        + (35 if has_softening else 0)
+        + (20 if has_urgency else 0)
         + (25 if is_reposted else 0)
         + (20 if is_new_today else 0)
         + (15 if is_tier2 else 0)
@@ -256,6 +302,13 @@ def evaluate_alert_candidate(
         "score": score,
         "is_tier2": is_tier2,
         "is_reposted": is_reposted,
+        "softening_flags": softening_flags,
+        "urgency_flags": urgency_flags,
+        "has_softening": has_softening,
+        "has_urgency": has_urgency,
+        "has_spec_drift": has_spec_drift,
+        "diff_summary": diff_summary,
+        "spec_sig": spec_sig,
     }
 
 
@@ -268,11 +321,15 @@ def ensure_alert_schema(conn: sqlite3.Connection) -> None:
             org TEXT,
             title TEXT,
             last_repost_count INTEGER DEFAULT 0,
+            last_spec_sig TEXT DEFAULT '',
             last_triggers TEXT,
             sent_utc TEXT NOT NULL
         )
         """
     )
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(ntfy_alerts_sent)").fetchall()}
+    if "last_spec_sig" not in cols:
+        conn.execute("ALTER TABLE ntfy_alerts_sent ADD COLUMN last_spec_sig TEXT DEFAULT ''")
     conn.commit()
 
 
@@ -281,10 +338,16 @@ def filter_unsent_alerts(conn: sqlite3.Connection, candidates: list[dict[str, An
     unsent: list[dict[str, Any]] = []
     for cand in candidates:
         row = conn.execute(
-            "SELECT last_repost_count FROM ntfy_alerts_sent WHERE opp_key = ?",
+            "SELECT last_repost_count, last_spec_sig FROM ntfy_alerts_sent WHERE opp_key = ?",
             (cand["opp_key"],),
         ).fetchone()
-        if row is None or cand["repost_count"] > int(row[0] or 0):
+        if row is None:
+            unsent.append(cand)
+            continue
+        prev_repost = int(row[0] or 0)
+        prev_sig = str(row[1] or "")
+        cur_sig = str(cand.get("spec_sig") or "")
+        if int(cand.get("repost_count") or 0) > prev_repost or (cur_sig and cur_sig != prev_sig):
             unsent.append(cand)
     unsent.sort(key=lambda x: (-x["score"], x["org"], x["title"]))
     return unsent
@@ -295,13 +358,14 @@ def record_sent_alerts(conn: sqlite3.Connection, alerts: list[dict[str, Any]], n
     for a in alerts:
         conn.execute(
             """
-            INSERT INTO ntfy_alerts_sent (opp_key, opp_id, org, title, last_repost_count, last_triggers, sent_utc)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO ntfy_alerts_sent (opp_key, opp_id, org, title, last_repost_count, last_spec_sig, last_triggers, sent_utc)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(opp_key) DO UPDATE SET
                 opp_id = excluded.opp_id,
                 org = excluded.org,
                 title = excluded.title,
                 last_repost_count = excluded.last_repost_count,
+                last_spec_sig = CASE WHEN excluded.last_spec_sig != '' THEN excluded.last_spec_sig ELSE ntfy_alerts_sent.last_spec_sig END,
                 last_triggers = excluded.last_triggers,
                 sent_utc = excluded.sent_utc
             """,
@@ -310,7 +374,8 @@ def record_sent_alerts(conn: sqlite3.Connection, alerts: list[dict[str, Any]], n
                 a["opp_id"],
                 a["org"],
                 a["title"],
-                int(a["repost_count"]),
+                int(a.get("repost_count") or 0),
+                str(a.get("spec_sig") or ""),
                 ", ".join(a["triggers"]),
                 now_iso,
             ),
@@ -382,8 +447,17 @@ def dispatch_alerts(
             f"Location: {a['location'] or 'Unspecified'}",
             "Fit: " + (" | ".join(a["fit_reasons"]) if a["fit_reasons"] else "Passed Hard Gates"),
         ]
+        if a.get("has_spec_drift"):
+            flag_bits = [_fmt_spec_flag(f) for f in (a.get("softening_flags") or []) + (a.get("urgency_flags") or [])]
+            if flag_bits:
+                lines.append("Signals: " + ", ".join(flag_bits[:4]))
+            diff_sum = str(a.get("diff_summary") or "").strip()
+            if diff_sum:
+                lines.append("Diff: " + diff_sum[:220])
         tag_parts = ["soccer"]
-        if a["is_reposted"]:
+        if a.get("has_softening") or a.get("has_urgency"):
+            tag_parts.extend(["rotating_light", "zap"])
+        elif a["is_reposted"]:
             tag_parts.append("rotating_light")
         elif a["within_commute"]:
             tag_parts.append("round_pushpin")
@@ -416,13 +490,14 @@ def dispatch_alerts(
         if len(digest_rest) > 10:
             lines.append(f"...and {len(digest_rest) - 10} more on the live Radar.")
 
+        digest_prio = 4 if any(x.get("has_spec_drift") or x.get("is_reposted") for x in digest_rest) else 3
         send_ntfy_message(
             server=server,
             topic=topic,
             title=hdr_title,
             body="\n".join(lines),
-            priority=3,
-            tags="soccer,bell",
+            priority=digest_prio,
+            tags="soccer,rotating_light" if digest_prio >= 4 else "soccer,bell",
             click_url=RADAR_URL,
             actions=f"view, Open Radar, {RADAR_URL}",
             token=token,
