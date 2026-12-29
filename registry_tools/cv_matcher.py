@@ -1068,6 +1068,7 @@ SKILL_GAP_NOISE = {
     "Safeguarding / DBS",
     "Enhanced DBS / Safeguarding",
     "First Aid / Safeguarding",
+    "Performance Environment",
 }
 SKILL_GAP_ALIASES = {
     "hudl": "Hudl / SportsCode",
