@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "generated_utc": "2026-12-29T01:12:41Z",
+  "generated_utc": "2026-12-29T15:41:48Z",
   "current_iso_year": 2026,
   "current_iso_week": 52,
   "month_labels": [
@@ -19,9 +19,9 @@
   ],
   "coverage": {
     "db_table_found": true,
-    "db_history_rows": 86,
-    "live_supplement_rows": 36,
-    "total_records": 122,
+    "db_history_rows": 87,
+    "live_supplement_rows": 37,
+    "total_records": 124,
     "earliest_date": "2026-11-28",
     "latest_date": "2026-12-29",
     "date_span_days": 31,
@@ -36,7 +36,7 @@
     "is_sparse": true
   },
   "overall": {
-    "total_roles": 122,
+    "total_roles": 124,
     "weeks": [
       0,
       0,
@@ -89,7 +89,7 @@
       24,
       12,
       11,
-      12
+      14
     ],
     "months": [
       0,
@@ -103,7 +103,7 @@
       0,
       0,
       63,
-      59
+      61
     ],
     "by_track_weeks": {
       "Scouting / Talent ID": [
@@ -158,7 +158,7 @@
         16,
         7,
         2,
-        6
+        8
       ],
       "Video Analysis": [
         0,
@@ -331,7 +331,7 @@
   },
   "by_calendar": {
     "autumn_spring": {
-      "total_roles": 91,
+      "total_roles": 93,
       "weeks": [
         0,
         0,
@@ -384,7 +384,7 @@
         12,
         8,
         6,
-        5
+        7
       ],
       "months": [
         0,
@@ -398,7 +398,7 @@
         0,
         0,
         60,
-        31
+        33
       ],
       "by_track_weeks": {
         "Scouting / Talent ID": [
@@ -453,7 +453,7 @@
           11,
           5,
           2,
-          4
+          6
         ],
         "Video Analysis": [
           0,
@@ -2694,8 +2694,8 @@
       "league_id": "eng_l1",
       "label": "EFL League One (ENG)",
       "calendar_type": "autumn_spring",
-      "total_roles": 7,
-      "unique_clubs": 3,
+      "total_roles": 9,
+      "unique_clubs": 4,
       "weeks": [
         0,
         0,
@@ -2748,7 +2748,7 @@
         2,
         1,
         0,
-        4
+        6
       ],
       "months": [
         0,
@@ -2762,7 +2762,7 @@
         0,
         0,
         0,
-        7
+        9
       ],
       "by_track_weeks": {
         "Scouting / Talent ID": [
@@ -2817,7 +2817,7 @@
           2,
           0,
           0,
-          4
+          6
         ],
         "Video Analysis": [
           0,
@@ -2928,7 +2928,7 @@
           0
         ]
       },
-      "max_week_count": 4,
+      "max_week_count": 6,
       "peak_weeks": [
         52
       ],

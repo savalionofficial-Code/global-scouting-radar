@@ -1,10 +1,97 @@
 {
   "schema_version": "1.2",
-  "generated_utc": "2026-12-29T01:02:08Z",
-  "batch_id": "20261229T010208Z",
-  "direct_club_roles": 32,
+  "generated_utc": "2026-12-29T15:27:18Z",
+  "batch_id": "20261229T152718Z",
+  "direct_club_roles": 33,
   "curated_pathways": 17,
   "opportunities": [
+    {
+      "id": "dir-sheffield_wednesday-9233698b52",
+      "role_fingerprint": "9233698b5212bb35d5dfebef",
+      "source_type": "direct_club_scrape",
+      "title": "Senior Academy Analyst",
+      "org": "Sheffield Wednesday",
+      "location": "Sheffield",
+      "continent": "Europe",
+      "competition": "EFL League One",
+      "lat": 53.4114,
+      "lon": -1.5008,
+      "roleTrack": "paid",
+      "workMode": "On-Site",
+      "discipline": "Scouting / Talent ID",
+      "status": "Open Now",
+      "deadline": null,
+      "first_seen_utc": "2026-12-29T15:27:18Z",
+      "days_open": 0,
+      "repost_count": 0,
+      "is_reposted": false,
+      "club_hiring_cadence_90d": 1,
+      "club_total_roles_seen": 1,
+      "urgency_tier": "new_today",
+      "summary": "Senior Academy Analyst Company Name: Sheffield Wednesday Location: Sheffield Vacancy Type: Permanent Position: Academy Non-Coaching Salary Details: Not Specified Advertising End Date: 03 Jan 2027 The role The Senior Academy Performance Analyst will take day-to-day ownership of analysis for the U21 programme, providing high-quality match, opposition, training and individual player analysis. Working closely with U21 co",
+      "requirements": [
+        "Scouting / Talent ID",
+        "EFL League One"
+      ],
+      "url": "https://irecruit.efl.com/vacancies/3608/senior-academy-analyst.html",
+      "jd_structured": {
+        "tools_required": [],
+        "tools_nice_to_have": [
+          "Hudl",
+          "Sportscode"
+        ],
+        "tools_all": [
+          "Hudl",
+          "Sportscode"
+        ],
+        "languages_required": [],
+        "languages_preferred": [],
+        "badges_required": [],
+        "degrees_mentioned": [],
+        "driving_required": false,
+        "safeguarding_dbs_required": true,
+        "salary_min": null,
+        "salary_max": null,
+        "salary_currency": null,
+        "salary_period": null,
+        "salary_annual_min": null,
+        "salary_annual_max": null,
+        "salary_raw": null,
+        "comp_signal": "intern_or_stipend",
+        "visa_friction": "unspecified",
+        "visa_sponsorship_stated": false,
+        "visa_signals": [],
+        "jd_confidence": "high",
+        "jd_char_count": 2505,
+        "jd_signal_families": 2,
+        "jd_source": "sqlite_cache"
+      },
+      "tools_required": [],
+      "tools_all": [
+        "Hudl",
+        "Sportscode"
+      ],
+      "languages_required": [],
+      "badges_required": [],
+      "driving_required": false,
+      "safeguarding_dbs_required": true,
+      "visa_friction": "unspecified",
+      "jd_confidence": "high",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 273,
+          "snapshot_count": 1,
+          "essential_count": 6,
+          "desirable_count": 14,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
+    },
     {
       "id": "dir-ik_sirius-0e5871e982",
       "role_fingerprint": "0e5871e982b306771e6405be",
@@ -303,7 +390,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-21T12:43:27Z",
-      "days_open": 7,
+      "days_open": 8,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 2,
@@ -460,7 +547,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-18T12:35:30Z",
-      "days_open": 10,
+      "days_open": 11,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 2,
@@ -719,7 +806,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-14T13:37:25Z",
-      "days_open": 14,
+      "days_open": 15,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -797,7 +884,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-11T01:05:56Z",
-      "days_open": 17,
+      "days_open": 18,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 2,
@@ -861,7 +948,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-10T01:15:22Z",
-      "days_open": 18,
+      "days_open": 19,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 3,
@@ -939,7 +1026,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-09T05:02:34Z",
-      "days_open": 19,
+      "days_open": 20,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -988,7 +1075,7 @@
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html",
-          "word_count": 1942,
+          "word_count": 1940,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -1017,7 +1104,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-09T05:02:34Z",
-      "days_open": 19,
+      "days_open": 20,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -1251,7 +1338,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-05T13:49:58Z",
-      "days_open": 23,
+      "days_open": 24,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -1301,7 +1388,7 @@
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html",
-          "word_count": 592,
+          "word_count": 590,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -1330,7 +1417,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-05T13:07:09Z",
-      "days_open": 23,
+      "days_open": 24,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -2228,7 +2315,7 @@
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html",
-          "word_count": 745,
+          "word_count": 746,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -2263,7 +2350,7 @@
       "club_hiring_cadence_90d": 1,
       "club_total_roles_seen": 1,
       "urgency_tier": "evergreen",
-      "summary": "Stage Data Engineer JOB DESCRIPTION The Technology team at RSC Anderlecht designs and oversees the club’s entire data architecture, forming the digital backbone of the organisation. As a Data Engineer Intern, you will spend at least 10 weeks helping build a data warehouse for the club’s non-sporting data. You will develop data pipelines, structure data according to a medallion architecture (Bronze/Silver/Gold) and perform analyses on the resulting data. You will help develop the project into a fully-fledged product and document your work thoroughly to ensure it remains maintainable and can be handed over effectively. You will work independent",
+      "summary": "You are pursuing a bachelor’s or master’s degree in Computer Science, Data Science, Data Engineering or a related field. You have knowledge of Python, Pandas, PySpark, SQL, Git and REST APIs. You have experience with a notebook-based data platform. Knowledge of Node.js, TypeScript, React or Power BI/Tableau is a plus. You have strong analytical skills and work accurately. You work independently, communicate proactively and manage your time effectively. You are fluent in English and speak Dutch or French fluently.",
       "requirements": [
         "Data / Quantitative",
         "Belgian Pro League"
@@ -2345,7 +2432,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": false,
       "visa_friction": "unspecified",
-      "jd_confidence": "high"
+      "jd_confidence": "high",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html",
+          "word_count": 187,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "dir-sc_cambuur-44f3450cdf",
@@ -2719,7 +2820,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": false,
       "visa_friction": "local_only_likely",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html+js",
+          "word_count": 46,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "eu-360scouting",
@@ -2941,6 +3056,20 @@
         "annual_min": 250000,
         "annual_max": 250000,
         "raw": "€ 250 K"
+      },
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html+js",
+          "word_count": 46,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
       }
     },
     {
@@ -3002,7 +3131,21 @@
       "driving_required": false,
       "safeguarding_dbs_required": false,
       "visa_friction": "local_only_likely",
-      "jd_confidence": "medium"
+      "jd_confidence": "medium",
+      "jd_intel": {
+        "spec_intel": {
+          "source_kind": "html+js",
+          "word_count": 46,
+          "snapshot_count": 1,
+          "essential_count": 0,
+          "desirable_count": 0,
+          "has_attachment": false,
+          "attachment_url": "",
+          "softening_flags": [],
+          "urgency_flags": [],
+          "diff_summary": ""
+        }
+      }
     },
     {
       "id": "sa-driblab-bench",
@@ -3149,7 +3292,7 @@
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html",
-          "word_count": 385,
+          "word_count": 379,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -3371,7 +3514,7 @@
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html",
-          "word_count": 336,
+          "word_count": 333,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -3546,7 +3689,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-29T01:10:14Z",
+      "first_seen_utc": "2026-12-29T15:39:20Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -3620,7 +3763,7 @@
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html",
-          "word_count": 918,
+          "word_count": 917,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -3646,7 +3789,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-29T01:10:14Z",
+      "first_seen_utc": "2026-12-29T15:39:20Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -3736,7 +3879,7 @@
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html",
-          "word_count": 924,
+          "word_count": 923,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -3762,7 +3905,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-29T01:10:14Z",
+      "first_seen_utc": "2026-12-29T15:39:20Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -3882,7 +4025,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-29T01:10:14Z",
+      "first_seen_utc": "2026-12-29T15:39:20Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -3960,7 +4103,7 @@
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html",
-          "word_count": 869,
+          "word_count": 868,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -3975,13 +4118,13 @@
   ],
   "metadata": {
     "ecosystem_tier2_count": 4,
-    "ecosystem_tier2_utc": "2026-12-29T01:10:23Z",
-    "jd_intelligence_utc": "2026-12-29T01:10:24Z",
+    "ecosystem_tier2_utc": "2026-12-29T15:39:23Z",
+    "jd_intelligence_utc": "2026-12-29T15:39:24Z",
     "jd_intelligence_stats": {
-      "total": 49,
-      "cache_hits": 49,
+      "total": 50,
+      "cache_hits": 50,
       "fetched": 0,
-      "high_conf": 10,
+      "high_conf": 11,
       "with_salary": 6
     }
   }

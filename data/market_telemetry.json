@@ -1,130 +1,130 @@
 {
   "schema_version": "1.0",
-  "generated_utc": "2026-12-29T01:12:41Z",
+  "generated_utc": "2026-12-29T15:41:48Z",
   "sources": {
     "sqlite_db": "scouting_history.db",
-    "sqlite_enriched_rows": 57,
-    "live_opportunities": 49
+    "sqlite_enriched_rows": 58,
+    "live_opportunities": 50
   },
   "live": {
-    "total_roles": 49,
+    "total_roles": 50,
     "confidence": {
-      "high": 10,
+      "high": 11,
       "medium": 37,
       "low": 2,
-      "high_or_medium_pct": 95.9
+      "high_or_medium_pct": 96.0
     },
     "logistics": {
       "driving_required_count": 4,
-      "driving_required_pct": 8.2,
-      "dbs_required_count": 2,
-      "dbs_required_pct": 4.1
+      "driving_required_pct": 8.0,
+      "dbs_required_count": 3,
+      "dbs_required_pct": 6.0
     },
     "visa_friction": {
-      "unspecified": 38,
+      "unspecified": 39,
       "local_only_likely": 9,
       "no_sponsorship": 2
     },
     "comp_signals": {
+      "intern_or_stipend": 6,
       "unlisted": 26,
-      "intern_or_stipend": 5,
       "competitive_unlisted": 1,
       "explicit_salary": 6,
       "volunteer_unpaid": 9,
       "casual_part_time": 2
     },
     "source_mix": {
-      "direct_club_scrape": 32,
+      "direct_club_scrape": 33,
       "curated_pathway": 13,
       "ecosystem_tier2": 4
     },
     "tracks_count": {
-      "Scouting / Talent ID": 27,
+      "Scouting / Talent ID": 28,
       "Video Analysis": 12,
       "Data / Quantitative": 10
     },
     "tools_top": [
       {
-        "name": "Wyscout",
-        "count": 7,
-        "pct": 14.3,
+        "name": "Hudl",
+        "count": 8,
+        "pct": 16.0,
         "required_count": 6,
-        "nice_count": 1
+        "nice_count": 2
       },
       {
-        "name": "Hudl",
+        "name": "Wyscout",
         "count": 7,
-        "pct": 14.3,
+        "pct": 14.0,
         "required_count": 6,
         "nice_count": 1
       },
       {
         "name": "Tableau",
         "count": 6,
-        "pct": 12.2,
+        "pct": 12.0,
         "required_count": 5,
         "nice_count": 1
       },
       {
         "name": "StatsBomb",
         "count": 5,
-        "pct": 10.2,
+        "pct": 10.0,
         "required_count": 5,
         "nice_count": 0
       },
       {
         "name": "Python",
         "count": 5,
-        "pct": 10.2,
+        "pct": 10.0,
         "required_count": 5,
         "nice_count": 0
       },
       {
         "name": "SQL",
         "count": 4,
-        "pct": 8.2,
+        "pct": 8.0,
         "required_count": 4,
         "nice_count": 0
       },
       {
+        "name": "Sportscode",
+        "count": 3,
+        "pct": 6.0,
+        "required_count": 2,
+        "nice_count": 1
+      },
+      {
         "name": "Excel",
         "count": 3,
-        "pct": 6.1,
+        "pct": 6.0,
         "required_count": 3,
         "nice_count": 0
       },
       {
         "name": "R",
         "count": 3,
-        "pct": 6.1,
+        "pct": 6.0,
         "required_count": 3,
         "nice_count": 0
       },
       {
         "name": "SkillCorner",
         "count": 2,
-        "pct": 4.1,
+        "pct": 4.0,
         "required_count": 1,
         "nice_count": 1
       },
       {
         "name": "Impect",
         "count": 2,
-        "pct": 4.1,
+        "pct": 4.0,
         "required_count": 1,
         "nice_count": 1
       },
       {
         "name": "Power BI",
         "count": 2,
-        "pct": 4.1,
-        "required_count": 2,
-        "nice_count": 0
-      },
-      {
-        "name": "Sportscode",
-        "count": 2,
-        "pct": 4.1,
+        "pct": 4.0,
         "required_count": 2,
         "nice_count": 0
       },
@@ -161,7 +161,7 @@
       {
         "name": "FA Talent ID L1",
         "count": 2,
-        "pct": 4.1
+        "pct": 4.0
       },
       {
         "name": "FA Talent ID",
@@ -183,7 +183,7 @@
       {
         "name": "BSc / Bachelor's",
         "count": 5,
-        "pct": 10.2
+        "pct": 10.0
       },
       {
         "name": "MSc / Master's",
@@ -195,21 +195,21 @@
       {
         "name": "English",
         "count": 6,
-        "pct": 12.2,
+        "pct": 12.0,
         "required_count": 6,
         "nice_count": 0
       },
       {
         "name": "Spanish",
         "count": 4,
-        "pct": 8.2,
+        "pct": 8.0,
         "required_count": 4,
         "nice_count": 0
       },
       {
         "name": "French",
         "count": 2,
-        "pct": 4.1,
+        "pct": 4.0,
         "required_count": 2,
         "nice_count": 0
       },
@@ -251,7 +251,7 @@
         "p75_gbp": 98768,
         "max_gbp": 212500
       },
-      "explicit_salary_pct": 12.2,
+      "explicit_salary_pct": 12.0,
       "by_currency_native_median": {
         "EUR": 52000,
         "GBP": 60000,
@@ -310,61 +310,68 @@
     },
     "by_track": {
       "Scouting / Talent ID": {
-        "count": 27,
+        "count": 28,
         "tools": [
+          {
+            "name": "Hudl",
+            "count": 2,
+            "pct": 7.1,
+            "required_count": 0,
+            "nice_count": 2
+          },
           {
             "name": "Tableau",
             "count": 2,
-            "pct": 7.4,
+            "pct": 7.1,
             "required_count": 1,
+            "nice_count": 1
+          },
+          {
+            "name": "Sportscode",
+            "count": 1,
+            "pct": 3.6,
+            "required_count": 0,
             "nice_count": 1
           },
           {
             "name": "Wyscout",
             "count": 1,
-            "pct": 3.7,
-            "required_count": 0,
-            "nice_count": 1
-          },
-          {
-            "name": "Hudl",
-            "count": 1,
-            "pct": 3.7,
+            "pct": 3.6,
             "required_count": 0,
             "nice_count": 1
           },
           {
             "name": "SkillCorner",
             "count": 1,
-            "pct": 3.7,
+            "pct": 3.6,
             "required_count": 0,
             "nice_count": 1
           },
           {
             "name": "Impect",
             "count": 1,
-            "pct": 3.7,
+            "pct": 3.6,
             "required_count": 0,
             "nice_count": 1
           },
           {
             "name": "Python",
             "count": 1,
-            "pct": 3.7,
+            "pct": 3.6,
             "required_count": 1,
             "nice_count": 0
           },
           {
             "name": "SQL",
             "count": 1,
-            "pct": 3.7,
+            "pct": 3.6,
             "required_count": 1,
             "nice_count": 0
           },
           {
             "name": "R",
             "count": 1,
-            "pct": 3.7,
+            "pct": 3.6,
             "required_count": 1,
             "nice_count": 0
           }
@@ -373,22 +380,22 @@
           {
             "name": "FA Talent ID L1",
             "count": 2,
-            "pct": 7.4
+            "pct": 7.1
           },
           {
             "name": "FA Talent ID",
             "count": 1,
-            "pct": 3.7
+            "pct": 3.6
           },
           {
             "name": "BASES / UKSCA",
             "count": 1,
-            "pct": 3.7
+            "pct": 3.6
           },
           {
             "name": "PFSA Scouting",
             "count": 1,
-            "pct": 3.7
+            "pct": 3.6
           }
         ],
         "salary_gbp": {
@@ -592,21 +599,21 @@
     }
   },
   "all_time": {
-    "total_roles": 57,
+    "total_roles": 58,
     "confidence": {
-      "high": 14,
+      "high": 15,
       "medium": 40,
       "low": 3,
-      "high_or_medium_pct": 94.7
+      "high_or_medium_pct": 94.8
     },
     "logistics": {
       "driving_required_count": 4,
-      "driving_required_pct": 7.0,
-      "dbs_required_count": 2,
-      "dbs_required_pct": 3.5
+      "driving_required_pct": 6.9,
+      "dbs_required_count": 3,
+      "dbs_required_pct": 5.2
     },
     "visa_friction": {
-      "unspecified": 44,
+      "unspecified": 45,
       "local_only_likely": 10,
       "no_sponsorship": 3
     },
@@ -615,134 +622,134 @@
       "unlisted": 27,
       "explicit_salary": 8,
       "volunteer_unpaid": 10,
-      "intern_or_stipend": 8,
+      "intern_or_stipend": 9,
       "casual_part_time": 3
     },
     "source_mix": {
-      "historical_db": 57
+      "historical_db": 58
     },
     "tracks_count": {
       "Video Analysis": 9,
       "Data / Quantitative": 14,
-      "Scouting / Talent ID": 34
+      "Scouting / Talent ID": 35
     },
     "tools_top": [
       {
-        "name": "Wyscout",
-        "count": 8,
-        "pct": 14.0,
+        "name": "Hudl",
+        "count": 9,
+        "pct": 15.5,
         "required_count": 7,
-        "nice_count": 1
+        "nice_count": 2
       },
       {
-        "name": "Hudl",
+        "name": "Wyscout",
         "count": 8,
-        "pct": 14.0,
+        "pct": 13.8,
         "required_count": 7,
         "nice_count": 1
       },
       {
         "name": "Python",
         "count": 7,
-        "pct": 12.3,
+        "pct": 12.1,
         "required_count": 7,
         "nice_count": 0
       },
       {
         "name": "Tableau",
         "count": 6,
-        "pct": 10.5,
+        "pct": 10.3,
         "required_count": 5,
         "nice_count": 1
       },
       {
         "name": "SQL",
         "count": 6,
-        "pct": 10.5,
+        "pct": 10.3,
         "required_count": 6,
         "nice_count": 0
       },
       {
         "name": "StatsBomb",
         "count": 5,
-        "pct": 8.8,
+        "pct": 8.6,
         "required_count": 5,
         "nice_count": 0
       },
       {
         "name": "R",
         "count": 4,
-        "pct": 7.0,
+        "pct": 6.9,
         "required_count": 4,
         "nice_count": 0
       },
       {
+        "name": "Sportscode",
+        "count": 4,
+        "pct": 6.9,
+        "required_count": 3,
+        "nice_count": 1
+      },
+      {
         "name": "Power BI",
         "count": 3,
-        "pct": 5.3,
+        "pct": 5.2,
         "required_count": 3,
         "nice_count": 0
       },
       {
         "name": "Excel",
         "count": 3,
-        "pct": 5.3,
-        "required_count": 3,
-        "nice_count": 0
-      },
-      {
-        "name": "Sportscode",
-        "count": 3,
-        "pct": 5.3,
+        "pct": 5.2,
         "required_count": 3,
         "nice_count": 0
       },
       {
         "name": "Tracking Data",
         "count": 2,
-        "pct": 3.5,
+        "pct": 3.4,
         "required_count": 2,
         "nice_count": 0
       },
       {
         "name": "Git",
         "count": 2,
-        "pct": 3.5,
+        "pct": 3.4,
         "required_count": 2,
         "nice_count": 0
       },
       {
         "name": "SkillCorner",
         "count": 2,
-        "pct": 3.5,
+        "pct": 3.4,
         "required_count": 1,
         "nice_count": 1
       },
       {
         "name": "Impect",
         "count": 2,
-        "pct": 3.5,
+        "pct": 3.4,
         "required_count": 1,
         "nice_count": 1
       },
       {
         "name": "Catapult",
         "count": 1,
-        "pct": 1.8,
+        "pct": 1.7,
         "required_count": 1,
         "nice_count": 0
       },
       {
         "name": "Pandas",
         "count": 1,
-        "pct": 1.8,
+        "pct": 1.7,
         "required_count": 1,
         "nice_count": 0
       },
       {
         "name": "Spark",
         "count": 1,
-        "pct": 1.8,
+        "pct": 1.7,
         "required_count": 1,
         "nice_count": 0
       }
@@ -751,88 +758,88 @@
       {
         "name": "FA Talent ID L1",
         "count": 2,
-        "pct": 3.5
+        "pct": 3.4
       },
       {
         "name": "BASES / UKSCA",
         "count": 1,
-        "pct": 1.8
+        "pct": 1.7
       },
       {
         "name": "PFSA Scouting",
         "count": 1,
-        "pct": 1.8
+        "pct": 1.7
       },
       {
         "name": "FA Talent ID",
         "count": 1,
-        "pct": 1.8
+        "pct": 1.7
       }
     ],
     "degrees_top": [
       {
         "name": "BSc / Bachelor's",
         "count": 8,
-        "pct": 14.0
+        "pct": 13.8
       },
       {
         "name": "MSc / Master's",
         "count": 2,
-        "pct": 3.5
+        "pct": 3.4
       },
       {
         "name": "PhD",
         "count": 1,
-        "pct": 1.8
+        "pct": 1.7
       }
     ],
     "languages_top": [
       {
         "name": "English",
         "count": 6,
-        "pct": 10.5,
+        "pct": 10.3,
         "required_count": 6,
         "nice_count": 0
       },
       {
         "name": "Spanish",
         "count": 4,
-        "pct": 7.0,
+        "pct": 6.9,
         "required_count": 4,
         "nice_count": 0
       },
       {
         "name": "French",
         "count": 2,
-        "pct": 3.5,
+        "pct": 3.4,
         "required_count": 2,
         "nice_count": 0
       },
       {
         "name": "Dutch",
         "count": 1,
-        "pct": 1.8,
+        "pct": 1.7,
         "required_count": 1,
         "nice_count": 0
       },
       {
         "name": "German",
         "count": 1,
-        "pct": 1.8,
+        "pct": 1.7,
         "required_count": 1,
         "nice_count": 0
       },
       {
         "name": "Portuguese",
         "count": 1,
-        "pct": 1.8,
+        "pct": 1.7,
         "required_count": 1,
         "nice_count": 0
       },
       {
         "name": "Italian",
         "count": 1,
-        "pct": 1.8,
+        "pct": 1.7,
         "required_count": 1,
         "nice_count": 0
       }
@@ -846,7 +853,7 @@
         "p75_gbp": 120510,
         "max_gbp": 212500
       },
-      "explicit_salary_pct": 14.0,
+      "explicit_salary_pct": 13.8,
       "by_currency_native_median": {
         "EUR": 52000,
         "GBP": 60000,
@@ -921,61 +928,61 @@
     },
     "by_track": {
       "Scouting / Talent ID": {
-        "count": 34,
+        "count": 35,
         "tools": [
+          {
+            "name": "Hudl",
+            "count": 7,
+            "pct": 20.0,
+            "required_count": 5,
+            "nice_count": 2
+          },
           {
             "name": "Wyscout",
             "count": 6,
-            "pct": 17.6,
+            "pct": 17.1,
             "required_count": 5,
             "nice_count": 1
           },
           {
-            "name": "Hudl",
-            "count": 6,
-            "pct": 17.6,
-            "required_count": 5,
+            "name": "Sportscode",
+            "count": 4,
+            "pct": 11.4,
+            "required_count": 3,
             "nice_count": 1
           },
           {
             "name": "Tableau",
             "count": 4,
-            "pct": 11.8,
+            "pct": 11.4,
             "required_count": 3,
             "nice_count": 1
           },
           {
-            "name": "Sportscode",
-            "count": 3,
-            "pct": 8.8,
-            "required_count": 3,
-            "nice_count": 0
-          },
-          {
             "name": "Python",
             "count": 3,
-            "pct": 8.8,
+            "pct": 8.6,
             "required_count": 3,
             "nice_count": 0
           },
           {
             "name": "SQL",
             "count": 3,
-            "pct": 8.8,
+            "pct": 8.6,
             "required_count": 3,
             "nice_count": 0
           },
           {
             "name": "StatsBomb",
             "count": 3,
-            "pct": 8.8,
+            "pct": 8.6,
             "required_count": 3,
             "nice_count": 0
           },
           {
             "name": "R",
             "count": 2,
-            "pct": 5.9,
+            "pct": 5.7,
             "required_count": 2,
             "nice_count": 0
           },
@@ -1005,7 +1012,7 @@
           {
             "name": "FA Talent ID L1",
             "count": 2,
-            "pct": 5.9
+            "pct": 5.7
           },
           {
             "name": "BASES / UKSCA",
