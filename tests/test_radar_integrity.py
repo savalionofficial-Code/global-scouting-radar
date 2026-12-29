@@ -1562,3 +1562,20 @@ def test_companion_widget_outreach_followups_wired() -> None:
     da_txt = (root / "desktop" / "desktop_app.py").read_text(encoding="utf-8")
     assert "def open_outreach_crm(" in da_txt
     assert "def notify_crm_updated(" in da_txt
+
+def test_widget_expand_has_no_undefined_outdue_in_inbox() -> None:
+    from pathlib import Path as _Path
+
+    root = _Path(__file__).resolve().parent.parent
+    wc_txt = (root / "frontend" / "widget-cockpit.js").read_text(encoding="utf-8")
+    i_inbox = wc_txt.index("function renderInbox(")
+    i_pipe = wc_txt.index("function renderPipeline(")
+    i_pulse = wc_txt.index("function renderPulse(")
+
+    inbox_src = wc_txt[i_inbox:i_pipe]
+    pipe_src = wc_txt[i_pipe:i_pulse]
+    assert "outDue" not in inbox_src, "renderInbox() must not reference outDue (only declared in renderPipeline)"
+    assert "const outDue = getWidgetDueOutreach();" in pipe_src
+    assert "roleDueCnt" in pipe_src
+    assert 'const resizePromise = apiCall("set_widget_expanded", next);' in wc_txt
+    assert "const outDueTab = getWidgetDueOutreach();" in wc_txt

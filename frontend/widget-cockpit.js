@@ -768,8 +768,6 @@
       if (matched.length) {
         chips.push('<span class="rchip fresh">' + matched.length + " skill" + (matched.length > 1 ? "s" : "") + " fit</span>");
       }
-      const roleDueCnt = outDue.dueItems.filter((e) => (e.item.roleId && String(e.item.roleId) === id) || (e.item.org && String(e.item.org).toLowerCase() === String(o.org || o.club || '').toLowerCase())).length;
-      if (roleDueCnt > 0) chips.push('<span class="rchip urg">' + roleDueCnt + ' Outreach Due</span>');
       buildSpecIntelChips(o).forEach((c) => chips.push(c));
 
       const closingCls = (item.dDays !== null && item.dDays >= 0 && item.dDays <= 3) ? " closing" : "";
@@ -938,6 +936,8 @@
       if (item.status === CRM_STATUS.INTERVIEW) {
         chips.push('<span class="rchip fresh">Interview Stage</span>');
       }
+      const roleDueCnt = outDue.dueItems.filter((e) => (e.item.roleId && String(e.item.roleId) === id) || (e.item.org && String(e.item.org).toLowerCase() === String(o.org || o.club || '').toLowerCase())).length;
+      if (roleDueCnt > 0) chips.push('<span class="rchip urg">' + roleDueCnt + ' Outreach Due</span>');
       buildSpecIntelChips(o).forEach((c) => chips.push(c));
 
       const closingCls = (item.dDays !== null && item.dDays >= 0 && item.dDays <= 3) ? " closing" : "";
@@ -1109,17 +1109,26 @@
 
     const tIn = document.getElementById("gsrTabInbox");
     const tPi = document.getElementById("gsrTabPipeline");
+    const outDueTab = getWidgetDueOutreach();
     if (tIn) tIn.textContent = "Inbox (" + parts.inboxEligible.length + ")";
-    if (tPi) tPi.textContent = "Pipeline (" + parts.pipeline.length + ")";
+    if (tPi) {
+      tPi.textContent = outDueTab.totalDue > 0
+        ? ("Pipeline (" + parts.pipeline.length + " \u00b7 " + outDueTab.totalDue + " Due)")
+        : ("Pipeline (" + parts.pipeline.length + ")");
+    }
 
     document.querySelectorAll(".ck-tab").forEach((t) => {
       t.classList.toggle("active", t.getAttribute("data-tab") === state.activeTab);
     });
 
     if (state.expanded) {
-      if (state.activeTab === "inbox") renderInbox(parts);
-      else if (state.activeTab === "pipeline") renderPipeline(parts);
-      else renderPulse();
+      try {
+        if (state.activeTab === "inbox") renderInbox(parts);
+        else if (state.activeTab === "pipeline") renderPipeline(parts);
+        else renderPulse();
+      } catch (err) {
+        try { console.error("GSR widget tab render error:", err); } catch (_) {}
+      }
     }
   }
 
@@ -1131,8 +1140,13 @@
 
   async function toggleExpanded(targetState) {
     const next = typeof targetState === "boolean" ? targetState : !state.expanded;
-    setExpandedUI(next);
-    await apiCall("set_widget_expanded", next);
+    const resizePromise = apiCall("set_widget_expanded", next);
+    try {
+      setExpandedUI(next);
+    } catch (err) {
+      try { console.error("GSR widget setExpandedUI error:", err); } catch (_) {}
+    }
+    await resizePromise;
   }
 
   function bindUI() {
