@@ -1257,3 +1257,22 @@ def test_cv_vault_projection_pack_hard_submission_lock(tmp_path) -> None:
     assert sim_pack["polish_prompt"] == ""
     assert sim_pack["filename"].startswith("simulation-plan-")
     assert "Dear Safety FC Recruitment Team" not in sim_pack["markdown"]
+
+def test_cv_vault_frontend_module_wired() -> None:
+    from pathlib import Path as _Path
+
+    root = _Path(__file__).resolve().parent.parent
+    vault_js = root / "frontend" / "cv-vault.js"
+    assert vault_js.exists()
+    js_txt = vault_js.read_text(encoding="utf-8")
+    assert "window.GSRCVVault" in js_txt
+    assert "/api/v1/cv/vault/" in js_txt
+    assert "open_cv_slot_external" in js_txt
+    assert "save_slot_projection" in js_txt
+    assert "Non-Hallucination Guardrail" in js_txt
+
+    html_txt = (root / "frontend" / "global-scouting-map.html").read_text(encoding="utf-8")
+    assert "cv-vault.js" in html_txt
+
+    sw_txt = (root / "frontend" / "sw.js").read_text(encoding="utf-8")
+    assert "cv-vault.js" in sw_txt

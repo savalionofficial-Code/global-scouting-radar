@@ -3,7 +3,7 @@
  * ============================================================================ */
 "use strict";
 
-const SHELL_CACHE = "gsr-shell-v17";
+const SHELL_CACHE = "gsr-shell-v18";
 const DATA_CACHE = "gsr-data-v1";
 const TILE_CACHE = "gsr-tiles-v1";
 const MAX_TILES = 180;
@@ -27,6 +27,7 @@ const APP_SHELL_URLS = [
   "./desktop-stability.js",
   "./region-explorer.js",
   "./role-inspector.js",
+  "./cv-vault.js",
   "./vendor/maplibre-gl.css",
   "./vendor/maplibre-gl.js",
   "./globe-view.js",
