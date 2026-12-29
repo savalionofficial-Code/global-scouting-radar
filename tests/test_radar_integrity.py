@@ -1516,3 +1516,25 @@ def test_theme_phase37_leaflet_popup_and_live_here_kpis() -> None:
         ".gsr-lh-school-row",
     ):
         assert sel in css_txt, f"Missing Phase 3.7 selector {sel} in theme-tokens.css"
+
+def test_hiring_manager_outreach_crm_wired() -> None:
+    from pathlib import Path as _Path
+
+    root = _Path(__file__).resolve().parent.parent
+    crm_txt = (root / "frontend" / "application-crm.js").read_text(encoding="utf-8")
+    for token in (
+        "OUTREACH_STATUS_META",
+        "OUTREACH_CHANNELS",
+        "saveOutreachEntry",
+        "countDueOutreach",
+        "openOutreachForRole",
+        "exportOutreachCSV",
+        "buildOutreachTemplates",
+        "gsrCrmOutreachTabBtn",
+        "gsr-crm-updated",
+    ):
+        assert token in crm_txt, f"Missing outreach symbol {token} in application-crm.js"
+
+    ri_txt = (root / "frontend" / "role-inspector.js").read_text(encoding="utf-8")
+    assert "gsrRiOutreachBtn" in ri_txt
+    assert "openOutreachForRole" in ri_txt

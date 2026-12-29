@@ -1420,6 +1420,7 @@
           '<button type="button" id="gsrRiPreviewPackBtn" style="flex:1;background:linear-gradient(135deg,#7c3aed,#5b21b6);color:#fff;border:1px solid #c4b5fd;border-radius:7px;padding:6px 9px;font-size:11px;font-weight:800;cursor:pointer;">' + escP(previewLabel) + "</button>" +
           '<button type="button" id="gsrRiPackBtn" style="background:rgba(16,185,129,0.16);color:#a7f3d0;border:1px solid rgba(52,211,153,0.45);border-radius:7px;padding:6px 8px;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap;" title="Export Real CV Application Pack directly via Save-As">Save .md</button>' +
           '<button type="button" id="gsrRiCvBtn" style="background:rgba(20,184,166,0.14);color:#99f6e4;border:1px solid rgba(45,212,191,0.45);border-radius:7px;padding:6px 8px;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap;" title="Manage 5 specialized local CVs & Future Simulations">' + escP(cvLabel) + "</button>" +
+          '<button type="button" id="gsrRiOutreachBtn" style="background:var(--gsr-pill-bg,rgba(255,255,255,0.06));color:var(--gsr-text-primary,#f8fafc);border:1px solid var(--gsr-pill-border,rgba(255,255,255,0.18));border-radius:7px;padding:6px 8px;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap;" title="Log or view Hiring-Manager Outreach & Follow-Up Dates for this club">' + escP((window.GSRCRM && typeof window.GSRCRM.getOutreachForRole === "function" && window.GSRCRM.getOutreachForRole(opp.id, opp.org || opp.club).length) ? ("Outreach (" + window.GSRCRM.getOutreachForRole(opp.id, opp.org || opp.club).length + ")") : "+ Outreach") + "</button>" +
         "</div>" +
         '<div id="gsrRiVaultCompareRow"></div>';
 
@@ -1447,6 +1448,22 @@
       const previewBtn = document.getElementById("gsrRiPreviewPackBtn");
       const packBtn = document.getElementById("gsrRiPackBtn");
       const cvBtn = document.getElementById("gsrRiCvBtn");
+      const outBtn = document.getElementById("gsrRiOutreachBtn");
+      if (outBtn) {
+        outBtn.onclick = () => {
+          if (window.GSRCRM && typeof window.GSRCRM.openOutreachForRole === "function") {
+            const curCmp = vCtx.compareCache[rKey] || null;
+            const sid = vCtx.selectedByRole[rKey] || (curCmp ? curCmp.best_slot_id : "") || "";
+            const sMeta = (curCmp && curCmp.slots) ? (curCmp.slots.find((x) => x.slot_id === sid) || null) : null;
+            window.GSRCRM.openOutreachForRole(opp.id || "", {
+              org: opp.org || opp.club || "",
+              title: opp.title || "",
+              cvSlotId: sid,
+              cvFitPct: sMeta ? sMeta.fit_pct : null
+            });
+          }
+        };
+      }
       if (previewBtn) {
         previewBtn.onclick = async () => {
           const origLbl = previewBtn.textContent;
@@ -1502,6 +1519,10 @@
         };
       }
     }
+
+    window.addEventListener("gsr-crm-updated", () => {
+      mountStrip();
+    });
 
     window.addEventListener("gsr-cv-updated", (ev) => {
       if (ev && ev.detail) {
