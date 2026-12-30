@@ -1480,3 +1480,9 @@ html[data-gsr-polarity="light"] #gsrRoleInspector .gsr-lh-imd-pill.low {
   border-color: var(--gsr-warn-border) !important;
   color: var(--gsr-warn-text) !important;
 }
+/* === PHASE 3.8 DARK-POLARITY ACCENT TEXT CONTRAST BOOST === */
+html[data-gsr-polarity="dark"] .rc-org,
+html[data-gsr-polarity="dark"] .pcard h4,
+html[data-gsr-polarity="dark"] #gsrRoleInspector .gsr-ri-org {
+  color: color-mix(in srgb, var(--gsr-accent) 50%, #ffffff 50%) !important;
+}

@@ -138,7 +138,7 @@ MOCK_PYWEBVIEW_INIT_JS = f"""
   const mockVault = {json.dumps(MOCK_VAULT_PAYLOAD)};
   window.pywebview = {{
     api: {{
-      get_ui_prefs: async () => {{ calls.push(["get_ui_prefs"]); return {{ ok: true, prefs: storedPrefs }}; }},
+      get_ui_prefs: async () => {{ calls.push(["get_ui_prefs"]); try {{ const s = JSON.parse(localStorage.getItem("gsr_display_prefs_v1") || "null"); if (s && s.skin) storedPrefs = s; }} catch (_) {{}} return {{ ok: true, prefs: storedPrefs }}; }},
       preview_ui_prefs: async (p) => {{ calls.push(["preview_ui_prefs", p]); return {{ ok: true, prefs: p }}; }},
       save_ui_prefs: async (p) => {{ calls.push(["save_ui_prefs", p]); storedPrefs = p; return {{ ok: true, prefs: p }}; }},
       reset_ui_prefs: async () => {{
@@ -148,6 +148,12 @@ MOCK_PYWEBVIEW_INIT_JS = f"""
       }},
       get_cv_vault: async () => {{ calls.push(["get_cv_vault"]); return mockVault; }},
       get_cv_status: async () => {{ calls.push(["get_cv_status"]); return {{ ok: true, loaded: true, filename: "Scouting_CV.pdf" }}; }},
+      generate_application_pack: async (opp, saveAs, slotId, proj) => {{
+        calls.push(["generate_application_pack", opp && opp.id, slotId, Boolean(proj)]);
+        return {{ ok: true, saved: Boolean(saveAs), slot_id: slotId || "slot_2", is_projected: Boolean(proj), submission_locked: Boolean(proj), stats: {{ fit_pct: 82, matched: 5, transferable: 1, gap: 0, essential_covered: 5, essential_total: 6 }}, scorecard: [], top_bullets: [], cover_letter: "Draft", markdown: "# Pack" }};
+      }},
+      upload_cv_dialog: async () => {{ calls.push(["upload_cv_dialog"]); return {{ ok: true }}; }},
+      save_text_file: async (fn) => {{ calls.push(["save_text_file", fn]); return {{ ok: true, saved: true }}; }},
       compare_role_across_vault: async (opp) => {{
         calls.push(["compare_role_across_vault", opp && opp.id]);
         return {{
@@ -198,8 +204,10 @@ WCAG_CONTRAST_HELPER_JS = r"""
   function parseColor(str) {
     if (!str || str === "transparent") return { r: 0, g: 0, b: 0, a: 0 };
     const m = str.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i);
-    if (!m) return { r: 0, g: 0, b: 0, a: 0 };
-    return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]), a: m[4] === undefined ? 1 : Number(m[4]) };
+    if (m) return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]), a: m[4] === undefined ? 1 : Number(m[4]) };
+    const ms = str.match(/color\(\s*srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\s*\)/i);
+    if (ms) return { r: Number(ms[1]) * 255, g: Number(ms[2]) * 255, b: Number(ms[3]) * 255, a: ms[4] === undefined ? 1 : Number(ms[4]) };
+    return { r: 0, g: 0, b: 0, a: 0 };
   }
   function blend(fg, bg) {
     const a = fg.a + bg.a * (1 - fg.a);
@@ -286,6 +294,16 @@ class _SmokeHTTPHandler(http.server.SimpleHTTPRequestHandler):
 
     def do_GET(self) -> None:
         path = urllib.parse.urlsplit(self.path).path
+        if path == "/favicon.ico":
+            self.send_response(204)
+            self.end_headers()
+            return
+        if path == "/api/v1/cv/status":
+            self._send_json({"ok": True, "loaded": True, "filename": "Scouting_CV.pdf"})
+            return
+        if path.startswith("/api/v1/spec-diffs"):
+            self._send_json({"ok": True, "diffs": []})
+            return
         if path == "/api/v1/ui-prefs":
             self._send_json({
                 "ok": True,
@@ -365,9 +383,16 @@ def _new_smoke_page(browser, width: int = 1440, height: int = 900):
     console_errors: list[str] = []
 
     page.on("pageerror", lambda exc: page_errors.append(str(exc)))
+    failed_local_urls: list[str] = []
+    page.on(
+        "response",
+        lambda resp: failed_local_urls.append(f"{resp.status} {resp.url}")
+        if resp.status >= 400 and "127.0.0.1" in resp.url
+        else None,
+    )
     page.on(
         "console",
-        lambda msg: console_errors.append(msg.text)
+        lambda msg: console_errors.append(f"{msg.text} | failed={failed_local_urls}")
         if msg.type == "error" and "ERR_NAME_NOT_RESOLVED" not in msg.text and "net::ERR_" not in msg.text
         else None,
     )
@@ -442,11 +467,14 @@ def test_light_skin_wcag_contrast_guard_full_map_and_inspector(browser, local_se
         page.wait_for_selector("#gsrRoleInspector.open", timeout=8000)
 
         for skin_id in ("plain_light", "swirl_botanical"):
+            fit_tab = page.locator("#gsrRoleInspector .gsr-ri-tab-btn:not(.live-tab)")
+            if fit_tab.count() > 0:
+                fit_tab.first.click()
             page.evaluate(
                 "(sid) => window.GSRThemeEngine.previewPrefs({ theme: sid.split('_')[0], skin: sid, pattern_intensity: 'balanced', sync_map_basemap: false })",
                 skin_id,
             )
-            page.wait_for_timeout(120)
+            page.wait_for_timeout(150)
             checks = page.evaluate(
                 WCAG_CONTRAST_HELPER_JS,
                 [
@@ -542,6 +570,9 @@ def test_cv_vault_modal_and_role_inspector_multi_cv_comparison(browser, local_se
         page.wait_for_selector("#gsrProjDrawer", state="visible", timeout=5000)
         assert "Non-Hallucination Guardrail" in (page.locator("#gsrProjDrawer").text_content() or "")
         page.keyboard.press("Escape")
+        if page.locator("#gsrCvVaultBackdrop.open").count() > 0:
+            page.keyboard.press("Escape")
+        page.wait_for_selector("#gsrCvVaultBackdrop.open", state="hidden", timeout=4000)
 
         page.locator(".sidebar .card").first.click()
         page.wait_for_selector("#gsrRiVaultCompareRow .gsr-vc-chip", timeout=8000)
@@ -601,6 +632,7 @@ def test_companion_widget_expand_outreach_due_and_light_skin_contrast(browser, l
         pipe_tab.click()
         page.wait_for_selector("#gsrWidgetOutreachDueBox", state="visible", timeout=5000)
 
+        assert page.get_attribute("html", "data-gsr-skin") == "plain_light"
         w_checks = page.evaluate(
             WCAG_CONTRAST_HELPER_JS,
             [
@@ -614,6 +646,18 @@ def test_companion_widget_expand_outreach_due_and_light_skin_contrast(browser, l
         for item in w_checks:
             assert item["ratio"] >= 3.5, (
                 f"Low Widget Light-skin contrast for {item['selector']} "
+                f"({item['ratio']}:1, fg={item['fg']} on bg={item['bg']})"
+            )
+
+        page.evaluate("() => window.GSRThemeEngine.previewPrefs({ theme: 'plain', skin: 'plain_purple', pattern_intensity: 'balanced' })")
+        page.wait_for_timeout(80)
+        dark_checks = page.evaluate(
+            WCAG_CONTRAST_HELPER_JS,
+            ["#gsrCockpitView .ck-title", "#gsrWidgetOutreachDueBox .rc-title", "#gsrWidgetOutreachDueBox .rc-org"],
+        )
+        for item in dark_checks:
+            assert item["ratio"] >= 4.0, (
+                f"Low Widget Dark-skin contrast for {item['selector']} "
                 f"({item['ratio']}:1, fg={item['fg']} on bg={item['bg']})"
             )
 
