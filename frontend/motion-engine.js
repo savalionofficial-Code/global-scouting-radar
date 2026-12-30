@@ -739,7 +739,18 @@
     const pvBtn = containerEl.querySelector("#gsrMoPreviewBtn");
     if (pvBtn) pvBtn.onclick = () => previewBoth();
     const pvSpBtn = containerEl.querySelector("#gsrMoPreviewSplashBtn");
-    if (pvSpBtn) pvSpBtn.onclick = () => previewSplash();
+    if (pvSpBtn) {
+      pvSpBtn.onclick = () => {
+        if (pvSpBtn.disabled) return;
+        const ok = previewSplash();
+        pvSpBtn.textContent = ok ? "Playing Splash..." : "Desktop Only";
+        pvSpBtn.disabled = true;
+        setTimeout(() => {
+          pvSpBtn.textContent = "Preview Splash";
+          pvSpBtn.disabled = false;
+        }, ok ? 3450 : 1200);
+      };
+    }
   }
 
   window.addEventListener("gsr-play-entrance", (ev) => {

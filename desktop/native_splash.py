@@ -1,5 +1,8 @@
 ﻿"""Native Windows per-pixel-alpha floating splash + frameless resize/DWM helpers.
 
+Uses explicit 64-bit Win32 ctypes prototypes (argtypes/restype) for every
+user32/gdi32/kernel32/dwmapi call so 64-bit Windows ASLR handles never truncate.
+
 3-Act Splash Choreography (~3.35s, zero card box, zero borders, zero progress bar):
   Act 1 (0.00s - 0.90s): 18 map-key colored job nodes sequentially pop into view.
   Act 2 (0.90s - 1.32s): Central glowing dot opens vertically like an eye (iris + pupil)
@@ -11,9 +14,12 @@
 from __future__ import annotations
 
 import math
+import os
 import sys
 import threading
 import time
+import traceback
+from pathlib import Path
 from typing import Any, Callable
 
 try:
@@ -58,6 +64,21 @@ LIGHT_SKINS = {
     "tactical_parchment",
     "tactical_chalk",
 }
+
+_SPLASH_RUN_LOCK = threading.Lock()
+_WIN32_PROTOTYPES_READY = False
+
+
+def _log_splash_error(context: str, exc: BaseException) -> None:
+    try:
+        base = Path(os.environ.get("APPDATA") or (Path.home() / ".local" / "share"))
+        log_dir = base / "GlobalScoutingRadar"
+        log_dir.mkdir(parents=True, exist_ok=True)
+        with (log_dir / "splash_debug.log").open("a", encoding="utf-8") as fh:
+            fh.write(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {context}: {exc!r}\n")
+            fh.write(traceback.format_exc() + "\n")
+    except Exception:
+        pass
 
 
 def compute_pulse_state(
@@ -275,7 +296,6 @@ class ThreePulseFrameRenderer:
                     np.clip(halo * 0.85 + ripple + core + spark, 0.0, 1.0),
                 )
 
-        # Central dot opening vertically like an eye (almond aperture + glowing iris + pupil + glint)
         if eye_open > 0.01:
             ex0, ex1 = max(0, int(self.cx) - 48), min(s, int(self.cx) + 49)
             ey0, ey1 = max(0, int(self.cy) - 48), min(s, int(self.cy) + 49)
@@ -325,6 +345,141 @@ class ThreePulseFrameRenderer:
         return bgra.tobytes()
 
 
+# =============================================================================
+# Explicit 64-bit Win32 Prototypes (Prevents ASLR Handle Truncation)
+# =============================================================================
+
+def _configure_win32_apis():
+    """Bind strict 64-bit argtypes & restype on user32, gdi32, kernel32 & dwmapi."""
+    global _WIN32_PROTOTYPES_READY
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    gdi32 = ctypes.WinDLL("gdi32", use_last_error=True)
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+
+    LRESULT = ctypes.c_ssize_t
+    HANDLE = ctypes.c_void_p
+
+    if not _WIN32_PROTOTYPES_READY:
+        kernel32.GetModuleHandleW.argtypes = [wintypes.LPCWSTR]
+        kernel32.GetModuleHandleW.restype = HANDLE
+
+        user32.DefWindowProcW.argtypes = [HANDLE, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+        user32.DefWindowProcW.restype = LRESULT
+
+        user32.RegisterClassExW.argtypes = [ctypes.c_void_p]
+        user32.RegisterClassExW.restype = wintypes.ATOM
+
+        user32.UnregisterClassW.argtypes = [wintypes.LPCWSTR, HANDLE]
+        user32.UnregisterClassW.restype = wintypes.BOOL
+
+        user32.CreateWindowExW.argtypes = [
+            wintypes.DWORD, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD,
+            ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+            HANDLE, HANDLE, HANDLE, ctypes.c_void_p,
+        ]
+        user32.CreateWindowExW.restype = HANDLE
+
+        user32.DestroyWindow.argtypes = [HANDLE]
+        user32.DestroyWindow.restype = wintypes.BOOL
+
+        user32.ShowWindow.argtypes = [HANDLE, ctypes.c_int]
+        user32.ShowWindow.restype = wintypes.BOOL
+
+        user32.SetWindowPos.argtypes = [
+            HANDLE, HANDLE, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.UINT
+        ]
+        user32.SetWindowPos.restype = wintypes.BOOL
+
+        user32.GetDC.argtypes = [HANDLE]
+        user32.GetDC.restype = HANDLE
+
+        user32.ReleaseDC.argtypes = [HANDLE, HANDLE]
+        user32.ReleaseDC.restype = ctypes.c_int
+
+        user32.UpdateLayeredWindow.argtypes = [
+            HANDLE, HANDLE, ctypes.c_void_p, ctypes.c_void_p,
+            HANDLE, ctypes.c_void_p, wintypes.COLORREF, ctypes.c_void_p, wintypes.DWORD,
+        ]
+        user32.UpdateLayeredWindow.restype = wintypes.BOOL
+
+        user32.PeekMessageW.argtypes = [ctypes.c_void_p, HANDLE, wintypes.UINT, wintypes.UINT, wintypes.UINT]
+        user32.PeekMessageW.restype = wintypes.BOOL
+
+        user32.TranslateMessage.argtypes = [ctypes.c_void_p]
+        user32.TranslateMessage.restype = wintypes.BOOL
+
+        user32.DispatchMessageW.argtypes = [ctypes.c_void_p]
+        user32.DispatchMessageW.restype = LRESULT
+
+        user32.GetWindowLongW.argtypes = [HANDLE, ctypes.c_int]
+        user32.GetWindowLongW.restype = wintypes.LONG
+
+        user32.SetWindowLongW.argtypes = [HANDLE, ctypes.c_int, wintypes.LONG]
+        user32.SetWindowLongW.restype = wintypes.LONG
+
+        user32.SetLayeredWindowAttributes.argtypes = [HANDLE, wintypes.COLORREF, wintypes.BYTE, wintypes.DWORD]
+        user32.SetLayeredWindowAttributes.restype = wintypes.BOOL
+
+        user32.GetWindowRect.argtypes = [HANDLE, ctypes.c_void_p]
+        user32.GetWindowRect.restype = wintypes.BOOL
+
+        user32.GetCursorPos.argtypes = [ctypes.c_void_p]
+        user32.GetCursorPos.restype = wintypes.BOOL
+
+        user32.GetAsyncKeyState.argtypes = [ctypes.c_int]
+        user32.GetAsyncKeyState.restype = ctypes.c_short
+
+        user32.ReleaseCapture.argtypes = []
+        user32.ReleaseCapture.restype = wintypes.BOOL
+
+        user32.PostMessageW.argtypes = [HANDLE, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+        user32.PostMessageW.restype = wintypes.BOOL
+
+        user32.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
+        user32.FindWindowW.restype = HANDLE
+
+        user32.MonitorFromPoint.argtypes = [wintypes.POINT, wintypes.DWORD]
+        user32.MonitorFromPoint.restype = HANDLE
+
+        user32.GetMonitorInfoW.argtypes = [HANDLE, ctypes.c_void_p]
+        user32.GetMonitorInfoW.restype = wintypes.BOOL
+
+        gdi32.CreateCompatibleDC.argtypes = [HANDLE]
+        gdi32.CreateCompatibleDC.restype = HANDLE
+
+        gdi32.CreateDIBSection.argtypes = [
+            HANDLE, ctypes.c_void_p, wintypes.UINT, ctypes.POINTER(ctypes.c_void_p), HANDLE, wintypes.DWORD
+        ]
+        gdi32.CreateDIBSection.restype = HANDLE
+
+        gdi32.SelectObject.argtypes = [HANDLE, HANDLE]
+        gdi32.SelectObject.restype = HANDLE
+
+        gdi32.DeleteObject.argtypes = [HANDLE]
+        gdi32.DeleteObject.restype = wintypes.BOOL
+
+        gdi32.DeleteDC.argtypes = [HANDLE]
+        gdi32.DeleteDC.restype = wintypes.BOOL
+
+        _WIN32_PROTOTYPES_READY = True
+
+    return user32, gdi32, kernel32
+
+
+def find_window_by_title(title: str) -> int:
+    if sys.platform != "win32" or not title:
+        return 0
+    try:
+        user32, _, _ = _configure_win32_apis()
+        h = user32.FindWindowW(None, str(title))
+        return int(h or 0)
+    except Exception:
+        return 0
+
+
 def get_primary_monitor_work_rect() -> tuple[int, int, int, int]:
     if sys.platform != "win32":
         return (0, 0, 1920, 1080)
@@ -348,7 +503,7 @@ def get_primary_monitor_work_rect() -> tuple[int, int, int, int]:
                 ("dwFlags", wintypes.DWORD),
             ]
 
-        user32 = ctypes.windll.user32
+        user32, _, _ = _configure_win32_apis()
         pt = wintypes.POINT(0, 0)
         hmon = user32.MonitorFromPoint(pt, 1)
         mi = MONITORINFO()
@@ -358,7 +513,8 @@ def get_primary_monitor_work_rect() -> tuple[int, int, int, int]:
             if (r.right - r.left) > 200 and (r.bottom - r.top) > 200:
                 return (int(r.left), int(r.top), int(r.right), int(r.bottom))
         return (0, 0, int(user32.GetSystemMetrics(0)), int(user32.GetSystemMetrics(1)))
-    except Exception:
+    except Exception as exc:
+        _log_splash_error("get_primary_monitor_work_rect", exc)
         return (0, 0, 1920, 1080)
 
 
@@ -368,13 +524,11 @@ def apply_dwm_rounded_corners(hwnd: int) -> bool:
     try:
         import ctypes
 
+        dwmapi = ctypes.WinDLL("dwmapi", use_last_error=True)
+        dwmapi.DwmSetWindowAttribute.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, ctypes.c_uint]
+        dwmapi.DwmSetWindowAttribute.restype = ctypes.c_long
         val = ctypes.c_int(2)
-        hr = ctypes.windll.dwmapi.DwmSetWindowAttribute(
-            ctypes.c_void_p(int(hwnd)),
-            ctypes.c_uint(33),
-            ctypes.byref(val),
-            ctypes.sizeof(val),
-        )
+        hr = dwmapi.DwmSetWindowAttribute(ctypes.c_void_p(int(hwnd)), 33, ctypes.byref(val), ctypes.sizeof(val))
         return hr == 0
     except Exception:
         return False
@@ -386,7 +540,7 @@ def fade_in_window_hwnd(hwnd: int, duration_ms: int = 240) -> None:
     try:
         import ctypes
 
-        user32 = ctypes.windll.user32
+        user32, _, _ = _configure_win32_apis()
         GWL_EXSTYLE = -20
         WS_EX_LAYERED = 0x00080000
         LWA_ALPHA = 0x00000002
@@ -443,14 +597,13 @@ def start_frameless_resize_loop(
     min_w: int = 960,
     min_h: int = 620,
 ) -> None:
-    """Smoothly resize a frameless Win32 HWND along any of 8 edges/corners while LMB is held."""
     if sys.platform != "win32" or not hwnd:
         return
     try:
         import ctypes
         from ctypes import wintypes
 
-        user32 = ctypes.windll.user32
+        user32, _, _ = _configure_win32_apis()
         h = ctypes.c_void_p(int(hwnd))
         rc = wintypes.RECT()
         pt0 = wintypes.POINT()
@@ -482,13 +635,12 @@ def start_frameless_resize_loop(
 
 
 def start_frameless_drag(hwnd: int) -> None:
-    """Initiate native Windows titlebar drag (enables Windows 11 Aero Snap on frameless windows)."""
     if sys.platform != "win32" or not hwnd:
         return
     try:
         import ctypes
 
-        user32 = ctypes.windll.user32
+        user32, _, _ = _configure_win32_apis()
         user32.ReleaseCapture()
         user32.PostMessageW(ctypes.c_void_p(int(hwnd)), 0x00A1, 2, 0)
     except Exception:
@@ -511,16 +663,25 @@ def run_native_layered_splash(
             on_finished()
         return False
 
+    if not _SPLASH_RUN_LOCK.acquire(blocking=False):
+        return False
+
+    hwnd = None
+    hbitmap = None
+    old_bmp = None
+    hdc_mem = None
+    hdc_screen = None
+    cls_name = None
+    hinst = None
+
     try:
         import ctypes
         from ctypes import wintypes
 
-        user32 = ctypes.windll.user32
-        gdi32 = ctypes.windll.gdi32
-        kernel32 = ctypes.windll.kernel32
+        user32, gdi32, kernel32 = _configure_win32_apis()
 
         WNDPROC = ctypes.WINFUNCTYPE(
-            ctypes.c_ssize_t, wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM
+            ctypes.c_ssize_t, ctypes.c_void_p, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM
         )
 
         class WNDCLASSEXW(ctypes.Structure):
@@ -530,13 +691,13 @@ def run_native_layered_splash(
                 ("lpfnWndProc", WNDPROC),
                 ("cbClsExtra", ctypes.c_int),
                 ("cbWndExtra", ctypes.c_int),
-                ("hInstance", wintypes.HINSTANCE),
-                ("hIcon", wintypes.HICON),
-                ("hCursor", wintypes.HANDLE),
-                ("hbrBackground", wintypes.HBRUSH),
+                ("hInstance", ctypes.c_void_p),
+                ("hIcon", ctypes.c_void_p),
+                ("hCursor", ctypes.c_void_p),
+                ("hbrBackground", ctypes.c_void_p),
                 ("lpszMenuName", wintypes.LPCWSTR),
                 ("lpszClassName", wintypes.LPCWSTR),
-                ("hIconSm", wintypes.HICON),
+                ("hIconSm", ctypes.c_void_p),
             ]
 
         class BITMAPINFOHEADER(ctypes.Structure):
@@ -565,28 +726,28 @@ def run_native_layered_splash(
                 ("AlphaFormat", ctypes.c_byte),
             ]
 
-        user32.DefWindowProcW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
-        user32.DefWindowProcW.restype = ctypes.c_ssize_t
-
         @WNDPROC
-        def _wnd_proc(hwnd, msg, wparam, lparam):
-            return user32.DefWindowProcW(hwnd, msg, wparam, lparam)
+        def _wnd_proc(h, msg, wparam, lparam):
+            return user32.DefWindowProcW(h, msg, wparam, lparam)
 
         hinst = kernel32.GetModuleHandleW(None)
-        cls_name = f"GSRNativeSplash_{int(time.monotonic() * 1000)}_{threading.get_ident()}"
+        cls_name = f"GSRNativeSplash_{os.getpid()}_{int(time.monotonic() * 1000000)}"
         wc = WNDCLASSEXW()
         wc.cbSize = ctypes.sizeof(WNDCLASSEXW)
         wc.lpfnWndProc = _wnd_proc
         wc.hInstance = hinst
         wc.lpszClassName = cls_name
-        user32.RegisterClassExW(ctypes.byref(wc))
+        atom = user32.RegisterClassExW(ctypes.byref(wc))
+        if not atom:
+            raise OSError(f"RegisterClassExW failed (err={ctypes.get_last_error()})")
 
         left, top, right, bottom = get_primary_monitor_work_rect()
         sx = left + max(0, (right - left - size) // 2)
         sy = top + max(0, (bottom - top - size) // 2)
 
+        ex_style = 0x00080000 | 0x00000008 | 0x00000080 | 0x08000000 | 0x00000020
         hwnd = user32.CreateWindowExW(
-            0x00080000 | 0x00000008 | 0x00000080 | 0x08000000 | 0x00000020,
+            ex_style,
             cls_name,
             "Global Scouting Radar Splash",
             0x80000000,
@@ -600,9 +761,7 @@ def run_native_layered_splash(
             None,
         )
         if not hwnd:
-            if on_finished:
-                on_finished()
-            return False
+            raise OSError(f"CreateWindowExW failed (err={ctypes.get_last_error()})")
 
         hdc_screen = user32.GetDC(None)
         hdc_mem = gdi32.CreateCompatibleDC(hdc_screen)
@@ -615,65 +774,82 @@ def run_native_layered_splash(
         bmi.bmiHeader.biCompression = 0
 
         bits_ptr = ctypes.c_void_p()
-        gdi32.CreateDIBSection.restype = wintypes.HBITMAP
         hbitmap = gdi32.CreateDIBSection(hdc_mem, ctypes.byref(bmi), 0, ctypes.byref(bits_ptr), None, 0)
+        if not hbitmap or not bits_ptr.value:
+            raise OSError("CreateDIBSection failed")
         old_bmp = gdi32.SelectObject(hdc_mem, hbitmap)
 
         pt_dst = wintypes.POINT(sx, sy)
         pt_src = wintypes.POINT(0, 0)
         wnd_sz = wintypes.SIZE(size, size)
         blend = BLENDFUNCTION(0, 0, 255, 1)
+        HWND_TOPMOST = ctypes.c_void_p(-1)
+        SWP_NOACTIVATE = 0x0010
+        SWP_SHOWWINDOW = 0x0040
 
         renderer = ThreePulseFrameRenderer(size=size, is_light=is_light, style=style)
-        user32.ShowWindow(hwnd, 4)
 
         total_s = max(1.8, float(min_ms) / 1000.0)
         max_s = max(total_s + 0.5, float(max_ms) / 1000.0)
         t_start = time.monotonic()
         msg = wintypes.MSG()
         frame_dt = 1.0 / 45.0
+        topmost_asserted = False
 
-        try:
-            while True:
-                if stop_event is not None and stop_event.is_set():
-                    break
-                while user32.PeekMessageW(ctypes.byref(msg), hwnd, 0, 0, 0x0001):
-                    user32.TranslateMessage(ctypes.byref(msg))
-                    user32.DispatchMessageW(ctypes.byref(msg))
+        while True:
+            if stop_event is not None and stop_event.is_set():
+                break
+            while user32.PeekMessageW(ctypes.byref(msg), hwnd, 0, 0, 0x0001):
+                user32.TranslateMessage(ctypes.byref(msg))
+                user32.DispatchMessageW(ctypes.byref(msg))
 
-                elapsed = time.monotonic() - t_start
-                is_ready = (ready_event is None) or ready_event.is_set()
-                render_total = total_s if is_ready else max(total_s, elapsed + 0.40)
+            elapsed = time.monotonic() - t_start
+            is_ready = (ready_event is None) or ready_event.is_set()
+            render_total = total_s if is_ready else max(total_s, elapsed + 0.40)
 
-                frame_bytes = renderer.render_bgra_premultiplied(elapsed, total_s=render_total)
-                ctypes.memmove(bits_ptr.value, frame_bytes, len(frame_bytes))
-                user32.UpdateLayeredWindow(
-                    hwnd,
-                    hdc_screen,
-                    ctypes.byref(pt_dst),
-                    ctypes.byref(wnd_sz),
-                    hdc_mem,
-                    ctypes.byref(pt_src),
-                    0,
-                    ctypes.byref(blend),
-                    0x00000002,
-                )
+            frame_bytes = renderer.render_bgra_premultiplied(elapsed, total_s=render_total)
+            ctypes.memmove(bits_ptr.value, frame_bytes, len(frame_bytes))
+            user32.UpdateLayeredWindow(
+                hwnd,
+                hdc_screen,
+                ctypes.byref(pt_dst),
+                ctypes.byref(wnd_sz),
+                hdc_mem,
+                ctypes.byref(pt_src),
+                0,
+                ctypes.byref(blend),
+                0x00000002,
+            )
 
-                if (is_ready and elapsed >= total_s) or elapsed >= max_s:
-                    break
-                time.sleep(frame_dt)
-        finally:
-            gdi32.SelectObject(hdc_mem, old_bmp)
-            gdi32.DeleteObject(hbitmap)
-            gdi32.DeleteDC(hdc_mem)
-            user32.ReleaseDC(None, hdc_screen)
-            user32.DestroyWindow(hwnd)
-            user32.UnregisterClassW(cls_name, hinst)
+            if not topmost_asserted:
+                user32.SetWindowPos(hwnd, HWND_TOPMOST, sx, sy, size, size, SWP_SHOWWINDOW | SWP_NOACTIVATE)
+                topmost_asserted = True
 
-        if on_finished:
-            on_finished()
+            if (is_ready and elapsed >= total_s) or elapsed >= max_s:
+                break
+            time.sleep(frame_dt)
+
         return True
-    except Exception:
+    except Exception as exc:
+        _log_splash_error("run_native_layered_splash", exc)
+        return False
+    finally:
+        try:
+            user32, gdi32, _ = _configure_win32_apis()
+            if hdc_mem and old_bmp:
+                gdi32.SelectObject(hdc_mem, old_bmp)
+            if hbitmap:
+                gdi32.DeleteObject(hbitmap)
+            if hdc_mem:
+                gdi32.DeleteDC(hdc_mem)
+            if hdc_screen:
+                user32.ReleaseDC(None, hdc_screen)
+            if hwnd:
+                user32.DestroyWindow(hwnd)
+            if cls_name and hinst:
+                user32.UnregisterClassW(cls_name, hinst)
+        except Exception:
+            pass
+        _SPLASH_RUN_LOCK.release()
         if on_finished:
             on_finished()
-        return False

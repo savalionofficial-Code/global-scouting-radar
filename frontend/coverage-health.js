@@ -189,7 +189,12 @@
         top: 66px;
         right: 16px;
         z-index: 9998;
+        display: none;
+      }
+      html[data-gsr-show-health-pill="1"] #gsr-health-trigger {
         display: inline-flex;
+      }
+      #gsr-health-trigger {
         align-items: center;
         gap: 8px;
         white-space: nowrap;

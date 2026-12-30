@@ -1884,10 +1884,9 @@ class ScoutingRadarController:
         except Exception:
             pass
         try:
-            import ctypes as _ctypes
             title = str(getattr(win, "title", "") or "")
-            if title:
-                return int(_ctypes.windll.user32.FindWindowW(None, title) or 0)
+            if title and _native_splash is not None and hasattr(_native_splash, "find_window_by_title"):
+                return int(_native_splash.find_window_by_title(title) or 0)
         except Exception:
             pass
         return 0

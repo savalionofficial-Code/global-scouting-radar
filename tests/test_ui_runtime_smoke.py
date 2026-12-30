@@ -1037,6 +1037,17 @@ def test_experimental_motion_packs_and_frameless_topbar_controls(browser, local_
         calls2 = page.evaluate("() => window.__gsrMockCalls")
         assert any(c[0] == "preview_boot_splash" for c in calls2), f"Expected preview_boot_splash call, got {calls2}"
 
+        page.set_viewport_size({"width": 960, "height": 680})
+        page.wait_for_timeout(120)
+        wc_box = page.locator("#gsrWinControls").bounding_box()
+        assert wc_box is not None and wc_box["y"] < 24 and (wc_box["x"] + wc_box["width"]) > 925, (
+            f"Expected #gsrWinControls pinned permanently top-right at 960px width, got {wc_box}"
+        )
+        health_trig = page.locator("#gsr-health-trigger")
+        if health_trig.count() > 0:
+            assert not health_trig.is_visible(), "Redundant floating #gsr-health-trigger pill should stay hidden by default"
+
+
         assert page_errors == [], f"Uncaught pageerror(s): {page_errors}"
     finally:
         ctx.close()

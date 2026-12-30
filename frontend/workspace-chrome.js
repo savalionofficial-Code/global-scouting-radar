@@ -239,6 +239,17 @@
       .gsr-rh-ne { top: 0; right: 0; width: 12px; height: 12px; cursor: nesw-resize; z-index: 10852; }
       .gsr-rh-sw { bottom: 0; left: 0; width: 12px; height: 12px; cursor: nesw-resize; z-index: 10852; }
       .gsr-rh-se { bottom: 0; right: 0; width: 14px; height: 14px; cursor: nwse-resize; z-index: 10852; }
+      .topbar.gsr-has-win-controls {
+        position: relative !important;
+        padding-right: 112px !important;
+      }
+      .topbar.gsr-has-win-controls #gsrWinControls {
+        position: absolute !important;
+        top: 7px !important;
+        right: 10px !important;
+        margin-left: 0 !important;
+        z-index: 25 !important;
+      }
       .gsr-win-controls {
         order: 999;
         display: inline-flex; align-items: center; gap: 3px;
@@ -494,6 +505,7 @@
           '<button type="button" class="gsr-win-btn" id="gsrWinMinBtn" title="Minimize">&#8211;</button>' +
           '<button type="button" class="gsr-win-btn" id="gsrWinMaxBtn" title="Maximize / Restore">&#9744;</button>' +
           '<button type="button" class="gsr-win-btn close" id="gsrWinCloseBtn" title="Close Full Map (Hide to Companion &amp; Tray)">&#215;</button>';
+        topbar.classList.add("gsr-has-win-controls");
         topbar.appendChild(grp);
         document.getElementById("gsrWinMinBtn").onclick = (e) => { e.stopPropagation(); api.minimize_full_window && api.minimize_full_window(); };
         document.getElementById("gsrWinMaxBtn").onclick = (e) => {
@@ -531,11 +543,18 @@
             ev.preventDefault();
             ev.stopPropagation();
             api.start_full_window_resize(edge);
-            const onUp = () => {
-              window.removeEventListener("mouseup", onUp);
-              setTimeout(() => { if (window.GSRStability && window.GSRStability.invalidateMap) window.GSRStability.invalidateMap(); }, 120);
+            const reflowId = setInterval(() => {
+              if (window.GSRStability && window.GSRStability.invalidateMap) window.GSRStability.invalidateMap();
+            }, 100);
+            const stopReflow = () => {
+              clearInterval(reflowId);
+              window.removeEventListener("mouseup", stopReflow);
+              window.removeEventListener("blur", stopReflow);
+              setTimeout(() => { if (window.GSRStability && window.GSRStability.invalidateMap) window.GSRStability.invalidateMap(); }, 100);
             };
-            window.addEventListener("mouseup", onUp);
+            window.addEventListener("mouseup", stopReflow);
+            window.addEventListener("blur", stopReflow);
+            setTimeout(stopReflow, 8200);
           });
           wrap.appendChild(h);
         });
