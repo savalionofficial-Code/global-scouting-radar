@@ -1486,3 +1486,20 @@ html[data-gsr-polarity="dark"] .pcard h4,
 html[data-gsr-polarity="dark"] #gsrRoleInspector .gsr-ri-org {
   color: color-mix(in srgb, var(--gsr-accent) 50%, #ffffff 50%) !important;
 }
+/* === PHASE 3.9 LIGHT-POLARITY SIDEBAR CARD SURFACE GUARD === */
+html[data-gsr-polarity="light"] .sidebar .card,
+html[data-gsr-polarity="light"] .sidebar .card.active,
+html[data-gsr-polarity="light"] .sidebar .card.selected {
+  background-color: var(--gsr-bg-elevated, #ffffff) !important;
+  background-image: none !important;
+  color: var(--gsr-text-primary, #0f172a) !important;
+  border-color: var(--gsr-border-subtle, rgba(15, 23, 42, 0.16)) !important;
+}
+html[data-gsr-polarity="light"] .sidebar .card .card-title,
+html[data-gsr-polarity="light"] .sidebar .card-title {
+  color: var(--gsr-text-primary, #0f172a) !important;
+}
+html[data-gsr-polarity="light"] .sidebar .card .card-org,
+html[data-gsr-polarity="light"] .sidebar .card-org {
+  color: var(--gsr-text-secondary, #334155) !important;
+}
