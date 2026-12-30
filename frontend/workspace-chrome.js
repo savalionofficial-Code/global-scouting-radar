@@ -231,7 +231,7 @@
       .topbar button, .topbar input, .topbar select, .topbar .seg-group, .gsr-win-controls { -webkit-app-region: no-drag; }
       #gsrResizeHandles { pointer-events: none; position: fixed; inset: 0; z-index: 10850; }
       .gsr-rh { position: fixed; pointer-events: auto; background: transparent; z-index: 10851; }
-      .gsr-rh-n  { top: 0; left: 10px; right: 10px; height: 5px; cursor: ns-resize; }
+      .gsr-rh-n  { top: 0; left: 10px; right: 10px; height: 3px; cursor: ns-resize; }
       .gsr-rh-s  { bottom: 0; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
       .gsr-rh-w  { left: 0; top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
       .gsr-rh-e  { right: 0; top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
@@ -241,11 +241,11 @@
       .gsr-rh-se { bottom: 0; right: 0; width: 14px; height: 14px; cursor: nwse-resize; z-index: 10852; }
       .topbar.gsr-has-win-controls {
         position: relative !important;
-        padding-right: 112px !important;
+        padding-right: 148px !important;
       }
       .topbar.gsr-has-win-controls #gsrWinControls {
         position: absolute !important;
-        top: 7px !important;
+        top: 11px !important;
         right: 10px !important;
         margin-left: 0 !important;
         z-index: 25 !important;
@@ -544,7 +544,8 @@
           topbar.dataset.gsrDragBound = "1";
           topbar.addEventListener("mousedown", (ev) => {
             if (ev.button !== 0) return;
-            if (ev.target.closest("button, input, select, a, .seg-group, .gsr-win-controls")) return;
+            if (document.body.classList.contains("gsr-toolbar-editing")) return;
+            if (ev.target.closest("button, input, select, a, .seg-group, .top-actions, .gsr-win-controls, .gsr-ts-folder-btn, [data-ts-draggable='1']")) return;
             if (api.start_full_window_drag) api.start_full_window_drag();
           });
           topbar.addEventListener("dblclick", (ev) => {
@@ -552,6 +553,20 @@
             if (api.toggle_maximize_full_window) api.toggle_maximize_full_window();
             setTimeout(() => { if (window.GSRStability && window.GSRStability.invalidateMap) window.GSRStability.invalidateMap(); }, 180);
           });
+        }
+      }
+
+      // Dock Settings cog (#gsrDisplaySettingsBtn) inside #gsrWinControls beside min/max/close (gsrCogDockSync)
+      const winGrp = document.getElementById("gsrWinControls");
+      const setCog = document.getElementById("gsrDisplaySettingsBtn");
+      if (winGrp && setCog) {
+        if (setCog.textContent !== "\u2699") {
+          setCog.textContent = "\u2699";
+          setCog.setAttribute("aria-label", "Settings");
+          setCog.title = "Settings (Themes, Workspace & Motion)";
+        }
+        if (setCog.parentElement !== winGrp) {
+          winGrp.insertBefore(setCog, winGrp.firstChild);
         }
       }
 

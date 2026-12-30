@@ -692,7 +692,8 @@
     btn.id = "gsrDisplaySettingsBtn";
     btn.className = "gsr-ds-topbtn";
     btn.title = "Open Display Settings (5x5 Themes & Skins)";
-    btn.textContent = "\u2699 Settings";
+    btn.textContent = "\u2699";
+    btn.setAttribute("aria-label", "Settings");
     btn.addEventListener("click", () => {
       if (state.open) closeModal(true);
       else openModal();
@@ -711,6 +712,8 @@
       return true;
     }
 
+    const winGrp = document.getElementById("gsrWinControls");
+    if (winGrp) { winGrp.insertBefore(btn, winGrp.firstChild); return true; }
     const header = document.querySelector(".top-actions, .header-actions, #topBar, header");
     if (header) {
       header.appendChild(btn);

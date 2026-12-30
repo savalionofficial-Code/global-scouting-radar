@@ -1175,6 +1175,52 @@ def test_basemap_persistence_single_row_unwrap_and_toolbar_studio(browser, local
         page.click(f'[data-ts-folder-id="{fid}"]')
         page.wait_for_selector("#gsrTsFolderPopover.open #gsrCommuteBtn", state="visible", timeout=4000)
 
+        # 4. Verify Top Row 2 dock (#gsrDockTop2) hosts Compare, After-Tax PPP & 3D Globe cleanly
+        page.evaluate("() => { window.GSRToolbarStudio.moveEntryToDock('compare', 'top2'); window.GSRToolbarStudio.moveEntryToDock('ppp', 'top2'); window.GSRToolbarStudio.moveEntryToDock('globe', 'top2'); }")
+        page.wait_for_selector("#gsrDockTop2.has-items #gsrCompareTopBtn", state="visible", timeout=4000)
+        assert page.locator("#gsrDockTop2 #gsrPppBtn").is_visible()
+        assert page.locator("#gsrDockTop2 #gsrGlobeToggleBtn").is_visible()
+
+        # 5. Verify Settings cog is docked inside #gsrWinControls alongside window controls
+        assert page.locator("#gsrWinControls #gsrDisplaySettingsBtn").is_visible()
+
+        # 6. Verify Top Row 1 (.top-actions) NEVER overlaps .brand logo/title
+        brand_box = page.locator(".topbar .brand").bounding_box()
+        acts_box = page.locator(".topbar .top-actions").bounding_box()
+        assert brand_box and acts_box and acts_box["x"] >= (brand_box["x"] + brand_box["width"] - 2), (
+            f"Topbar actions overlapped .brand! brand={brand_box}, actions={acts_box}"
+        )
+
+        # 7. Verify dragging/clicking inside .top-actions or in Edit Mode NEVER triggers start_full_window_drag
+        page.evaluate("() => { window.__gsrMockCalls.length = 0; }")
+        page.locator(".topbar .top-actions").dispatch_event("mousedown", {"button": 0})
+        page.click("#gsrToolbarEditTopBtn")
+        page.locator(".topbar .brand").dispatch_event("mousedown", {"button": 0})
+        drag_calls = [c for c in page.evaluate("() => window.__gsrMockCalls") if c[0] == "start_full_window_drag"]
+        assert drag_calls == [], f"Unexpected window drag triggered during toolbar interaction/edit: {drag_calls}"
+        page.click("#gsrTsDoneBtn")
+
+        # 8. Verify Light-skin WCAG contrast (>= 4.5:1) on 3D Globe, Compare, After-Tax PPP & Settings cog
+        page.evaluate(
+            "() => window.GSRThemeEngine.previewPrefs({ theme: 'plain', skin: 'plain_light', pattern_intensity: 'balanced', sync_map_basemap: false })"
+        )
+        page.wait_for_timeout(160)
+        btn_checks = page.evaluate(
+            WCAG_CONTRAST_HELPER_JS,
+            [
+                "#gsrGlobeToggleBtn",
+                "#gsrCompareTopBtn",
+                "#gsrPppBtn",
+                "#gsrDisplaySettingsBtn",
+            ],
+        )
+        assert len(btn_checks) >= 4, f"Expected 4 button contrast checks on plain_light, got {btn_checks}"
+        for item in btn_checks:
+            assert item["ratio"] >= 4.5, (
+                f"Unreadable Light-skin button contrast for {item['selector']} "
+                f"({item['ratio']}:1, fg={item['fg']} on bg={item['bg']})"
+            )
+
         page.evaluate("() => window.GSRToolbarStudio.resetLayout()")
         assert page_errors == [], f"Uncaught pageerror(s): {page_errors}"
     finally:

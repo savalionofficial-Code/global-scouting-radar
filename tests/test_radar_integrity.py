@@ -1933,7 +1933,7 @@ def test_native_3pulse_splash_frameless_topbar_and_8_motion_packs() -> None:
 
     wc_txt = (root / "frontend" / "workspace-chrome.js").read_text(encoding="utf-8")
     assert "gsrWinControls" in wc_txt and "gsrWinCloseBtn" in wc_txt
-    assert "gsr-has-win-controls" in wc_txt and "padding-right: 112px !important" in wc_txt
+    assert "gsr-has-win-controls" in wc_txt and "padding-right: 148px !important" in wc_txt
     ns_txt = ns_p.read_text(encoding="utf-8")
     assert "def _configure_win32_apis(" in ns_txt and "HWND_TOPMOST" in ns_txt and "_SPLASH_RUN_LOCK" in ns_txt
     ch_txt = (root / "frontend" / "coverage-health.js").read_text(encoding="utf-8")
@@ -1989,6 +1989,10 @@ def test_basemap_persistence_no_redraw_flash_and_toolbar_studio_wired() -> None:
         "moveItemToFolder",
         "createFolder",
         "applyPreset",
+        "gsrDockTop2",
+        "#gsrCompareTopBtn",
+        "#gsrPppBtn",
+        "#gsrGlobeTopGroup",
         "gsrDockLeft",
         "gsrDockRight",
         "gsrDockBottom",
