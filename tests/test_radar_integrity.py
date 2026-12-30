@@ -1771,3 +1771,36 @@ def test_workspace_tools_no_mutation_thrash_and_ux_polish() -> None:
     ds_txt = (root / "frontend" / "display-settings.js").read_text(encoding="utf-8")
     assert "gsrDsWsResetBtn" in ds_txt
     assert "gsrDsWsDoneBtn" in ds_txt
+
+def test_skill_learning_pathways_catalog_store_and_wiring() -> None:
+    from pathlib import Path as _Path
+
+    root = _Path(__file__).resolve().parent.parent
+    sp_p = root / "frontend" / "skill-pathways.js"
+    assert sp_p.exists(), "frontend/skill-pathways.js missing"
+    sp_txt = sp_p.read_text(encoding="utf-8")
+    for tok in (
+        "window.GSRSkillPathways",
+        "gsr_skill_pathways_v1",
+        "gsrSkillPathwayModal",
+        "What Clubs Actually Test",
+        "1-Weekend Portfolio Brief",
+        '"Wyscout"',
+        '"Hudl / SportsCode"',
+        '"StatsBomb"',
+        '"Python"',
+        '"SQL"',
+        '"Tableau"',
+        '"Power BI"',
+        '"FA Talent ID"',
+        '"PFSA Scouting"',
+        '"UEFA Licence"',
+        '"Metrica Tracking"',
+    ):
+        assert tok in sp_txt, f"Missing {tok} in frontend/skill-pathways.js"
+
+    assert '"gsr_skill_pathways_v1"' in (root / "frontend" / "state-store.js").read_text(encoding="utf-8")
+    assert '"gsr_skill_pathways_v1"' in (root / "desktop" / "desktop_app.py").read_text(encoding="utf-8")
+    assert "data-pathway-skill" in (root / "frontend" / "prep-dossier.js").read_text(encoding="utf-8")
+    assert 'src="skill-pathways.js"' in (root / "frontend" / "global-scouting-map.html").read_text(encoding="utf-8")
+    assert '"./skill-pathways.js"' in (root / "frontend" / "sw.js").read_text(encoding="utf-8")

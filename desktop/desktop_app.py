@@ -467,6 +467,7 @@ USER_STORE_ALLOWED_KEYS: tuple[str, ...] = (
     "gsr_display_prefs_v1",
     "gsr_urgency_filter_v1",
     "gsr_workspace_prefs_v1",
+    "gsr_skill_pathways_v1",
 )
 USER_STORE_ALLOWED_SET = set(USER_STORE_ALLOWED_KEYS)
 

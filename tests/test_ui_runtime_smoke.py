@@ -842,3 +842,60 @@ def test_tools_popover_150ms_human_hold_click_and_light_modals_wcag(browser, loc
         assert page_errors == [], f"Uncaught pageerror(s): {page_errors}"
     finally:
         ctx.close()
+
+def test_skill_learning_pathways_popup_progress_and_light_wcag(browser, local_server_url: str) -> None:
+    ctx, page, page_errors, _ = _new_smoke_page(browser)
+    try:
+        page.goto(f"{local_server_url}/global-scouting-map.html", wait_until="domcontentloaded")
+        page.wait_for_selector("#gsrMarketIntelTopBtn", state="visible", timeout=10000)
+
+        page.evaluate(
+            "() => window.GSRThemeEngine.previewPrefs({ theme: 'plain', skin: 'plain_light', pattern_intensity: 'balanced', sync_map_basemap: false })"
+        )
+        page.wait_for_timeout(100)
+
+        page.click("#gsrMarketIntelTopBtn")
+        page.wait_for_selector("#gsrTelemetryBackdrop.open", state="visible", timeout=5000)
+
+        bar_skill = page.locator("#gsrTelemetryModal [data-pathway-skill]").first
+        if bar_skill.count() > 0 and bar_skill.is_visible():
+            bar_skill.click()
+        else:
+            page.evaluate('() => window.GSRSkillPathways.open("Wyscout", { roles_count: 14, pct_of_market: 28.6, unlock_1gap_count: 3 })')
+
+        page.wait_for_selector("#gsrSkillPathwayBackdrop.open", state="visible", timeout=5000)
+        modal_txt = page.locator("#gsrSkillPathwayModal").text_content() or ""
+        assert "Learning Pathway" in modal_txt
+        assert "What Clubs Actually Test" in modal_txt
+        assert "1-Weekend Portfolio Brief" in modal_txt
+
+        page.click('#gsrSkillPathwayModal [data-sp-status="learning"]')
+        page.evaluate("() => window.GSRStore.flushNow()")
+        calls = page.evaluate("() => window.__gsrMockCalls")
+        patch_calls = [c for c in calls if c[0] == "patch_user_store"]
+        assert any("gsr_skill_pathways_v1" in (c[1] or {}) for c in patch_calls), (
+            f"Expected patch_user_store for gsr_skill_pathways_v1, got {patch_calls}"
+        )
+
+        sp_checks = page.evaluate(
+            WCAG_CONTRAST_HELPER_JS,
+            [
+                "#gsrSkillPathwayModal .gsr-sp-title",
+                "#gsrSkillPathwayModal .gsr-sp-summary",
+                "#gsrSkillPathwayModal .gsr-sp-list li",
+                "#gsrSkillPathwayModal .gsr-sp-link",
+                "#gsrSkillPathwayModal #gsrSpDoneBtn",
+            ],
+        )
+        assert len(sp_checks) >= 4, f"Expected Skill Pathway contrast samples, got {sp_checks}"
+        for item in sp_checks:
+            assert item["ratio"] >= 3.5, (
+                f"Low Light-skin contrast in Skill Pathway modal for {item['selector']} "
+                f"({item['ratio']}:1, fg={item['fg']} on bg={item['bg']})"
+            )
+
+        page.click("#gsrSpDoneBtn")
+        page.wait_for_selector("#gsrSkillPathwayBackdrop.open", state="hidden", timeout=4000)
+        assert page_errors == [], f"Uncaught pageerror(s): {page_errors}"
+    finally:
+        ctx.close()

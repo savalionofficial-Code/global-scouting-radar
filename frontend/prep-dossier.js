@@ -652,7 +652,7 @@
         : '<span style="color:#fbbf24;margin-right:4px" title="Skill gap vs market demand">○</span>';
       return (
         '<div class="gsr-bar-row">' +
-          '<span class="gsr-bar-name" title="' + escHtml(it.name) + (hasSkill ? " (In your profile)" : " (Gap vs market)") + '">' + tag + escHtml(it.name) + "</span>" +
+          '<span class="gsr-bar-name gsr-sp-clickable" data-pathway-skill="' + escHtml(it.name) + '" data-pathway-count="' + escHtml(it.count) + '" data-pathway-pct="' + escHtml(it.pct) + '" title="' + escHtml(it.name) + ' -- Click for Learning Pathway & Portfolio Brief">' + tag + escHtml(it.name) + "</span>" +
           '<div class="gsr-bar-track"><div class="gsr-bar-fill" style="' + fillStyle + '"></div></div>' +
           '<span class="gsr-bar-val" style="color:' + (hasSkill ? "#6ee7b7" : "#fde68a") + '">' + escHtml(it.pct) + "% (" + escHtml(it.count) + ")</span>" +
         "</div>"
@@ -1144,6 +1144,10 @@
         "</div>"
       : "";
 
+    window.GSR_SKILL_GAP_LOOKUP = {};
+    allGaps.forEach((item) => {
+      if (item && item.name) window.GSR_SKILL_GAP_LOOKUP[String(item.name).toLowerCase()] = item;
+    });
     const gapsHtml = shownGaps.length
       ? shownGaps.map((g) => {
           const isAdapt = g.status === "adaptable";
@@ -1160,6 +1164,8 @@
               '<div class="gsr-sg-item-head">' +
                 '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">' +
                   '<span class="gsr-sg-name">' + escHtml(g.name) + "</span>" +
+                  '<button type="button" class="gsr-sp-trigger" data-pathway-skill="' + escHtml(g.name) + '" data-pathway-count="' + escHtml(g.roles_count || 0) + '" data-pathway-pct="' + escHtml(g.pct_of_market || 0) + '" data-pathway-cat="' + escHtml(g.category || "Skill") + '">Pathway \u2197</button>' +
+                  (window.GSRSkillPathways && typeof window.GSRSkillPathways.formatProgressBadge === "function" ? window.GSRSkillPathways.formatProgressBadge(g.name) : "") +
                   '<span class="gsr-sg-tag cat">' + escHtml(g.category || "Skill") + "</span>" +
                   '<span class="gsr-sg-tag ' + (isAdapt ? "adapt" : "gap") + '">' + (isAdapt ? "Adaptable / Bridgeable" : "Direct Gap") + "</span>" +
                   (isLeak ? '<span class="gsr-sg-tag leak">Tailoring Leak \u00b7 In: ' + escHtml(holderNames) + "</span>" : "") +
@@ -1194,7 +1200,7 @@
           const w = Math.max(6, Math.min(100, Math.round((Number(s.pct_of_market || 0) / ceil) * 100)));
           return (
             '<div class="gsr-bar-row">' +
-              '<span class="gsr-bar-name" title="' + escHtml(s.name) + '"><span style="color:#34d399;margin-right:4px">\u2713</span>' + escHtml(s.name) + "</span>" +
+              '<span class="gsr-bar-name gsr-sp-clickable" data-pathway-skill="' + escHtml(s.name) + '" data-pathway-count="' + escHtml(s.roles_count || 0) + '" data-pathway-pct="' + escHtml(s.pct_of_market || 0) + '" title="' + escHtml(s.name) + ' -- Click for Learning Pathway"><span style="color:#34d399;margin-right:4px">\u2713</span>' + escHtml(s.name) + "</span>" +
               '<div class="gsr-bar-track"><div class="gsr-bar-fill" style="width:' + w + '%;background:linear-gradient(90deg,#059669,#34d399)"></div></div>' +
               '<span class="gsr-bar-val" style="color:#6ee7b7">' + escHtml(s.pct_of_market) + "% (" + escHtml(s.roles_count) + ")</span>" +
             "</div>"
@@ -1294,6 +1300,11 @@
       paintSkillGapPane(pane, buildClientFallbackSkillGap());
     });
   }
+
+  window.addEventListener("gsr-skill-pathway-updated", function () {
+    const gPane = document.getElementById("gsrSkillGapTabPane");
+    if (gPane && gPane.style.display === "flex" && sgState.data) paintSkillGapPane(gPane, sgState.data);
+  });
 
   function openSkillGap() {
     loadTelemetry(false).finally(() => {

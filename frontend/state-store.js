@@ -25,7 +25,8 @@
     "gsr_suitability_gates_v2",
     "gsr_display_prefs_v1",
     "gsr_urgency_filter_v1",
-    "gsr_workspace_prefs_v1"
+    "gsr_workspace_prefs_v1",
+    "gsr_skill_pathways_v1"
   ];
   const MANAGED_SET = new Set(MANAGED_KEYS);
 
