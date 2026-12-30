@@ -699,7 +699,7 @@
         color: var(--gsr-text-primary); transition: background 0.12s ease;
       }
       .gsr-sp-trigger:hover {
-        background: linear-gradient(135deg, var(--gsr-accent), var(--gsr-accent-2));
+        background-color: var(--gsr-accent); background-image: linear-gradient(135deg, var(--gsr-accent), var(--gsr-accent-2));
         color: var(--gsr-accent-on-fill);
       }
       .gsr-sp-prog-pill {
@@ -776,7 +776,7 @@
         color: var(--gsr-text-primary);
       }
       .gsr-sp-seg button.active {
-        background: linear-gradient(135deg, var(--gsr-accent), var(--gsr-accent-2));
+        background-color: var(--gsr-accent); background-image: linear-gradient(135deg, var(--gsr-accent), var(--gsr-accent-2));
         border-color: var(--gsr-accent-border); color: var(--gsr-accent-on-fill);
       }
       #gsrSpNotes {
@@ -804,7 +804,7 @@
         border: 1px solid var(--gsr-border-strong); background: var(--gsr-bg-surface); color: var(--gsr-text-primary);
       }
       .gsr-sp-btn.primary {
-        background: linear-gradient(135deg, var(--gsr-accent), var(--gsr-accent-2));
+        background-color: var(--gsr-accent); background-image: linear-gradient(135deg, var(--gsr-accent), var(--gsr-accent-2));
         border-color: var(--gsr-accent-border); color: var(--gsr-accent-on-fill);
       }
       .gsr-sp-role-row { display: flex; flex-wrap: wrap; gap: 5px; }
