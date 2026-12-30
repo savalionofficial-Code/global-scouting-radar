@@ -94,7 +94,10 @@
       color: var(--gsr-accent, #7c3aed);
     }
     html[data-gsr-polarity="dark"] .brand-kicker {
-      color: color-mix(in srgb, var(--gsr-accent, #7c3aed) 50%, #ffffff 50%);
+      color: #c4b5fd;
+    }
+    html[data-gsr-polarity="light"] .brand-kicker {
+      color: #6d28d9;
     }
     .brand-title {
       margin: 0;
@@ -224,14 +227,43 @@
   <script>
     (function () {
       "use strict";
-      try {
-        const params = new URLSearchParams(window.location.search || "");
-        const qSkin = params.get("skin");
-        if (qSkin && window.GSRThemeEngine && window.GSRThemeEngine.SKIN_INDEX && window.GSRThemeEngine.SKIN_INDEX[qSkin]) {
-          const sk = window.GSRThemeEngine.SKIN_INDEX[qSkin];
-          window.GSRThemeEngine.applyPrefs({ theme: sk.theme, skin: sk.id, pattern_intensity: "balanced" }, { persistLocal: false });
-        }
-      } catch (_) {}
+      const params = new URLSearchParams(window.location.search || "");
+      const qSkin = (params.get("skin") || "").trim().toLowerCase();
+      const qReduced = params.get("reduced") === "1";
+      let lockCount = 0;
+
+      function applyQuerySkin() {
+        if (!qSkin || lockCount > 4) return;
+        try {
+          const eng = window.GSRThemeEngine;
+          const sk = eng && eng.SKIN_INDEX && eng.SKIN_INDEX[qSkin];
+          if (!sk) return;
+          if (document.documentElement.getAttribute("data-gsr-skin") === sk.id) return;
+          lockCount++;
+          const prefs = {
+            theme: sk.theme,
+            skin: sk.id,
+            pattern_intensity: "balanced",
+            sync_map_basemap: false,
+            reduced_effects: qReduced
+          };
+          if (typeof eng.previewPrefs === "function") {
+            eng.previewPrefs(prefs);
+          } else if (typeof eng.applyPrefs === "function") {
+            eng.applyPrefs(prefs, { persistLocal: false });
+          } else {
+            document.documentElement.setAttribute("data-gsr-theme", sk.theme);
+            document.documentElement.setAttribute("data-gsr-skin", sk.id);
+            document.documentElement.setAttribute("data-gsr-polarity", sk.polarity || "dark");
+          }
+        } catch (_) {}
+      }
+
+      applyQuerySkin();
+      if (qSkin) {
+        window.addEventListener("gsr-theme-changed", applyQuerySkin);
+        document.addEventListener("DOMContentLoaded", applyQuerySkin);
+      }
 
       const stageEl = document.getElementById("gsrSplashStage");
       const pctEl = document.getElementById("gsrSplashPct");

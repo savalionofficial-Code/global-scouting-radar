@@ -2609,7 +2609,9 @@ def main() -> None:
 
     if show_splash:
         sx, sy = compute_splash_position(SPLASH_W, SPLASH_H)
-        splash_url = f"http://127.0.0.1:{local_port}/{SPLASH_HTML_FILENAME}"
+        splash_skin = urllib.parse.quote(str(boot_ui_prefs.get("skin") or "plain_purple"))
+        splash_red = "1" if boot_ui_prefs.get("reduced_effects") else "0"
+        splash_url = f"http://127.0.0.1:{local_port}/{SPLASH_HTML_FILENAME}?skin={splash_skin}&reduced={splash_red}"
         controller._splash_started_at = _time.monotonic()
         controller.splash_window = webview.create_window(
             title=APP_NAME,
