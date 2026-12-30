@@ -502,11 +502,14 @@
       '<div class="gsr-ds-tabs">' +
         '<button type="button" class="gsr-ds-tab' + (state.activeTab === "appearance" ? " active" : "") + '" id="gsrDsTabAppearance">Appearance (5\u00d75)</button>' +
         '<button type="button" class="gsr-ds-tab' + (state.activeTab === "workspace" ? " active" : "") + '" id="gsrDsTabWorkspace">Workspace &amp; Tools</button>' +
+        '<button type="button" class="gsr-ds-tab' + (state.activeTab === "motion" ? " active" : "") + '" id="gsrDsTabMotion">Motion &amp; Transitions</button>' +
       "</div>" +
       '<div class="gsr-ds-body">' +
         (state.activeTab === "workspace" && window.GSRWorkspace && typeof window.GSRWorkspace.renderSettingsTabHtml === "function"
           ? window.GSRWorkspace.renderSettingsTabHtml()
-          : ('<div class="gsr-ds-controls">' +
+          : (state.activeTab === "motion" && window.GSRMotion && typeof window.GSRMotion.renderSettingsTabHtml === "function"
+            ? window.GSRMotion.renderSettingsTabHtml()
+            : ('<div class="gsr-ds-controls">' +
           '<div class="gsr-ds-ctrl-group">' +
             "<span>Pattern Intensity:</span>" + (state.draft.theme === "plain" ? '<span style="font-size:10px;color:var(--gsr-text-muted);font-weight:600">(Textured themes)</span>' : "") +
             '<div class="gsr-ds-seg">' +
@@ -520,19 +523,20 @@
             '<label class="gsr-ds-toggle"><input type="checkbox" id="gsrDsReducedCb"' + (state.draft.reduced_effects ? " checked" : "") + " /> Reduced Blur (Low-GPU)</label>" +
           "</div>" +
         "</div>" +
-        rowsHtml)) +
+        rowsHtml))) +
       "</div>" +
       '<div class="gsr-ds-ftr">' +
         '<div class="gsr-ds-status">' +
-          "<span>" + (state.activeTab === "workspace" ? "Workspace layout &amp; pinned modules auto-save to <b>user_store.json</b>" : statusLine) + "</span>" +
+          "<span>" + (state.activeTab === "workspace" ? "Workspace layout &amp; pinned modules auto-save to <b>user_store.json</b>" : (state.activeTab === "motion" ? "Motion styles &amp; boot splash auto-save to <b>user_store.json</b>" : statusLine)) + "</span>" +
           '<span id="gsrDsToastInline" class="gsr-ds-toast-inline' + (state.toastMsg ? (" show " + state.toastKind) : "") + '">' + esc(state.toastMsg) + "</span>" +
         "</div>" +
         '<div class="gsr-ds-ftr-acts">' +
-          '<button type="button" class="gsr-ds-btn' + (state.activeTab === "workspace" ? " gsr-ws-hidden" : "") + '" id="gsrDsResetBtn">Reset Default</button>' +
-          '<button type="button" class="gsr-ds-btn' + (state.activeTab === "workspace" ? " gsr-ws-hidden" : "") + '" id="gsrDsRevertBtn"' + (state.dirty ? "" : " disabled") + ">Revert</button>" +
-          '<button type="button" class="gsr-ds-btn primary' + (state.activeTab === "workspace" ? " gsr-ws-hidden" : "") + '" id="gsrDsSaveBtn">' + (state.dirty ? "Save as Default" : "Saved \u2713") + "</button>" +
+          '<button type="button" class="gsr-ds-btn' + (state.activeTab !== "appearance" ? " gsr-ws-hidden" : "") + '" id="gsrDsResetBtn">Reset Default</button>' +
+          '<button type="button" class="gsr-ds-btn' + (state.activeTab !== "appearance" ? " gsr-ws-hidden" : "") + '" id="gsrDsRevertBtn"' + (state.dirty ? "" : " disabled") + ">Revert</button>" +
+          '<button type="button" class="gsr-ds-btn primary' + (state.activeTab !== "appearance" ? " gsr-ws-hidden" : "") + '" id="gsrDsSaveBtn">' + (state.dirty ? "Save as Default" : "Saved \u2713") + "</button>" +
           '<button type="button" class="gsr-ds-btn' + (state.activeTab === "workspace" ? "" : " gsr-ws-hidden") + '" id="gsrDsWsResetBtn">Reset to Focused</button>' +
-          '<button type="button" class="gsr-ds-btn primary' + (state.activeTab === "workspace" ? "" : " gsr-ws-hidden") + '" id="gsrDsWsDoneBtn">Done</button>' +
+          '<button type="button" class="gsr-ds-btn' + (state.activeTab === "motion" ? "" : " gsr-ws-hidden") + '" id="gsrDsMoResetBtn">Reset Motion</button>' +
+          '<button type="button" class="gsr-ds-btn primary' + (state.activeTab !== "appearance" ? "" : " gsr-ws-hidden") + '" id="gsrDsWsDoneBtn">Done</button>' +
         "</div>" +
       "</div>";
 
@@ -557,6 +561,13 @@
     const tabWs = document.getElementById("gsrDsTabWorkspace");
     if (tabApp) tabApp.onclick = () => { state.activeTab = "appearance"; renderModal(); };
     if (tabWs) tabWs.onclick = () => { state.activeTab = "workspace"; renderModal(); };
+    const tabMo = document.getElementById("gsrDsTabMotion");
+    if (tabMo) tabMo.onclick = () => { state.activeTab = "motion"; renderModal(); };
+    if (state.activeTab === "motion" && window.GSRMotion && typeof window.GSRMotion.bindSettingsTabEvents === "function") {
+      window.GSRMotion.bindSettingsTabEvents(modal.querySelector(".gsr-ds-body"), renderModal);
+    }
+    const moResetBtn = document.getElementById("gsrDsMoResetBtn");
+    if (moResetBtn) moResetBtn.onclick = () => { if (window.GSRMotion) { window.GSRMotion.resetPrefs(); renderModal(); } };
     if (state.activeTab === "workspace" && window.GSRWorkspace && typeof window.GSRWorkspace.bindSettingsTabEvents === "function") {
       window.GSRWorkspace.bindSettingsTabEvents(modal.querySelector(".gsr-ds-body"), renderModal);
     }
@@ -643,6 +654,11 @@
 
   function openWorkspaceTab() {
     state.activeTab = "workspace";
+    openModal(true);
+  }
+
+  function openMotionTab() {
+    state.activeTab = "motion";
     openModal(true);
   }
 
@@ -747,6 +763,7 @@
 
   window.GSRDisplaySettings = {
     openWorkspaceTab: openWorkspaceTab,
+    openMotionTab: openMotionTab,
     open: openModal,
     close: () => closeModal(true),
     center: centerModal

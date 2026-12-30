@@ -4,6 +4,7 @@
   <link rel="stylesheet" href="theme-tokens.css" />
   <script src="state-store.js"></script>
   <script src="theme-engine.js"></script>
+  <script src="motion-engine.js"></script>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Global Scouting Radar -- Companion</title>
@@ -220,9 +221,32 @@
       box-shadow: 0 6px 18px rgba(0,0,0,0.6);
     }
     #gsrWidgetToast.show { opacity: 1; }
+    html.transparent-cutout, body.transparent-cutout {
+      background: transparent !important;
+      background-image: none !important;
+    }
+    body.transparent-cutout {
+      padding: 8px;
+    }
+    #gsrWidgetFrame {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      border-radius: 12px;
+    }
+    body.transparent-cutout #gsrPillView,
+    body.transparent-cutout #gsrCockpitView {
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.44), 0 0 0 1px var(--gsr-border-strong, rgba(167, 139, 250, 0.36));
+    }
+    html[data-gsr-polarity="light"] body.transparent-cutout #gsrPillView,
+    html[data-gsr-polarity="light"] body.transparent-cutout #gsrCockpitView {
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.22), 0 0 0 1px var(--gsr-border-strong, rgba(15, 23, 42, 0.16));
+    }
   </style>
 </head>
 <body>
+  <script>(function(){try{if(new URLSearchParams(location.search).get("cutout")==="1"){document.documentElement.classList.add("transparent-cutout");document.body.classList.add("transparent-cutout");}}catch(_){}})();</script>
+  <div id="gsrWidgetFrame">
   <div id="gsrPillView">
     <div class="pill-drag pywebview-drag-region" id="gsrPillDrag" title="Drag to reposition or double-click to expand">
       <span class="health-dot" id="gsrPillDot"></span>
@@ -265,5 +289,6 @@
 
   <div id="gsrWidgetToast"></div>
   <script src="widget-cockpit.js" defer></script>
+  </div>
 </body>
 </html>

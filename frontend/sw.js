@@ -3,7 +3,7 @@
  * ============================================================================ */
 "use strict";
 
-const SHELL_CACHE = "gsr-shell-v38";
+const SHELL_CACHE = "gsr-shell-v39";
 const DATA_CACHE = "gsr-data-v1";
 const TILE_CACHE = "gsr-tiles-v1";
 const MAX_TILES = 180;
@@ -33,6 +33,7 @@ const APP_SHELL_URLS = [
   "./theme-tokens.css",
   "./state-store.js",
   "./theme-engine.js",
+  "./motion-engine.js",
   "./display-settings.js",
   "./workspace-chrome.js",
   "./skill-pathways.js",

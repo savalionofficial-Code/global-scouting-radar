@@ -1848,3 +1848,43 @@ def test_boot_splash_and_brand_assets_wired() -> None:
 
     p_max = ns["compute_splash_timing"](4600, min_ms=1200, max_ms=4500, widget_ready=False)
     assert p_max["ready_to_close"] is True and p_max["reason"] == "max_timeout"
+
+def test_pluggable_motion_engine_cutout_and_settings_tab_wired() -> None:
+    from pathlib import Path as _Path
+
+    root = _Path(__file__).resolve().parent.parent
+    mo_p = root / "frontend" / "motion-engine.js"
+    assert mo_p.exists(), "frontend/motion-engine.js missing"
+    mo_txt = mo_p.read_text(encoding="utf-8")
+    for tok in (
+        "window.GSRMotion",
+        "gsr_motion_prefs_v1",
+        "registerEntrancePack",
+        "registerSplashPack",
+        '"cuboid_monolith"',
+        '"radar_iris"',
+        '"tactical_grid"',
+        '"glass_dissolve"',
+        '"radar_discovery"',
+        "NODE_KEY_PALETTE",
+        "gsrCuboidRise",
+        "renderSettingsTabHtml",
+    ):
+        assert tok in mo_txt, f"Missing {tok} in frontend/motion-engine.js"
+
+    assert '"gsr_motion_prefs_v1"' in (root / "frontend" / "state-store.js").read_text(encoding="utf-8")
+    da_txt = (root / "desktop" / "desktop_app.py").read_text(encoding="utf-8")
+    for tok in ('"gsr_motion_prefs_v1"', "transparent=True", "shadow=False", "gsr-play-entrance", "def preview_motion_entrance("):
+        assert tok in da_txt, f"Missing {tok} in desktop/desktop_app.py"
+
+    sp_txt = (root / "frontend" / "splash.html").read_text(encoding="utf-8")
+    assert "gsrDiscoveryCanvas" in sp_txt and "#22d3ee" in sp_txt and "#e879f9" in sp_txt
+
+    w_txt = (root / "frontend" / "widget.html").read_text(encoding="utf-8")
+    assert 'src="motion-engine.js"' in w_txt and "transparent-cutout" in w_txt and "gsrWidgetFrame" in w_txt
+
+    ds_txt = (root / "frontend" / "display-settings.js").read_text(encoding="utf-8")
+    assert "gsrDsTabMotion" in ds_txt and "openMotionTab" in ds_txt
+
+    assert 'src="motion-engine.js"' in (root / "frontend" / "global-scouting-map.html").read_text(encoding="utf-8")
+    assert '"./motion-engine.js"' in (root / "frontend" / "sw.js").read_text(encoding="utf-8")

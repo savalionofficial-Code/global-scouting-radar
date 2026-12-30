@@ -51,8 +51,9 @@ HTML_FILENAME = "global-scouting-map.html"
 WIDGET_HTML_FILENAME = "widget.html"
 DEFAULT_LOCAL_PORT = 18472  # Fixed port preserves shared WebView2 localStorage across restarts
 
-WIDGET_COLLAPSED_W, WIDGET_COLLAPSED_H = 304, 46
-WIDGET_EXPANDED_W, WIDGET_EXPANDED_H = 408, 560
+WIDGET_CUTOUT_PAD = 8
+WIDGET_COLLAPSED_W, WIDGET_COLLAPSED_H = 320, 62
+WIDGET_EXPANDED_W, WIDGET_EXPANDED_H = 424, 576
 
 DEFAULT_FEED_URL = (
     "https://savalionofficial-code.github.io/global-scouting-radar/data/opportunities.json"
@@ -72,8 +73,8 @@ STATE_PATH = APP_DATA_DIR / "state.json"
 OUTREACH_SYNC_PATH = APP_DATA_DIR / "outreach_sync.json"
 USER_STORE_PATH = APP_DATA_DIR / "user_store.json"
 SPLASH_HTML_FILENAME = "splash.html"
-SPLASH_W = 420
-SPLASH_H = 250
+SPLASH_W = 460
+SPLASH_H = 290
 ICON_PATH = APP_DATA_DIR / "radar_icon.png"
 WEBVIEW_STORAGE_DIR = APP_DATA_DIR / "webview_storage"
 WEBVIEW_STORAGE_DIR.mkdir(parents=True, exist_ok=True)
@@ -509,6 +510,7 @@ USER_STORE_ALLOWED_KEYS: tuple[str, ...] = (
     "gsr_urgency_filter_v1",
     "gsr_workspace_prefs_v1",
     "gsr_skill_pathways_v1",
+    "gsr_motion_prefs_v1",
 )
 USER_STORE_ALLOWED_SET = set(USER_STORE_ALLOWED_KEYS)
 
@@ -1304,9 +1306,20 @@ class ScoutingRadarController:
     def show_full_app(self, *_: Any, open_health: bool = False) -> None:
         if not self.full_window:
             return
+        was_hidden = not self.full_visible
+        if was_hidden:
+            try:
+                self.full_window.evaluate_js("window.GSRMotion && window.GSRMotion.prepareEntrance && window.GSRMotion.prepareEntrance('map');")
+            except Exception:
+                pass
         self.full_window.show()
         self.full_window.restore()
         self.full_visible = True
+        if was_hidden:
+            try:
+                self.full_window.evaluate_js("window.dispatchEvent(new CustomEvent('gsr-play-entrance', { detail: { target: 'map' } }));")
+            except Exception:
+                pass
         if open_health:
             cov_url = resolve_coverage_url(self.config)
             try:
@@ -1871,8 +1884,13 @@ class ScoutingRadarController:
             _time.sleep(0.18)
         if reveal_widget and not self.is_quitting and self.widget_window is not None:
             try:
+                self.widget_window.evaluate_js("window.GSRMotion && window.GSRMotion.prepareEntrance && window.GSRMotion.prepareEntrance('widget');")
+            except Exception:
+                pass
+            try:
                 self.widget_window.show()
                 self.widget_visible = True
+                self.widget_window.evaluate_js("window.dispatchEvent(new CustomEvent('gsr-play-entrance', { detail: { target: 'widget' } }));")
             except Exception:
                 pass
         if sw is not None:
@@ -1898,6 +1916,16 @@ class ScoutingRadarController:
                 break
             self._widget_loaded.wait(timeout=min(0.12, max(0.03, plan["remaining_ms"] / 1000.0)))
         self.dismiss_splash(reveal_widget=not self.is_quitting)
+
+    def preview_motion_entrance(self, style_id: str = "") -> dict[str, Any]:
+        sid = str(style_id or "").strip().lower()
+        if self.widget_window is not None and self.widget_visible:
+            payload = json.dumps({"target": "widget", "force": True, "styleId": sid or None})
+            try:
+                self.widget_window.evaluate_js(f"window.dispatchEvent(new CustomEvent('gsr-play-entrance', {{ detail: {payload} }}));")
+            except Exception:
+                pass
+        return {"ok": True}
 
     def quit_app(self, *_: Any) -> None:
         self.is_quitting = True
@@ -2213,6 +2241,9 @@ class DesktopJSBridge:
     def trigger_outreach_digest(self) -> dict[str, Any]:
         summary = self._ctrl.check_outreach_alerts(force_digest=True)
         return {"ok": True, "summary": summary}
+
+    def preview_motion_entrance(self, style_id: str = "") -> dict[str, Any]:
+        return self._ctrl.preview_motion_entrance(style_id)
 
     def notify_crm_updated(self, source: str = "main") -> dict[str, Any]:
         try:
@@ -2599,19 +2630,26 @@ def main() -> None:
     import time as _time
 
     boot_ui_prefs = load_ui_prefs_file()
+    boot_store_doc = load_user_store_file()
+    boot_motion = (boot_store_doc.get("data") or {}).get("gsr_motion_prefs_v1")
+    if not isinstance(boot_motion, dict):
+        boot_motion = {}
+    splash_style = str(boot_motion.get("splash_style") or "radar_discovery").strip().lower()
     splash_bg = resolve_splash_bg_hex(boot_ui_prefs)
     show_splash = (
         bool(config.get("show_boot_splash", True))
+        and splash_style != "off"
         and local_port is not None
         and (frontend_dir / SPLASH_HTML_FILENAME).exists()
     )
-    splash_min_ms = max(400, min(3500, int(config.get("boot_splash_min_ms", 1200) or 1200)))
+    splash_min_ms = max(400, min(3500, int(config.get("boot_splash_min_ms", 1450) or 1450)))
 
     if show_splash:
         sx, sy = compute_splash_position(SPLASH_W, SPLASH_H)
         splash_skin = urllib.parse.quote(str(boot_ui_prefs.get("skin") or "plain_purple"))
         splash_red = "1" if boot_ui_prefs.get("reduced_effects") else "0"
-        splash_url = f"http://127.0.0.1:{local_port}/{SPLASH_HTML_FILENAME}?skin={splash_skin}&reduced={splash_red}"
+        splash_st_q = urllib.parse.quote(splash_style)
+        splash_url = f"http://127.0.0.1:{local_port}/{SPLASH_HTML_FILENAME}?skin={splash_skin}&reduced={splash_red}&splash={splash_st_q}&cutout=1"
         controller._splash_started_at = _time.monotonic()
         controller.splash_window = webview.create_window(
             title=APP_NAME,
@@ -2622,15 +2660,16 @@ def main() -> None:
             y=sy,
             resizable=False,
             frameless=True,
+            transparent=True,
             easy_drag=False,
-            shadow=True,
+            shadow=False,
             on_top=True,
-            background_color=splash_bg,
         )
 
+    widget_cutout_url = f"{widget_url}{'&' if '?' in widget_url else '?'}cutout=1"
     controller.widget_window = webview.create_window(
         title=f"{APP_NAME} -- Companion",
-        url=widget_url,
+        url=widget_cutout_url,
         js_api=js_bridge,
         width=widget_w,
         height=widget_h,
@@ -2640,10 +2679,10 @@ def main() -> None:
         hidden=show_splash,
         resizable=False,
         frameless=True,
+        transparent=True,
         easy_drag=False,
-        shadow=True,
+        shadow=False,
         on_top=bool(config.get("widget_on_top", True)),
-        background_color=splash_bg,
     )
     controller.widget_window.events.closing += controller.on_widget_closing
     controller.widget_window.events.loaded += controller.on_widget_loaded

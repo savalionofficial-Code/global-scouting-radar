@@ -935,3 +935,55 @@ def test_boot_splash_renders_dark_and_light_with_wcag_contrast(browser, local_se
             assert console_errors == [], f"Console error(s) on splash ({skin_id}): {console_errors}"
         finally:
             ctx.close()
+
+def test_motion_engine_cuboid_entrance_settings_tab_and_extensibility(browser, local_server_url: str) -> None:
+    ctx, page, page_errors, _ = _new_smoke_page(browser)
+    try:
+        page.goto(f"{local_server_url}/global-scouting-map.html", wait_until="domcontentloaded")
+        page.wait_for_selector("#gsrDisplaySettingsBtn", state="visible", timeout=10000)
+
+        reg_ok = page.evaluate(
+            '() => window.GSRMotion.registerEntrancePack("custom_test_pack", { name: "Custom Pulse", desc: "Plugin test", durationMs: 300, render: () => ({ revealDelayMs: 60, totalMs: 120 }) })'
+        )
+        assert reg_ok is True
+
+        page.click("#gsrDisplaySettingsBtn")
+        page.wait_for_selector("#gsrDsTabMotion", state="visible", timeout=5000)
+        page.click("#gsrDsTabMotion")
+        page.wait_for_selector('[data-mo-entrance="cuboid_monolith"]', state="visible", timeout=4000)
+        assert page.locator('[data-mo-entrance="custom_test_pack"]').is_visible()
+
+        page.click("#gsrMoPreviewBtn")
+        page.wait_for_selector('#gsrMotionStage[data-motion-pack="cuboid_monolith"] .gsr-mc-bar', timeout=3000)
+        bar_count = page.locator("#gsrMotionStage .gsr-mc-bar").count()
+        assert bar_count >= 12, f"Expected >=12 slim cuboids on Full Map, got {bar_count}"
+        page.wait_for_selector("#gsrMotionStage", state="detached", timeout=3500)
+
+        page.click('[data-mo-entrance="radar_iris"]')
+        page.evaluate("() => window.GSRStore.flushNow()")
+        calls = page.evaluate("() => window.__gsrMockCalls")
+        patch_calls = [c for c in calls if c[0] == "patch_user_store"]
+        assert any("gsr_motion_prefs_v1" in (c[1] or {}) for c in patch_calls), (
+            f"Expected patch_user_store for gsr_motion_prefs_v1, got {patch_calls}"
+        )
+
+        page.click("#gsrDsMoResetBtn")
+        assert page.evaluate("() => window.GSRMotion.getPrefs().entrance_style") == "cuboid_monolith"
+        page.click("#gsrDsWsDoneBtn")
+
+        wctx, wpage, w_errors, _ = _new_smoke_page(browser, width=320, height=62)
+        try:
+            wpage.goto(f"{local_server_url}/widget.html?cutout=1", wait_until="domcontentloaded")
+            wpage.wait_for_selector("#gsrWidgetFrame", state="visible", timeout=6000)
+            assert "transparent-cutout" in (wpage.get_attribute("body", "class") or "")
+            wpage.evaluate('() => window.dispatchEvent(new CustomEvent("gsr-play-entrance", { detail: { target: "widget", force: true } }))')
+            wpage.wait_for_selector('#gsrMotionStage[data-motion-target="widget"] .gsr-mc-bar', timeout=3000)
+            assert wpage.locator("#gsrMotionStage .gsr-mc-bar").count() >= 8
+            wpage.wait_for_selector("#gsrMotionStage", state="detached", timeout=3500)
+            assert w_errors == [], f"Uncaught pageerror(s) on cutout widget: {w_errors}"
+        finally:
+            wctx.close()
+
+        assert page_errors == [], f"Uncaught pageerror(s): {page_errors}"
+    finally:
+        ctx.close()

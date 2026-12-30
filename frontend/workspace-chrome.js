@@ -635,6 +635,11 @@
         run: () => { const b = document.getElementById("gsrMarketIntelTopBtn"); if (b) b.click(); } },
       { id: "cmd_display",  label: "Settings: Appearance (5x5)",  sub: "Themes, Skins & Pattern Intensity", tag: "Settings",
         run: () => { if (window.GSRDisplaySettings) window.GSRDisplaySettings.open(); } },
+      { id: "cmd_motion",   label: "Settings: Motion & Transitions", sub: "Cuboid entrance, splash style & tempo", tag: "Settings",
+        run: () => {
+          if (window.GSRDisplaySettings && window.GSRDisplaySettings.openMotionTab) window.GSRDisplaySettings.openMotionTab();
+          else if (window.GSRDisplaySettings) window.GSRDisplaySettings.open();
+        } },
       { id: "cmd_ws",       label: "Settings: Workspace & Tools", sub: "Pin/unpin topbar modules & Backup JSON", tag: "Settings",
         run: () => {
           if (window.GSRDisplaySettings && window.GSRDisplaySettings.openWorkspaceTab) window.GSRDisplaySettings.openWorkspaceTab();
