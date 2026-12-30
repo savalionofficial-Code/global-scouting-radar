@@ -1144,6 +1144,32 @@ def test_basemap_persistence_single_row_unwrap_and_toolbar_studio(browser, local
             f"Expected gsr_toolbar_layout_v1 persisted to user_store, got {calls2}"
         )
 
+        hdr_box = page.locator("#gsrToolbarStudioPanel .gsr-ts-hdr").bounding_box()
+        p_before = page.locator("#gsrToolbarStudioPanel").bounding_box()
+        assert hdr_box and p_before
+        page.mouse.move(hdr_box["x"] + 30, hdr_box["y"] + hdr_box["height"] / 2)
+        page.mouse.down()
+        page.mouse.move(hdr_box["x"] + 150, hdr_box["y"] - 80, steps=6)
+        page.mouse.up()
+        p_after = page.locator("#gsrToolbarStudioPanel").bounding_box()
+        assert abs(p_after["x"] - p_before["x"]) > 40 or abs(p_after["y"] - p_before["y"]) > 30, (
+            f"Expected Customize Toolbar panel to drag cleanly, before={p_before}, after={p_after}"
+        )
+
+        rename_inp = page.locator(f'[data-ts-rename-fid="{fid}"]')
+        rename_inp.fill("Elite Scouts")
+        page.wait_for_timeout(80)
+        assert "Elite Scouts" in (page.locator(f'[data-ts-folder-id="{fid}"]').text_content() or "")
+
+        page.evaluate('(f) => { window.__gsrFolderRef = document.querySelector(`[data-ts-folder-id="${f}"]`); }', fid)
+        page.wait_for_timeout(320)
+        same_node = page.evaluate('(f) => window.__gsrFolderRef === document.querySelector(`[data-ts-folder-id="${f}"]`)', fid)
+        assert same_node is True, "Folder button DOM node was torn down & recreated (button flashing bug!)"
+
+        page.click("#gsrCvVaultBtn")
+        page.wait_for_timeout(100)
+        assert not page.locator("#gsrCvVaultBackdrop.open").is_visible(), "Edit Mode click should not trigger CV Vault modal"
+
         page.click("#gsrTsDoneBtn")
         page.wait_for_selector("#gsrToolbarStudioPanel.open", state="hidden", timeout=4000)
         page.click(f'[data-ts-folder-id="{fid}"]')

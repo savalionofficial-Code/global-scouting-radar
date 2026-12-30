@@ -600,7 +600,7 @@
       const customStudio = Boolean(
         window.GSRToolbarStudio &&
         typeof window.GSRToolbarStudio.getLayout === "function" &&
-        window.GSRToolbarStudio.getLayout().customized
+        (typeof window.GSRToolbarStudio.isCustomized === "function" ? window.GSRToolbarStudio.isCustomized() : window.GSRToolbarStudio.getLayout().customized)
       );
       MODULES.forEach((m) => {
         const el = resolveModuleEl(m);
@@ -615,9 +615,7 @@
         }
         if (!prefs.pinned[m.id] && m.id !== "health_pill") tuckedCount++;
       });
-      if (customStudio && window.GSRToolbarStudio && typeof window.GSRToolbarStudio.applyLayout === "function") {
-        window.GSRToolbarStudio.applyLayout();
-      }
+      // Toolbar Studio owns its own layout passes when customized (no circular call)
 
       const toolsBtn = document.getElementById("gsrWsToolsBtn");
       if (toolsBtn) {
@@ -628,7 +626,7 @@
       }
 
       const topbar = document.querySelector(".topbar");
-      if (topbar) {
+      if (topbar && !customStudio) {
         const wasCompact = topbar.classList.contains("gsr-topbar-compact");
         if (wasCompact) topbar.classList.remove("gsr-topbar-compact");
         const needCompact = topbar.clientWidth > 0 && topbar.scrollWidth > topbar.clientWidth + 4;

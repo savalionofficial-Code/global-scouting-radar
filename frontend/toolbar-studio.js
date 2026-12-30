@@ -1,10 +1,11 @@
 ﻿/* ============================================================================
- * Global Scouting Radar -- Custom Toolbar & Dock Studio
+ * Global Scouting Radar -- Custom Toolbar & Dock Studio (v2)
  * Browser + Photoshop / Substance Painter inspired layout editor:
- *  - Drag & drop buttons across 4 docks: Top, Left Rail, Right Rail, Bottom
- *  - Auto-orientation: horizontal pills (Top/Bottom) <-> vertical rails (Left/Right)
- *  - Custom collapsible Folders (create, rename, delete, drop buttons inside)
- *  - Named Workspace Presets & full persistence via gsr_toolbar_layout_v1 (GSRStore)
+ *  - Zero-thrash signature-guarded DOM updates (eliminates button fighting/flashing)
+ *  - Draggable floating Customize panel (grab header grip to reposition anywhere)
+ *  - Inline Folder creation, live renaming, dock assignment & 1-click/drag nesting
+ *  - Capture-phase click lock in Edit Mode so dragging never triggers modals
+ *  - Full persistence via gsr_toolbar_layout_v1 (GSRStore / user_store.json)
  * ============================================================================ */
 (function initGsrToolbarStudio() {
   "use strict";
@@ -86,7 +87,7 @@
         bottom: []
       },
       folders: {
-        folder_analytics: { id: "folder_analytics", name: "Analytics", items: ["market_intel", "calendar", "priority", "fit_gates"] },
+        folder_analytics: { id: "folder_analytics", name: "Analytics",  items: ["market_intel", "calendar", "priority", "fit_gates"] },
         folder_layers:    { id: "folder_layers",    name: "Map Layers", items: ["basemap", "globe", "commute", "stack_filter", "pp_overlay"] }
       }
     }
@@ -96,6 +97,9 @@
   let dragPayload = null;
   let openFolderId = null;
   let applyTimer = null;
+  let lastAppliedSig = "";
+  let isApplying = false;
+  let panelPos = null;
 
   function esc(s) {
     return String(s == null ? "" : s)
@@ -134,7 +138,7 @@
       });
       out.folders[cleanId] = {
         id: cleanId,
-        name: String(f.name || "Folder").trim().slice(0, 22) || "Folder",
+        name: String(f.name || "Folder").trim().slice(0, 24) || "Folder",
         items: cleanItems
       };
     });
@@ -175,7 +179,12 @@
     return cloneLayout(DEFAULT_LAYOUT);
   }
 
-  function saveLayout(nextLayout) {
+  function isCustomized() {
+    return Boolean(editMode || getLayout().customized);
+  }
+
+  function saveLayout(nextLayout, opts) {
+    const options = (opts && typeof opts === "object") ? opts : {};
     const norm = normalizeLayout(nextLayout);
     try {
       if (window.GSRStore && typeof window.GSRStore.set === "function") {
@@ -184,7 +193,11 @@
         localStorage.setItem(STORE_KEY, JSON.stringify(norm));
       }
     } catch (_) {}
-    applyLayout(norm);
+    if (options.skipDomApply) {
+      lastAppliedSig = computeSig(norm);
+    } else {
+      applyLayout(norm, { force: true, skipPanelRerender: Boolean(options.skipPanelRerender) });
+    }
     try {
       window.dispatchEvent(new CustomEvent("gsr-toolbar-layout-updated", { detail: norm }));
     } catch (_) {}
@@ -194,7 +207,23 @@
   function resetLayout() {
     const def = cloneLayout(DEFAULT_LAYOUT);
     def.customized = false;
-    return saveLayout(def);
+    lastAppliedSig = "";
+    const out = saveLayout(def);
+    const topHost = document.querySelector(".topbar .top-actions") || document.querySelector(".topbar");
+    if (topHost) {
+      ITEM_CATALOG.forEach((spec) => {
+        const node = resolveItemEl(spec.id);
+        if (node) {
+          node.classList.remove("gsr-ws-hidden", "gsr-ts-pool-hidden");
+          node.style.display = "";
+          topHost.appendChild(node);
+        }
+      });
+    }
+    if (window.GSRWorkspace && typeof window.GSRWorkspace.apply === "function") {
+      setTimeout(() => window.GSRWorkspace.apply(), 20);
+    }
+    return out;
   }
 
   function applyPreset(presetKey) {
@@ -202,7 +231,7 @@
     if (!p) return getLayout();
     return saveLayout({
       version: 1,
-      customized: presetKey !== "single_row",
+      customized: presetKey !== "single_row" || editMode,
       docks: cloneLayout(p.docks),
       folders: cloneLayout(p.folders || {})
     });
@@ -221,6 +250,13 @@
     Object.keys(layout.folders).forEach((fid) => {
       layout.folders[fid].items = layout.folders[fid].items.filter((x) => x !== entryId);
     });
+  }
+
+  function findFolderDock(layout, folderId) {
+    for (let i = 0; i < DOCK_IDS.length; i++) {
+      if (layout.docks[DOCK_IDS[i]].includes(folderId)) return DOCK_IDS[i];
+    }
+    return "top";
   }
 
   function moveEntryToDock(entryId, targetDock, insertIndex) {
@@ -247,6 +283,14 @@
     return saveLayout(layout);
   }
 
+  function removeItemFromFolder(itemId, folderId) {
+    const layout = getLayout();
+    if (!layout.folders[folderId]) return layout;
+    layout.customized = true;
+    layout.folders[folderId].items = layout.folders[folderId].items.filter((x) => x !== itemId);
+    return saveLayout(layout);
+  }
+
   function removeItemToTray(entryId) {
     const layout = getLayout();
     layout.customized = true;
@@ -259,7 +303,7 @@
 
   function createFolder(name, dockId) {
     const layout = getLayout();
-    const cleanName = String(name || "").trim().slice(0, 22) || ("Folder " + (Object.keys(layout.folders).length + 1));
+    const cleanName = String(name || "").trim().slice(0, 24) || ("Folder " + (Object.keys(layout.folders).length + 1));
     const fid = "folder_" + Date.now().toString(36) + "_" + Math.floor(Math.random() * 999);
     layout.customized = true;
     layout.folders[fid] = { id: fid, name: cleanName, items: [] };
@@ -269,14 +313,20 @@
     return fid;
   }
 
-  function renameFolder(folderId, newName) {
+  function renameFolder(folderId, newName, opts) {
     const layout = getLayout();
     if (!layout.folders[folderId]) return layout;
-    const clean = String(newName || "").trim().slice(0, 22);
+    const clean = String(newName || "").trim().slice(0, 24);
     if (!clean) return layout;
     layout.customized = true;
     layout.folders[folderId].name = clean;
-    return saveLayout(layout);
+    const liveBtn = document.querySelector('.gsr-ts-folder-btn[data-ts-folder-id="' + folderId + '"]');
+    if (liveBtn) {
+      const lblSpan = liveBtn.querySelector(".gsr-ts-folder-lbl");
+      if (lblSpan) lblSpan.textContent = "\uD83D\uDCC1 " + clean;
+      liveBtn.title = clean + " (" + layout.folders[folderId].items.length + " tools)";
+    }
+    return saveLayout(layout, { skipDomApply: Boolean(opts && opts.inlineLive) });
   }
 
   function deleteFolder(folderId) {
@@ -300,11 +350,22 @@
     return s;
   }
 
+  function computeSig(layout) {
+    return JSON.stringify(layout) + "|edit=" + (editMode ? "1" : "0");
+  }
+
   function injectStyles() {
     if (document.getElementById("gsrToolbarStudioStyles")) return;
     const st = document.createElement("style");
     st.id = "gsrToolbarStudioStyles";
     st.textContent = `
+      body.gsr-toolbar-customized .topbar .top-actions {
+        overflow-x: visible !important;
+        flex-wrap: wrap !important;
+        justify-content: flex-start !important;
+        gap: 6px !important;
+      }
+
       .gsr-dock-rail {
         display: none;
         background-color: var(--gsr-bg-elevated, #12121e);
@@ -378,17 +439,18 @@
         background-color: var(--gsr-accent-soft, rgba(124,58,237,0.22));
       }
       .gsr-ts-folder-cnt {
-        font-size: 9.5px; opacity: 0.8; padding: 0 4px; border-radius: 999px;
+        font-size: 9.5px; opacity: 0.85; padding: 0 5px; border-radius: 999px;
         background: var(--gsr-pill-bg); border: 1px solid var(--gsr-pill-border);
       }
       #gsrTsFolderPopover {
         position: fixed; z-index: 10550; display: none;
-        min-width: 190px; max-width: 280px; padding: 8px;
+        min-width: 200px; max-width: 290px; padding: 9px;
         border-radius: 10px;
         background-color: var(--gsr-bg-modal, #12121e);
         background-image: var(--gsr-surface-overlay, none);
         border: 1.5px solid var(--gsr-border-strong, rgba(167,139,250,0.45));
         box-shadow: var(--gsr-shadow-modal, 0 14px 32px rgba(0,0,0,0.5));
+        color: var(--gsr-text-primary, #f8fafc);
         flex-direction: column; gap: 6px;
       }
       #gsrTsFolderPopover.open { display: flex; }
@@ -429,8 +491,9 @@
       body.gsr-toolbar-editing .gsr-dock-rail:not(.has-items) .gsr-dock-empty-hint { display: block; }
 
       #gsrToolbarStudioPanel {
-        position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
-        z-index: 10620; width: min(760px, 94vw);
+        position: fixed;
+        bottom: 52px; left: 50%; transform: translateX(-50%);
+        z-index: 10620; width: min(740px, 92vw);
         background-color: var(--gsr-bg-modal, #12121e);
         background-image: var(--gsr-surface-overlay, none);
         border: 1.5px solid var(--gsr-accent-border, #a78bfa);
@@ -439,13 +502,24 @@
         display: none; flex-direction: column; overflow: hidden;
       }
       #gsrToolbarStudioPanel.open { display: flex; }
+      #gsrToolbarStudioPanel.positioned {
+        bottom: auto !important;
+        transform: none !important;
+      }
       .gsr-ts-hdr {
-        padding: 10px 14px; background: var(--gsr-bg-elevated);
+        padding: 9px 13px; background: var(--gsr-bg-elevated);
         border-bottom: 1px solid var(--gsr-border-subtle);
         display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+        cursor: move; user-select: none;
       }
+      .gsr-ts-grip {
+        display: inline-flex; align-items: center; gap: 6px;
+        font-size: 12.5px; font-weight: 800; color: var(--gsr-text-primary);
+      }
+      .gsr-ts-grip-dots { opacity: 0.65; letter-spacing: -1px; font-size: 13px; }
       .gsr-ts-body {
-        padding: 10px 14px; display: flex; flex-direction: column; gap: 9px; max-height: 36vh; overflow-y: auto;
+        padding: 10px 13px; display: flex; flex-direction: column; gap: 9px;
+        max-height: 40vh; overflow-y: auto;
       }
       .gsr-ts-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
       .gsr-ts-chip {
@@ -455,7 +529,7 @@
         color: var(--gsr-text-primary); cursor: grab;
       }
       .gsr-ts-btn {
-        padding: 5px 10px; border-radius: 7px; font-size: 11px; font-weight: 800; cursor: pointer;
+        padding: 4px 9px; border-radius: 7px; font-size: 11px; font-weight: 800; cursor: pointer;
         border: 1px solid var(--gsr-border-strong); background: var(--gsr-bg-surface); color: var(--gsr-text-primary);
       }
       .gsr-ts-btn.primary {
@@ -464,13 +538,37 @@
         border-color: var(--gsr-accent-border); color: var(--gsr-accent-on-fill, #ffffff);
       }
       .gsr-ts-btn:hover { border-color: var(--gsr-accent-border); }
-      .gsr-ts-folder-edit-card {
-        display: inline-flex; align-items: center; gap: 5px;
-        padding: 4px 8px; border-radius: 8px;
-        background: var(--gsr-accent-soft); border: 1px dashed var(--gsr-accent-border);
-        font-size: 11px; font-weight: 700;
+      .gsr-ts-input, .gsr-ts-select {
+        padding: 4px 7px; border-radius: 6px; font-size: 11px; font-weight: 700;
+        background: var(--gsr-bg-input, rgba(255,255,255,0.06));
+        color: var(--gsr-text-primary);
+        border: 1px solid var(--gsr-border-strong);
+        outline: none;
       }
-      #gsrToolbarEditTopBtn { padding: 4px 7px; font-size: 11px; font-weight: 800; }
+      .gsr-ts-input:focus, .gsr-ts-select:focus { border-color: var(--gsr-accent-border); }
+      .gsr-ts-folder-edit-card {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+        padding: 6px 8px; border-radius: 8px; width: 100%;
+        background: var(--gsr-bg-surface); border: 1px dashed var(--gsr-accent-border);
+        font-size: 11px;
+      }
+      .gsr-ts-fitem-pill {
+        display: inline-flex; align-items: center; gap: 4px;
+        padding: 2px 6px; border-radius: 999px; font-size: 10px; font-weight: 700;
+        background: var(--gsr-pill-bg); border: 1px solid var(--gsr-pill-border);
+        color: var(--gsr-text-primary);
+      }
+      .gsr-ts-fitem-x {
+        border: 0; background: transparent; color: inherit; cursor: pointer;
+        font-size: 11px; font-weight: 800; padding: 0 2px; opacity: 0.75;
+      }
+      .gsr-ts-fitem-x:hover { opacity: 1; }
+      #gsrToolbarEditTopBtn { padding: 4px 8px; font-size: 11px; font-weight: 800; }
+      #gsrToolbarEditTopBtn.editing-active {
+        background-color: var(--gsr-accent, #7c3aed) !important;
+        color: var(--gsr-accent-on-fill, #ffffff) !important;
+        border-color: var(--gsr-accent-border) !important;
+      }
     `;
     document.head.appendChild(st);
   }
@@ -615,12 +713,13 @@
       '<div class="gsr-ts-folder-pop-list" id="gsrTsFolderPopList"></div>';
     const listEl = pop.querySelector("#gsrTsFolderPopList");
     if (!folder.items.length) {
-      listEl.innerHTML = '<div style="font-size:11px;color:var(--gsr-text-muted);padding:4px 2px">Empty folder -- drag buttons here in Edit Mode.</div>';
+      listEl.innerHTML = '<div style="font-size:11px;color:var(--gsr-text-muted);padding:4px 2px">Empty folder -- click \u270e Edit to add tools.</div>';
     } else {
       folder.items.forEach((iid) => {
         const node = resolveItemEl(iid);
         if (node) {
           node.classList.remove("gsr-ws-hidden");
+          node.style.display = "";
           makeDraggable(node, iid, "item");
           listEl.appendChild(node);
         }
@@ -631,7 +730,7 @@
     if (anchorBtn) {
       anchorBtn.classList.add("open");
       const r = anchorBtn.getBoundingClientRect();
-      const pw = Math.min(280, pop.offsetWidth || 210);
+      const pw = Math.min(290, pop.offsetWidth || 210);
       const left = Math.max(8, Math.min(window.innerWidth - pw - 8, r.left));
       const top = (r.bottom + 180 > window.innerHeight) ? Math.max(8, r.top - 160) : (r.bottom + 6);
       pop.style.left = left + "px";
@@ -640,11 +739,25 @@
     openFolderId = folderId;
   }
 
-  function applyLayout(providedLayout) {
+  function syncEditBtnVisual() {
+    const btn = document.getElementById("gsrToolbarEditTopBtn");
+    if (!btn) return;
+    btn.classList.toggle("editing-active", editMode);
+    btn.textContent = editMode ? "\u2713 Done" : "\u270e Edit";
+  }
+
+  function applyLayout(providedLayout, opts) {
+    if (isApplying) return;
+    const options = (opts && typeof opts === "object") ? opts : {};
     ensureDockContainers();
     const layout = providedLayout ? normalizeLayout(providedLayout) : getLayout();
+    const active = Boolean(layout.customized || editMode);
 
-    if (!layout.customized && !editMode) {
+    document.body.classList.toggle("gsr-toolbar-customized", active);
+    syncEditBtnVisual();
+
+    if (!active) {
+      lastAppliedSig = "";
       ["gsrDockLeft", "gsrDockRight", "gsrDockBottom"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.classList.remove("has-items");
@@ -653,82 +766,146 @@
       return;
     }
 
-    closeFolderPopover();
+    const sig = computeSig(layout);
+    if (!options.force && sig === lastAppliedSig) {
+      if (editMode && !options.skipPanelRerender) renderStudioPanel(layout);
+      return;
+    }
 
-    const dockEls = {
-      top: document.querySelector(".topbar .top-actions") || document.querySelector(".topbar"),
-      left: document.getElementById("gsrDockLeft"),
-      right: document.getElementById("gsrDockRight"),
-      bottom: document.getElementById("gsrDockBottom")
-    };
-    const pool = document.getElementById("gsrTsHiddenPool");
+    isApplying = true;
+    try {
+      lastAppliedSig = sig;
+      closeFolderPopover();
 
-    document.querySelectorAll(".gsr-ts-folder-btn").forEach((b) => b.remove());
+      const dockEls = {
+        top: document.querySelector(".topbar .top-actions") || document.querySelector(".topbar"),
+        left: document.getElementById("gsrDockLeft"),
+        right: document.getElementById("gsrDockRight"),
+        bottom: document.getElementById("gsrDockBottom")
+      };
+      const pool = document.getElementById("gsrTsHiddenPool");
 
-    const placedItems = getPlacedItemsSet(layout);
-    ITEM_CATALOG.forEach((spec) => {
-      const node = resolveItemEl(spec.id);
-      if (!node) return;
-      makeDraggable(node, spec.id, "item");
-      if (!placedItems.has(spec.id) && pool) {
-        node.classList.add("gsr-ws-hidden");
-        pool.appendChild(node);
-      }
-    });
+      document.querySelectorAll(".gsr-ts-folder-btn").forEach((b) => b.remove());
 
-    Object.keys(layout.folders).forEach((fid) => {
-      layout.folders[fid].items.forEach((iid) => {
-        const node = resolveItemEl(iid);
-        if (node && pool) {
-          node.classList.remove("gsr-ws-hidden");
+      const placedItems = getPlacedItemsSet(layout);
+      ITEM_CATALOG.forEach((spec) => {
+        const node = resolveItemEl(spec.id);
+        if (!node) return;
+        makeDraggable(node, spec.id, "item");
+        if (!placedItems.has(spec.id) && pool) {
+          node.classList.add("gsr-ws-hidden");
           pool.appendChild(node);
         }
       });
-    });
 
-    DOCK_IDS.forEach((did) => {
-      const container = dockEls[did];
-      if (!container) return;
-      let count = 0;
-      layout.docks[did].forEach((eid) => {
-        if (ITEM_BY_ID[eid]) {
-          const node = resolveItemEl(eid);
-          if (node) {
+      Object.keys(layout.folders).forEach((fid) => {
+        layout.folders[fid].items.forEach((iid) => {
+          const node = resolveItemEl(iid);
+          if (node && pool) {
             node.classList.remove("gsr-ws-hidden");
-            makeDraggable(node, eid, "item");
-            container.appendChild(node);
+            node.style.display = "";
+            pool.appendChild(node);
+          }
+        });
+      });
+
+      DOCK_IDS.forEach((did) => {
+        const container = dockEls[did];
+        if (!container) return;
+        let count = 0;
+        layout.docks[did].forEach((eid) => {
+          if (ITEM_BY_ID[eid]) {
+            const node = resolveItemEl(eid);
+            if (node) {
+              node.classList.remove("gsr-ws-hidden");
+              node.style.display = "";
+              makeDraggable(node, eid, "item");
+              container.appendChild(node);
+              count++;
+            }
+          } else if (layout.folders[eid]) {
+            const f = layout.folders[eid];
+            const fb = document.createElement("button");
+            fb.type = "button";
+            fb.className = "gsr-ts-folder-btn hide-widget";
+            fb.setAttribute("data-ts-folder-id", f.id);
+            fb.title = f.name + " (" + f.items.length + " tools)";
+            fb.innerHTML =
+              '<span class="gsr-ts-folder-lbl">\uD83D\uDCC1 ' + esc(f.name) + "</span>" +
+              '<span class="gsr-ts-folder-cnt">' + f.items.length + "</span>";
+            fb.onclick = (ev) => {
+              ev.stopPropagation();
+              if (editMode) return;
+              toggleFolderPopover(f.id, fb);
+            };
+            makeDraggable(fb, f.id, "folder");
+            container.appendChild(fb);
             count++;
           }
-        } else if (layout.folders[eid]) {
-          const f = layout.folders[eid];
-          const fb = document.createElement("button");
-          fb.type = "button";
-          fb.className = "gsr-ts-folder-btn hide-widget";
-          fb.setAttribute("data-ts-folder-id", f.id);
-          fb.title = f.name + " (" + f.items.length + " tools)";
-          fb.innerHTML =
-            '<span>\uD83D\uDCC1 ' + esc(f.name) + "</span>" +
-            '<span class="gsr-ts-folder-cnt">' + f.items.length + "</span>";
-          fb.onclick = (ev) => {
-            ev.stopPropagation();
-            if (editMode) return;
-            toggleFolderPopover(f.id, fb);
-          };
-          makeDraggable(fb, f.id, "folder");
-          container.appendChild(fb);
-          count++;
+        });
+        if (did !== "top") {
+          container.classList.toggle("has-items", count > 0);
         }
       });
-      if (did !== "top") {
-        container.classList.toggle("has-items", count > 0);
+
+      const editBtn = document.getElementById("gsrToolbarEditTopBtn");
+      if (editBtn && dockEls.top) {
+        dockEls.top.appendChild(editBtn);
       }
-    });
 
-    if (editMode) renderStudioPanel(layout);
+      if (editMode && !options.skipPanelRerender) renderStudioPanel(layout);
 
-    if (window.GSRStability && typeof window.GSRStability.invalidateMap === "function") {
-      setTimeout(() => window.GSRStability.invalidateMap(false), 60);
+      if (window.GSRStability && typeof window.GSRStability.invalidateMap === "function") {
+        setTimeout(() => window.GSRStability.invalidateMap(false), 60);
+      }
+    } finally {
+      isApplying = false;
     }
+  }
+
+  function applyPanelPosition(panel) {
+    if (!panel || !panelPos) return;
+    const pw = panel.offsetWidth || 680;
+    const ph = panel.offsetHeight || 260;
+    const maxL = Math.max(8, window.innerWidth - pw - 8);
+    const maxT = Math.max(8, window.innerHeight - ph - 8);
+    const clampedL = Math.max(8, Math.min(maxL, panelPos.left));
+    const clampedT = Math.max(8, Math.min(maxT, panelPos.top));
+    panel.classList.add("positioned");
+    panel.style.left = clampedL + "px";
+    panel.style.top = clampedT + "px";
+  }
+
+  function bindPanelDrag(panel) {
+    const hdr = panel.querySelector(".gsr-ts-hdr");
+    if (!hdr || hdr.dataset.tsPanelDragBound) return;
+    hdr.dataset.tsPanelDragBound = "1";
+    hdr.addEventListener("mousedown", (ev) => {
+      if (ev.button !== 0) return;
+      if (ev.target && ev.target.closest && ev.target.closest("button, input, select, a")) return;
+      ev.preventDefault();
+      const rect = panel.getBoundingClientRect();
+      panelPos = { left: rect.left, top: rect.top };
+      applyPanelPosition(panel);
+      const startX = ev.clientX;
+      const startY = ev.clientY;
+      const origL = rect.left;
+      const origT = rect.top;
+
+      const onMove = (mev) => {
+        panelPos = {
+          left: origL + (mev.clientX - startX),
+          top: origT + (mev.clientY - startY)
+        };
+        applyPanelPosition(panel);
+      };
+      const onUp = () => {
+        window.removeEventListener("mousemove", onMove);
+        window.removeEventListener("mouseup", onUp);
+      };
+      window.addEventListener("mousemove", onMove);
+      window.addEventListener("mouseup", onUp);
+    });
   }
 
   function renderStudioPanel(providedLayout) {
@@ -751,14 +928,35 @@
     const foldersHtml = Object.keys(layout.folders).length
       ? Object.keys(layout.folders).map((fid) => {
           const f = layout.folders[fid];
+          const curDock = findFolderDock(layout, fid);
+          const itemPills = f.items.map((iid) => {
+            const meta = ITEM_BY_ID[iid];
+            return (
+              '<span class="gsr-ts-fitem-pill">' +
+                esc(meta ? meta.label : iid) +
+                '<button type="button" class="gsr-ts-fitem-x" data-ts-frem-item="' + esc(iid) + '" data-ts-frem-fid="' + esc(fid) + '" title="Remove from folder">\u00d7</button>' +
+              "</span>"
+            );
+          }).join("");
+          const addOpts = ITEM_CATALOG.filter((it) => !f.items.includes(it.id))
+            .map((it) => '<option value="' + esc(it.id) + '">' + esc(it.label) + "</option>")
+            .join("");
           return (
             '<div class="gsr-ts-folder-edit-card" data-ts-folder-drop="' + esc(fid) + '">' +
-              '<span>\uD83D\uDCC1 ' + esc(f.name) + " (" + f.items.length + ")</span>" +
-              '<button type="button" class="gsr-ts-btn" style="padding:2px 6px;font-size:10px" data-ts-del-folder="' + esc(fid) + '">\u00d7</button>' +
+              '<span>\uD83D\uDCC1</span>' +
+              '<input type="text" class="gsr-ts-input gsr-ts-folder-rename" data-ts-rename-fid="' + esc(fid) + '" value="' + esc(f.name) + '" maxlength="24" style="width:128px" aria-label="Rename folder" />' +
+              '<select class="gsr-ts-select" data-ts-fdock-fid="' + esc(fid) + '" aria-label="Folder dock">' +
+                DOCK_IDS.map((d) => '<option value="' + d + '"' + (curDock === d ? " selected" : "") + ">" + d.charAt(0).toUpperCase() + d.slice(1) + "</option>").join("") +
+              "</select>" +
+              '<select class="gsr-ts-select" data-ts-fadd-fid="' + esc(fid) + '" aria-label="Add tool to folder">' +
+                '<option value="">+ Add tool\u2026</option>' + addOpts +
+              "</select>" +
+              itemPills +
+              '<button type="button" class="gsr-ts-btn" style="margin-left:auto;padding:2px 7px;font-size:10px" data-ts-del-folder="' + esc(fid) + '" title="Delete folder">Delete</button>' +
             "</div>"
           );
         }).join("")
-      : '<span style="font-size:10.5px;color:var(--gsr-text-muted)">No custom folders yet. Click <b>+ New Folder</b> to group tools like a browser bookmark bar.</span>';
+      : '<span style="font-size:10.5px;color:var(--gsr-text-muted)">No custom folders yet. Type a name and click <b>+ New Folder</b> to group tools.</span>';
 
     const trayHtml = unplaced.length
       ? unplaced.map((it) =>
@@ -766,15 +964,19 @@
             '<span>\u2630 ' + esc(it.label) + "</span>" +
             '<button type="button" class="gsr-ts-btn" style="padding:1px 5px;font-size:9.5px" data-ts-quick-dock="' + esc(it.id) + '" data-dock="top">+Top</button>' +
             '<button type="button" class="gsr-ts-btn" style="padding:1px 5px;font-size:9.5px" data-ts-quick-dock="' + esc(it.id) + '" data-dock="left">+Left</button>' +
+            '<button type="button" class="gsr-ts-btn" style="padding:1px 5px;font-size:9.5px" data-ts-quick-dock="' + esc(it.id) + '" data-dock="right">+Right</button>' +
           "</div>"
         ).join("")
-      : '<span style="font-size:10.5px;color:var(--gsr-text-muted)">All tools are placed on docks! Drag any button here to hide it.</span>';
+      : '<span style="font-size:10.5px;color:var(--gsr-text-muted)">All tools placed on docks! Drag any button here to hide it.</span>';
 
     panel.innerHTML =
-      '<div class="gsr-ts-hdr">' +
-        '<div><b style="font-size:12.5px">Customize Toolbar &amp; Docks</b>' +
-        '<span style="font-size:10.5px;color:var(--gsr-text-secondary);margin-left:8px">Drag buttons between Top, Left/Right Rails, Bottom, or into Folders</span></div>' +
-        '<div style="display:flex;gap:6px;align-items:center">' +
+      '<div class="gsr-ts-hdr" title="Drag to move Customize Toolbar panel">' +
+        '<div class="gsr-ts-grip">' +
+          '<span class="gsr-ts-grip-dots">\u22ee\u22ee</span>' +
+          '<span>Customize Toolbar &amp; Docks</span>' +
+        "</div>" +
+        '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' +
+          '<input type="text" id="gsrTsNewFolderName" class="gsr-ts-input" placeholder="Folder name\u2026" maxlength="24" style="width:118px" />' +
           '<button type="button" class="gsr-ts-btn" id="gsrTsNewFolderBtn">+ New Folder</button>' +
           '<button type="button" class="gsr-ts-btn" id="gsrTsResetBtn">Reset Default</button>' +
           '<button type="button" class="gsr-ts-btn primary" id="gsrTsDoneBtn">Done</button>' +
@@ -782,23 +984,59 @@
       "</div>" +
       '<div class="gsr-ts-body">' +
         '<div class="gsr-ts-row"><span style="font-size:10.5px;font-weight:800;color:var(--gsr-text-muted);text-transform:uppercase">Presets:</span>' + presetsHtml + "</div>" +
-        '<div class="gsr-ts-row"><span style="font-size:10.5px;font-weight:800;color:var(--gsr-text-muted);text-transform:uppercase">Folders:</span>' + foldersHtml + "</div>" +
+        '<div class="gsr-ts-row" style="flex-direction:column;align-items:stretch">' +
+          '<span style="font-size:10.5px;font-weight:800;color:var(--gsr-text-muted);text-transform:uppercase">Custom Folders (Rename Inline or Drop Tools Onto Any Folder):</span>' +
+          foldersHtml +
+        "</div>" +
         '<div class="gsr-ts-row" id="gsrTsTrayDrop" style="padding:6px 8px;border-radius:8px;border:1px dashed var(--gsr-border-strong);min-height:36px">' +
           '<span style="font-size:10.5px;font-weight:800;color:var(--gsr-text-muted);text-transform:uppercase;margin-right:4px">Available Tray:</span>' + trayHtml +
         "</div>" +
       "</div>";
 
     panel.classList.add("open");
+    applyPanelPosition(panel);
+    bindPanelDrag(panel);
 
     panel.querySelector("#gsrTsDoneBtn").onclick = () => setEditMode(false);
-    panel.querySelector("#gsrTsResetBtn").onclick = () => {
-      resetLayout();
-      if (window.GSRWorkspace && typeof window.GSRWorkspace.apply === "function") window.GSRWorkspace.apply();
+    panel.querySelector("#gsrTsResetBtn").onclick = () => resetLayout();
+
+    const nfInput = panel.querySelector("#gsrTsNewFolderName");
+    const doCreateFolder = () => {
+      const typed = nfInput ? nfInput.value.trim() : "";
+      const fallback = "Folder " + (Object.keys(getLayout().folders).length + 1);
+      createFolder(typed || fallback, "top");
     };
-    panel.querySelector("#gsrTsNewFolderBtn").onclick = () => {
-      const name = "Group " + (Object.keys(getLayout().folders).length + 1);
-      createFolder(name, "top");
-    };
+    panel.querySelector("#gsrTsNewFolderBtn").onclick = doCreateFolder;
+    if (nfInput) {
+      nfInput.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") { ev.preventDefault(); doCreateFolder(); }
+      });
+    }
+
+    panel.querySelectorAll("[data-ts-rename-fid]").forEach((inp) => {
+      const fid = inp.getAttribute("data-ts-rename-fid");
+      inp.addEventListener("input", () => {
+        const val = inp.value.trim();
+        if (val) renameFolder(fid, val, { inlineLive: true });
+      });
+      inp.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") { ev.preventDefault(); inp.blur(); }
+      });
+    });
+
+    panel.querySelectorAll("[data-ts-fdock-fid]").forEach((sel) => {
+      sel.onchange = () => moveEntryToDock(sel.getAttribute("data-ts-fdock-fid"), sel.value);
+    });
+    panel.querySelectorAll("[data-ts-fadd-fid]").forEach((sel) => {
+      sel.onchange = () => {
+        if (!sel.value) return;
+        moveItemToFolder(sel.value, sel.getAttribute("data-ts-fadd-fid"));
+      };
+    });
+    panel.querySelectorAll("[data-ts-frem-item]").forEach((btn) => {
+      btn.onclick = () => removeItemFromFolder(btn.getAttribute("data-ts-frem-item"), btn.getAttribute("data-ts-frem-fid"));
+    });
+
     panel.querySelectorAll("[data-ts-preset]").forEach((b) => {
       b.onclick = () => applyPreset(b.getAttribute("data-ts-preset"));
     });
@@ -854,15 +1092,17 @@
   function setEditMode(enabled) {
     editMode = Boolean(enabled);
     document.body.classList.toggle("gsr-toolbar-editing", editMode);
+    syncEditBtnVisual();
     if (editMode) {
       const cur = getLayout();
       if (!cur.customized) { cur.customized = true; saveLayout(cur); }
-      else applyLayout(cur);
+      else applyLayout(cur, { force: true });
       renderStudioPanel();
     } else {
       const panel = document.getElementById("gsrToolbarStudioPanel");
       if (panel) panel.classList.remove("open");
       document.querySelectorAll("[data-ts-draggable]").forEach((el) => { el.draggable = false; });
+      lastAppliedSig = computeSig(getLayout());
       if (window.GSRStability && typeof window.GSRStability.invalidateMap === "function") {
         setTimeout(() => window.GSRStability.invalidateMap(false), 60);
       }
@@ -874,13 +1114,30 @@
 
   function scheduleApply() {
     if (applyTimer) clearTimeout(applyTimer);
-    applyTimer = setTimeout(() => applyLayout(), 140);
+    applyTimer = setTimeout(() => applyLayout(), 160);
   }
+
+  document.addEventListener("click", (ev) => {
+    if (!editMode) return;
+    const t = ev.target;
+    if (!t || !t.closest) return;
+    if (t.closest("#gsrToolbarStudioPanel") || t.closest("#gsrToolbarEditTopBtn") || t.closest("#gsrWinControls")) return;
+    if (t.closest('[data-ts-draggable="1"]')) {
+      ev.preventDefault();
+      ev.stopPropagation();
+    }
+  }, true);
 
   document.addEventListener("click", (ev) => {
     if (!openFolderId) return;
     const pop = document.getElementById("gsrTsFolderPopover");
-    if (pop && pop.contains(ev.target)) return;
+    if (pop && pop.contains(ev.target)) {
+      const btn = ev.target && ev.target.closest && ev.target.closest("button");
+      if (btn && !btn.closest("#basemapGroup")) {
+        setTimeout(() => closeFolderPopover(), 40);
+      }
+      return;
+    }
     if (ev.target && ev.target.closest && ev.target.closest(".gsr-ts-folder-btn")) return;
     closeFolderPopover();
   });
@@ -895,7 +1152,7 @@
   window.addEventListener("gsr-store-hydrated", scheduleApply);
   document.addEventListener("DOMContentLoaded", () => {
     ensureDockContainers();
-    setTimeout(() => applyLayout(), 350);
+    setTimeout(() => applyLayout(), 380);
   });
 
   window.GSRToolbarStudio = {
@@ -909,12 +1166,14 @@
     applyLayout: applyLayout,
     moveEntryToDock: moveEntryToDock,
     moveItemToFolder: moveItemToFolder,
+    removeItemFromFolder: removeItemFromFolder,
     removeItemToTray: removeItemToTray,
     createFolder: createFolder,
     renameFolder: renameFolder,
     deleteFolder: deleteFolder,
     setEditMode: setEditMode,
     toggleEditMode: toggleEditMode,
-    isEditMode: () => editMode
+    isEditMode: () => editMode,
+    isCustomized: isCustomized
   };
 })();

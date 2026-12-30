@@ -298,6 +298,7 @@
   }
 
   function layoutTopbarOverflow() {
+    if (window.GSRToolbarStudio && typeof window.GSRToolbarStudio.isCustomized === "function" && window.GSRToolbarStudio.isCustomized()) return;
     const topbar = document.querySelector(".topbar");
     if (!topbar) return;
     const wrap = ensureOverflowControl(topbar);
@@ -344,6 +345,7 @@
 
   function bindTopbarObserver() {
     if (state.topbarBound) return;
+    if (window.GSRToolbarStudio && typeof window.GSRToolbarStudio.isCustomized === "function" && window.GSRToolbarStudio.isCustomized()) return;
     const topbar = document.querySelector(".topbar");
     if (!topbar) return;
     state.topbarBound = true;
