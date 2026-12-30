@@ -3,6 +3,7 @@
 
   const state = {
     open: false,
+    activeTab: "appearance",
     draft: null,
     dirty: false,
     toastMsg: "",
@@ -498,8 +499,14 @@
           '<button type="button" class="gsr-ds-btn" id="gsrDsCloseBtn">\u00d7</button>' +
         "</div>" +
       "</div>" +
+      '<div class="gsr-ds-tabs">' +
+        '<button type="button" class="gsr-ds-tab' + (state.activeTab === "appearance" ? " active" : "") + '" id="gsrDsTabAppearance">Appearance (5\u00d75)</button>' +
+        '<button type="button" class="gsr-ds-tab' + (state.activeTab === "workspace" ? " active" : "") + '" id="gsrDsTabWorkspace">Workspace &amp; Tools</button>' +
+      "</div>" +
       '<div class="gsr-ds-body">' +
-        '<div class="gsr-ds-controls">' +
+        (state.activeTab === "workspace" && window.GSRWorkspace && typeof window.GSRWorkspace.renderSettingsTabHtml === "function"
+          ? window.GSRWorkspace.renderSettingsTabHtml()
+          : ('<div class="gsr-ds-controls">' +
           '<div class="gsr-ds-ctrl-group">' +
             "<span>Pattern Intensity:</span>" + (state.draft.theme === "plain" ? '<span style="font-size:10px;color:var(--gsr-text-muted);font-weight:600">(Textured themes)</span>' : "") +
             '<div class="gsr-ds-seg">' +
@@ -513,7 +520,7 @@
             '<label class="gsr-ds-toggle"><input type="checkbox" id="gsrDsReducedCb"' + (state.draft.reduced_effects ? " checked" : "") + " /> Reduced Blur (Low-GPU)</label>" +
           "</div>" +
         "</div>" +
-        rowsHtml +
+        rowsHtml)) +
       "</div>" +
       '<div class="gsr-ds-ftr">' +
         '<div class="gsr-ds-status">' +
@@ -544,6 +551,13 @@
     document.getElementById("gsrDsCloseBtn").onclick = () => closeModal(true);
     const ctrBtn = document.getElementById("gsrDsCenterBtn");
     if (ctrBtn) ctrBtn.onclick = centerModal;
+    const tabApp = document.getElementById("gsrDsTabAppearance");
+    const tabWs = document.getElementById("gsrDsTabWorkspace");
+    if (tabApp) tabApp.onclick = () => { state.activeTab = "appearance"; renderModal(); };
+    if (tabWs) tabWs.onclick = () => { state.activeTab = "workspace"; renderModal(); };
+    if (state.activeTab === "workspace" && window.GSRWorkspace && typeof window.GSRWorkspace.bindSettingsTabEvents === "function") {
+      window.GSRWorkspace.bindSettingsTabEvents(modal.querySelector(".gsr-ds-body"), renderModal);
+    }
 
     modal.querySelectorAll("[data-ds-skin]").forEach((btn) => {
       btn.onclick = () => {
@@ -621,7 +635,13 @@
     }
   }
 
-  function openModal() {
+  function openWorkspaceTab() {
+    state.activeTab = "workspace";
+    openModal(true);
+  }
+
+  function openModal(preserveTab) {
+    if (!preserveTab) state.activeTab = "appearance";
     const eng = engine();
     if (eng) {
       state.draft = eng.getSavedPrefs();
@@ -720,6 +740,7 @@
   else init();
 
   window.GSRDisplaySettings = {
+    openWorkspaceTab: openWorkspaceTab,
     open: openModal,
     close: () => closeModal(true),
     center: centerModal

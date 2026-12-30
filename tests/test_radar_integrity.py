@@ -1719,3 +1719,32 @@ def test_unified_local_store_backend_and_frontend_wired(tmp_path) -> None:
     assert "gsr_commute_home_v1" in deleted
     assert "gsr_commute_home_v1" not in doc3["data"]
     assert doc3["version"] > doc2["version"]
+
+def test_workspace_declutter_command_palette_and_modular_settings_wired() -> None:
+    from pathlib import Path as _Path
+
+    root = _Path(__file__).resolve().parent.parent
+    wc_p = root / "frontend" / "workspace-chrome.js"
+    assert wc_p.exists(), "frontend/workspace-chrome.js missing"
+    wc_txt = wc_p.read_text(encoding="utf-8")
+    for tok in (
+        "window.GSRWorkspace",
+        "gsr_workspace_prefs_v1",
+        "gsrWsToolsBtn",
+        "gsrWsToolsPopover",
+        "gsrCmdPaletteBtn",
+        "gsrCmdPaletteBackdrop",
+        "renderSettingsTabHtml",
+        "exportWorkspaceBackupFile",
+    ):
+        assert tok in wc_txt, f"Missing {tok} in frontend/workspace-chrome.js"
+
+    ds_txt = (root / "frontend" / "display-settings.js").read_text(encoding="utf-8")
+    assert "gsrDsTabWorkspace" in ds_txt
+    assert "openWorkspaceTab" in ds_txt
+
+    map_txt = (root / "frontend" / "global-scouting-map.html").read_text(encoding="utf-8")
+    assert 'src="workspace-chrome.js"' in map_txt
+
+    sw_txt = (root / "frontend" / "sw.js").read_text(encoding="utf-8")
+    assert '"./workspace-chrome.js"' in sw_txt

@@ -726,3 +726,44 @@ def test_unified_store_write_through_external_sync_and_backup_bundle(browser, lo
         assert page_errors == [], f"Uncaught pageerror(s): {page_errors}"
     finally:
         ctx.close()
+
+def test_workspace_topbar_declutter_modular_settings_and_ctrl_k_palette(browser, local_server_url: str) -> None:
+    ctx, page, page_errors, _ = _new_smoke_page(browser)
+    try:
+        page.goto(f"{local_server_url}/global-scouting-map.html", wait_until="domcontentloaded")
+        page.wait_for_selector("#gsrWsToolsBtn", state="visible", timeout=10000)
+        page.wait_for_selector("#gsrCmdPaletteBtn", state="visible", timeout=5000)
+
+        assert page.locator("#gsrCrmTopBtn").is_visible()
+        assert page.locator("#gsrCvVaultBtn").is_visible()
+        assert page.locator("#gsrDisplaySettingsBtn").is_visible()
+        assert not page.locator("#basemapGroup").is_visible(), "Basemap group should be tucked in Focused preset"
+        assert not page.locator("#gsrCommuteBtn").is_visible(), "Commute Rings should be tucked in Focused preset"
+
+        page.click("#gsrWsToolsBtn")
+        page.wait_for_selector("#gsrWsToolsPopover.open", state="visible", timeout=4000)
+        assert page.locator('#gsrWsToolsPopover [data-wst-mod="commute"]').is_visible()
+        page.click("#gsrWstCustomizeBtn")
+
+        page.wait_for_selector("#gsrDisplaySettingsModal", state="visible", timeout=5000)
+        assert page.locator("#gsrDsTabWorkspace.active").is_visible()
+        page.click('[data-ws-preset="all"]')
+        page.wait_for_timeout(120)
+        assert page.locator("#basemapGroup").is_visible(), "All Controls preset should reveal basemap switcher"
+        assert page.locator("#gsrCommuteBtn").is_visible(), "All Controls preset should reveal Commute Rings"
+
+        page.click('[data-ws-preset="focused"]')
+        page.wait_for_timeout(100)
+        assert not page.locator("#basemapGroup").is_visible()
+        page.click("#gsrDsCloseBtn")
+
+        page.keyboard.press("Control+k")
+        page.wait_for_selector("#gsrCmdPaletteBackdrop.open", state="visible", timeout=4000)
+        page.fill("#gsrCmdInput", "Outreach")
+        assert page.locator("#gsrCmdList .gsr-cmd-row").count() >= 1
+        page.keyboard.press("Escape")
+        page.wait_for_selector("#gsrCmdPaletteBackdrop.open", state="hidden", timeout=4000)
+
+        assert page_errors == [], f"Uncaught pageerror(s): {page_errors}"
+    finally:
+        ctx.close()
