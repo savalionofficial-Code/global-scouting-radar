@@ -138,6 +138,10 @@ MOCK_PYWEBVIEW_INIT_JS = f"""
   const mockVault = {json.dumps(MOCK_VAULT_PAYLOAD)};
   window.pywebview = {{
     api: {{
+      minimize_full_window: async () => {{ calls.push(["minimize_full_window"]); return {{ ok: true }}; }},
+      toggle_maximize_full_window: async () => {{ calls.push(["toggle_maximize_full_window"]); return {{ ok: true }}; }},
+      close_full_window: async () => {{ calls.push(["close_full_window"]); return {{ ok: true }}; }},
+      preview_boot_splash: async (st) => {{ calls.push(["preview_boot_splash", st]); return {{ ok: true }}; }},
       get_user_store: async () => {{ calls.push(["get_user_store"]); return {{ ok: true, version: 1, data: {{}} }}; }},
       patch_user_store: async (patch, dels, src) => {{ calls.push(["patch_user_store", patch, dels, src]); return {{ ok: true, version: 2, applied: Object.keys(patch || {{}}) }}; }},
       seed_user_store: async (seed, src) => {{ calls.push(["seed_user_store", Object.keys(seed || {{}}), src]); return {{ ok: true, version: 2 }}; }},
@@ -983,6 +987,45 @@ def test_motion_engine_cuboid_entrance_settings_tab_and_extensibility(browser, l
             assert w_errors == [], f"Uncaught pageerror(s) on cutout widget: {w_errors}"
         finally:
             wctx.close()
+
+        assert page_errors == [], f"Uncaught pageerror(s): {page_errors}"
+    finally:
+        ctx.close()
+
+def test_experimental_motion_packs_and_frameless_topbar_controls(browser, local_server_url: str) -> None:
+    ctx, page, page_errors, _ = _new_smoke_page(browser)
+    try:
+        page.goto(f"{local_server_url}/global-scouting-map.html", wait_until="domcontentloaded")
+        page.wait_for_selector("#gsrWinControls", state="visible", timeout=10000)
+
+        page.click("#gsrWinMinBtn")
+        page.click("#gsrWinMaxBtn")
+        calls = page.evaluate("() => window.__gsrMockCalls")
+        assert any(c[0] == "minimize_full_window" for c in calls)
+        assert any(c[0] == "toggle_maximize_full_window" for c in calls)
+
+        page.click("#gsrDisplaySettingsBtn")
+        page.wait_for_selector("#gsrDsTabMotion", state="visible", timeout=5000)
+        page.click("#gsrDsTabMotion")
+
+        for pack_id, inner_sel in (
+            ("voronoi_assemble", ".gsr-mv-shard"),
+            ("blueprint_trace", ".gsr-mb-line"),
+            ("prism_wave", ".gsr-mp-ribbon"),
+            ("kinetic_louvers", ".gsr-ml-slat"),
+            ("radar_iris", ".gsr-mi-blip"),
+        ):
+            assert page.locator(f'[data-mo-entrance="{pack_id}"]').is_visible(), f"Missing card for {pack_id}"
+            page.evaluate(
+                "(pid) => window.GSRMotion.playEntrance('map', { force: true, styleId: pid, speed: 'brisk' })",
+                pack_id,
+            )
+            page.wait_for_selector(f'#gsrMotionStage[data-motion-pack="{pack_id}"] {inner_sel}', timeout=2500)
+            page.wait_for_selector("#gsrMotionStage", state="detached", timeout=3500)
+
+        page.click("#gsrMoPreviewSplashBtn")
+        calls2 = page.evaluate("() => window.__gsrMockCalls")
+        assert any(c[0] == "preview_boot_splash" for c in calls2), f"Expected preview_boot_splash call, got {calls2}"
 
         assert page_errors == [], f"Uncaught pageerror(s): {page_errors}"
     finally:

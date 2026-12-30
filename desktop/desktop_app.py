@@ -47,13 +47,20 @@ except ImportError:
     audio = None  # type: ignore[assignment]
 
 APP_NAME = "Global Scouting Radar"
+try:
+    import native_splash as _native_splash
+except Exception:
+    try:
+        from desktop import native_splash as _native_splash
+    except Exception:
+        _native_splash = None
+
 HTML_FILENAME = "global-scouting-map.html"
 WIDGET_HTML_FILENAME = "widget.html"
 DEFAULT_LOCAL_PORT = 18472  # Fixed port preserves shared WebView2 localStorage across restarts
 
-WIDGET_CUTOUT_PAD = 8
-WIDGET_COLLAPSED_W, WIDGET_COLLAPSED_H = 320, 62
-WIDGET_EXPANDED_W, WIDGET_EXPANDED_H = 424, 576
+WIDGET_COLLAPSED_W, WIDGET_COLLAPSED_H = 304, 46
+WIDGET_EXPANDED_W, WIDGET_EXPANDED_H = 408, 560
 
 DEFAULT_FEED_URL = (
     "https://savalionofficial-code.github.io/global-scouting-radar/data/opportunities.json"
@@ -93,7 +100,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "notify_outreach_due": True,
     "outreach_digest_hour": 9,
     "show_boot_splash": True,
-    "boot_splash_min_ms": 1200,
+    "boot_splash_min_ms": 2850,
 }
 
 
@@ -1312,10 +1319,12 @@ class ScoutingRadarController:
                 self.full_window.evaluate_js("window.GSRMotion && window.GSRMotion.prepareEntrance && window.GSRMotion.prepareEntrance('map');")
             except Exception:
                 pass
+        self._polish_window_dwm(self.full_window)
         self.full_window.show()
         self.full_window.restore()
         self.full_visible = True
         if was_hidden:
+            self._fade_in_window(self.full_window, 220)
             try:
                 self.full_window.evaluate_js("window.dispatchEvent(new CustomEvent('gsr-play-entrance', { detail: { target: 'map' } }));")
             except Exception:
@@ -1865,9 +1874,107 @@ class ScoutingRadarController:
                 self.check_feed_once(manual=False)
                 self.check_outreach_alerts(force_digest=False)
 
+    def _get_window_hwnd(self, win: Any) -> int:
+        if win is None or sys.platform != "win32":
+            return 0
+        try:
+            native = getattr(win, "native", None)
+            if native is not None and hasattr(native, "Handle"):
+                return int(native.Handle.ToInt64())
+        except Exception:
+            pass
+        try:
+            import ctypes as _ctypes
+            title = str(getattr(win, "title", "") or "")
+            if title:
+                return int(_ctypes.windll.user32.FindWindowW(None, title) or 0)
+        except Exception:
+            pass
+        return 0
+
+    def _polish_window_dwm(self, win: Any) -> None:
+        if _native_splash is None or win is None:
+            return
+        hwnd = self._get_window_hwnd(win)
+        if hwnd:
+            _native_splash.apply_dwm_rounded_corners(hwnd)
+
+    def _fade_in_window(self, win: Any, duration_ms: int = 240) -> None:
+        if _native_splash is None or win is None:
+            return
+        hwnd = self._get_window_hwnd(win)
+        if hwnd:
+            _native_splash.apply_dwm_rounded_corners(hwnd)
+            threading.Thread(
+                target=_native_splash.fade_in_window_hwnd,
+                args=(hwnd, duration_ms),
+                daemon=True,
+            ).start()
+
+    def on_full_loaded(self) -> None:
+        if self.full_window is not None:
+            self._polish_window_dwm(self.full_window)
+            self.sync_window_on_load(self.full_window, is_widget=False)
+
+    def minimize_full_window(self) -> dict[str, Any]:
+        if self.full_window is not None:
+            try:
+                self.full_window.minimize()
+            except Exception:
+                pass
+        return {"ok": True}
+
+    def toggle_maximize_full_window(self) -> dict[str, Any]:
+        if self.full_window is not None:
+            try:
+                native = getattr(self.full_window, "native", None)
+                if native is not None and hasattr(native, "WindowState"):
+                    import System.Windows.Forms as _WinForms
+                    if native.WindowState == _WinForms.FormWindowState.Maximized:
+                        self.full_window.restore()
+                    else:
+                        self.full_window.maximize()
+                    return {"ok": True}
+            except Exception:
+                pass
+            try:
+                self.full_window.toggle_fullscreen()
+            except Exception:
+                pass
+        return {"ok": True}
+
+    def close_full_window(self) -> dict[str, Any]:
+        if self.full_window is not None:
+            try:
+                self.full_window.hide()
+                self.full_visible = False
+            except Exception:
+                pass
+        return {"ok": True}
+
+    def preview_boot_splash(self, style: str = "radar_discovery") -> dict[str, Any]:
+        if _native_splash is None or sys.platform != "win32":
+            return {"ok": False}
+        ui_prefs = load_ui_prefs_file()
+        is_light = str(ui_prefs.get("skin") or "").strip().lower() in _native_splash.LIGHT_SKINS
+        threading.Thread(
+            target=_native_splash.run_native_layered_splash,
+            kwargs={
+                "size": 440,
+                "min_ms": 2850,
+                "max_ms": 3400,
+                "is_light": is_light,
+                "style": str(style or "radar_discovery"),
+                "stop_event": self.stop_event,
+            },
+            daemon=True,
+        ).start()
+        return {"ok": True}
+
     def on_widget_loaded(self) -> None:
         self._widget_loaded.set()
         if self.widget_window is not None:
+            self._polish_window_dwm(self.widget_window)
             self.sync_window_on_load(self.widget_window, is_widget=True)
 
     def dismiss_splash(self, reveal_widget: bool = True) -> None:
@@ -1888,8 +1995,10 @@ class ScoutingRadarController:
             except Exception:
                 pass
             try:
+                self._polish_window_dwm(self.widget_window)
                 self.widget_window.show()
                 self.widget_visible = True
+                self._fade_in_window(self.widget_window, 260)
                 self.widget_window.evaluate_js("window.dispatchEvent(new CustomEvent('gsr-play-entrance', { detail: { target: 'widget' } }));")
             except Exception:
                 pass
@@ -2241,6 +2350,18 @@ class DesktopJSBridge:
     def trigger_outreach_digest(self) -> dict[str, Any]:
         summary = self._ctrl.check_outreach_alerts(force_digest=True)
         return {"ok": True, "summary": summary}
+
+    def preview_boot_splash(self, style: str = "radar_discovery") -> dict[str, Any]:
+        return self._ctrl.preview_boot_splash(style)
+
+    def minimize_full_window(self) -> dict[str, Any]:
+        return self._ctrl.minimize_full_window()
+
+    def toggle_maximize_full_window(self) -> dict[str, Any]:
+        return self._ctrl.toggle_maximize_full_window()
+
+    def close_full_window(self) -> dict[str, Any]:
+        return self._ctrl.close_full_window()
 
     def preview_motion_entrance(self, style_id: str = "") -> dict[str, Any]:
         return self._ctrl.preview_motion_entrance(style_id)
@@ -2644,12 +2765,31 @@ def main() -> None:
     )
     splash_min_ms = max(400, min(3500, int(config.get("boot_splash_min_ms", 1450) or 1450)))
 
-    if show_splash:
+    use_native_splash = bool(show_splash and _native_splash is not None and sys.platform == "win32")
+    splash_min_ms = max(1800, min(4200, int(config.get("boot_splash_min_ms", 2850) or 2850)))
+    if use_native_splash:
+        is_light_boot = str(boot_ui_prefs.get("skin") or "").strip().lower() in _native_splash.LIGHT_SKINS
+        controller._splash_started_at = _time.monotonic()
+        threading.Thread(
+            target=_native_splash.run_native_layered_splash,
+            kwargs={
+                "size": 440,
+                "min_ms": splash_min_ms,
+                "max_ms": 5200,
+                "is_light": is_light_boot,
+                "style": splash_style,
+                "ready_event": controller._widget_loaded,
+                "stop_event": controller.stop_event,
+                "on_finished": lambda: controller.dismiss_splash(reveal_widget=not controller.is_quitting),
+            },
+            daemon=True,
+        ).start()
+    elif show_splash:
         sx, sy = compute_splash_position(SPLASH_W, SPLASH_H)
         splash_skin = urllib.parse.quote(str(boot_ui_prefs.get("skin") or "plain_purple"))
         splash_red = "1" if boot_ui_prefs.get("reduced_effects") else "0"
         splash_st_q = urllib.parse.quote(splash_style)
-        splash_url = f"http://127.0.0.1:{local_port}/{SPLASH_HTML_FILENAME}?skin={splash_skin}&reduced={splash_red}&splash={splash_st_q}&cutout=1"
+        splash_url = f"http://127.0.0.1:{local_port}/{SPLASH_HTML_FILENAME}?skin={splash_skin}&reduced={splash_red}&splash={splash_st_q}"
         controller._splash_started_at = _time.monotonic()
         controller.splash_window = webview.create_window(
             title=APP_NAME,
@@ -2660,16 +2800,15 @@ def main() -> None:
             y=sy,
             resizable=False,
             frameless=True,
-            transparent=True,
             easy_drag=False,
-            shadow=False,
+            shadow=True,
             on_top=True,
+            background_color=splash_bg,
         )
 
-    widget_cutout_url = f"{widget_url}{'&' if '?' in widget_url else '?'}cutout=1"
     controller.widget_window = webview.create_window(
         title=f"{APP_NAME} -- Companion",
-        url=widget_cutout_url,
+        url=widget_url,
         js_api=js_bridge,
         width=widget_w,
         height=widget_h,
@@ -2679,10 +2818,10 @@ def main() -> None:
         hidden=show_splash,
         resizable=False,
         frameless=True,
-        transparent=True,
         easy_drag=False,
-        shadow=False,
+        shadow=True,
         on_top=bool(config.get("widget_on_top", True)),
+        background_color=splash_bg,
     )
     controller.widget_window.events.closing += controller.on_widget_closing
     controller.widget_window.events.loaded += controller.on_widget_loaded
@@ -2696,16 +2835,19 @@ def main() -> None:
         min_size=(960, 620),
         hidden=True,
         resizable=True,
-        background_color="#0d0d0d",
+        frameless=True,
+        easy_drag=False,
+        shadow=True,
+        background_color=splash_bg,
     )
     controller.full_window.events.closing += controller.on_full_closing
-    controller.full_window.events.loaded += lambda: controller.sync_window_on_load(controller.full_window, is_widget=False)
+    controller.full_window.events.loaded += controller.on_full_loaded
 
     controller.tray_icon = build_tray(controller, icon_img)
     threading.Thread(target=controller.tray_icon.run, daemon=True).start()
     threading.Thread(target=controller.poll_loop, daemon=True).start()
-    if show_splash:
-        threading.Thread(target=controller.coordinate_boot_splash, args=(splash_min_ms, 4500), daemon=True).start()
+    if show_splash and not use_native_splash:
+        threading.Thread(target=controller.coordinate_boot_splash, args=(splash_min_ms, 5200), daemon=True).start()
 
     try:
         webview.start(

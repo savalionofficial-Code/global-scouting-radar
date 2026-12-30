@@ -228,6 +228,31 @@
     st.id = "gsrWorkspaceChromeStyles";
     st.textContent = `
       .gsr-ws-hidden { display: none !important; }
+      .topbar button, .topbar input, .topbar select, .topbar .seg-group, .gsr-win-controls { -webkit-app-region: no-drag; }
+      .gsr-win-controls {
+        display: inline-flex; align-items: center; gap: 3px;
+        margin-left: 6px; padding-left: 8px;
+        border-left: 1px solid var(--gsr-border-subtle, rgba(255,255,255,0.14));
+        flex-shrink: 0;
+      }
+      .gsr-win-btn {
+        width: 26px; height: 24px; border-radius: 6px; border: 1px solid transparent;
+        background: transparent; color: var(--gsr-text-secondary, #cbd5e1);
+        font-size: 12px; font-weight: 800; line-height: 1; cursor: pointer;
+        display: inline-flex; align-items: center; justify-content: center;
+      }
+      .gsr-win-btn:hover {
+        background: var(--gsr-bg-surface); border-color: var(--gsr-border-subtle);
+        color: var(--gsr-text-primary);
+      }
+      .gsr-win-btn.close:hover {
+        background: rgba(239, 68, 68, 0.24); border-color: rgba(248, 113, 113, 0.55);
+        color: #fecaca;
+      }
+      html[data-gsr-polarity="light"] .gsr-win-btn.close:hover {
+        background: #fee2e2; border-color: #f87171; color: #991b1b;
+      }
+
 
       .topbar.gsr-topbar-compact {
         flex-wrap: wrap !important;
@@ -446,6 +471,22 @@
       const host = topbar.querySelector(".top-actions") || topbar;
       if (!toolsBtn.isConnected) host.appendChild(toolsBtn);
       if (!cmdBtn.isConnected) host.appendChild(cmdBtn);
+    }
+
+    const api = window.pywebview && window.pywebview.api;
+    if (api && typeof api.close_full_window === "function" && !document.getElementById("gsrWinControls")) {
+      const grp = document.createElement("div");
+      grp.id = "gsrWinControls";
+      grp.className = "gsr-win-controls hide-widget";
+      grp.innerHTML =
+        '<button type="button" class="gsr-win-btn" id="gsrWinMinBtn" title="Minimize">&#8211;</button>' +
+        '<button type="button" class="gsr-win-btn" id="gsrWinMaxBtn" title="Maximize / Restore">&#9744;</button>' +
+        '<button type="button" class="gsr-win-btn close" id="gsrWinCloseBtn" title="Hide to Companion &amp; Tray">&#215;</button>';
+      const host = topbar.querySelector(".top-actions") || topbar;
+      host.appendChild(grp);
+      document.getElementById("gsrWinMinBtn").onclick = (e) => { e.stopPropagation(); api.minimize_full_window && api.minimize_full_window(); };
+      document.getElementById("gsrWinMaxBtn").onclick = (e) => { e.stopPropagation(); api.toggle_maximize_full_window && api.toggle_maximize_full_window(); };
+      document.getElementById("gsrWinCloseBtn").onclick = (e) => { e.stopPropagation(); api.close_full_window && api.close_full_window(); };
     }
   }
 

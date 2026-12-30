@@ -1828,7 +1828,7 @@ def test_boot_splash_and_brand_assets_wired() -> None:
     assert "icons/brand-emblem.svg" in map_txt
 
     da_txt = (root / "desktop" / "desktop_app.py").read_text(encoding="utf-8")
-    for tok in ('"show_boot_splash": True', '"boot_splash_min_ms": 1200', "def coordinate_boot_splash(", "controller.splash_window = webview.create_window("):
+    for tok in ('"show_boot_splash": True', '"boot_splash_min_ms": 2850', "def coordinate_boot_splash(", "controller.splash_window = webview.create_window("):
         assert tok in da_txt, f"Missing {tok} in desktop/desktop_app.py"
 
     s0 = da_txt.index("# === GSR_BOOT_SPLASH_START ===")
@@ -1874,7 +1874,7 @@ def test_pluggable_motion_engine_cutout_and_settings_tab_wired() -> None:
 
     assert '"gsr_motion_prefs_v1"' in (root / "frontend" / "state-store.js").read_text(encoding="utf-8")
     da_txt = (root / "desktop" / "desktop_app.py").read_text(encoding="utf-8")
-    for tok in ('"gsr_motion_prefs_v1"', "transparent=True", "shadow=False", "gsr-play-entrance", "def preview_motion_entrance("):
+    for tok in ('"gsr_motion_prefs_v1"', "apply_dwm_rounded_corners", "run_native_layered_splash", "gsr-play-entrance", "def preview_motion_entrance("):
         assert tok in da_txt, f"Missing {tok} in desktop/desktop_app.py"
 
     sp_txt = (root / "frontend" / "splash.html").read_text(encoding="utf-8")
@@ -1888,3 +1888,46 @@ def test_pluggable_motion_engine_cutout_and_settings_tab_wired() -> None:
 
     assert 'src="motion-engine.js"' in (root / "frontend" / "global-scouting-map.html").read_text(encoding="utf-8")
     assert '"./motion-engine.js"' in (root / "frontend" / "sw.js").read_text(encoding="utf-8")
+
+def test_native_3pulse_splash_frameless_topbar_and_8_motion_packs() -> None:
+    import importlib.util as _ilu
+    from pathlib import Path as _Path
+
+    root = _Path(__file__).resolve().parent.parent
+    ns_p = root / "desktop" / "native_splash.py"
+    assert ns_p.exists(), "desktop/native_splash.py missing"
+    spec = _ilu.spec_from_file_location("gsr_native_splash_test", ns_p)
+    mod = _ilu.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    st1 = mod.compute_pulse_state(0.35, total_s=2.85, pulse_count=3)
+    st2 = mod.compute_pulse_state(1.35, total_s=2.85, pulse_count=3)
+    st3 = mod.compute_pulse_state(2.70, total_s=2.85, pulse_count=3)
+    assert st1["pulse_index"] == 0 and st2["pulse_index"] == 1 and st3["pulse_index"] == 2
+    assert st3["converge"] > 0.5
+
+    if getattr(mod, "np", None) is not None:
+        renderer = mod.ThreePulseFrameRenderer(size=160, is_light=False, style="radar_discovery")
+        frame = renderer.render_bgra_premultiplied(1.35, total_s=2.85)
+        assert len(frame) == 160 * 160 * 4
+
+    mo_txt = (root / "frontend" / "motion-engine.js").read_text(encoding="utf-8")
+    for pack_id in (
+        '"cuboid_monolith"',
+        '"voronoi_assemble"',
+        '"blueprint_trace"',
+        '"prism_wave"',
+        '"kinetic_louvers"',
+        '"radar_iris"',
+        '"tactical_grid"',
+        '"glass_dissolve"',
+        '"instant"',
+    ):
+        assert pack_id in mo_txt, f"Missing motion pack {pack_id} in motion-engine.js"
+
+    da_txt = (root / "desktop" / "desktop_app.py").read_text(encoding="utf-8")
+    for tok in ("def minimize_full_window(", "def toggle_maximize_full_window(", "def close_full_window(", "def preview_boot_splash("):
+        assert tok in da_txt, f"Missing {tok} in desktop/desktop_app.py"
+
+    wc_txt = (root / "frontend" / "workspace-chrome.js").read_text(encoding="utf-8")
+    assert "gsrWinControls" in wc_txt and "gsrWinCloseBtn" in wc_txt
