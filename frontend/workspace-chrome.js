@@ -228,7 +228,8 @@
     st.id = "gsrWorkspaceChromeStyles";
     st.textContent = `
       .gsr-ws-hidden { display: none !important; }
-      .topbar button, .topbar input, .topbar select, .topbar .seg-group,       #gsrResizeHandles { pointer-events: none; position: fixed; inset: 0; z-index: 10850; }
+      .topbar button, .topbar input, .topbar select, .topbar .seg-group, .gsr-win-controls { -webkit-app-region: no-drag; }
+      #gsrResizeHandles { pointer-events: none; position: fixed; inset: 0; z-index: 10850; }
       .gsr-rh { position: fixed; pointer-events: auto; background: transparent; z-index: 10851; }
       .gsr-rh-n  { top: 0; left: 10px; right: 10px; height: 5px; cursor: ns-resize; }
       .gsr-rh-s  { bottom: 0; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
@@ -238,8 +239,8 @@
       .gsr-rh-ne { top: 0; right: 0; width: 12px; height: 12px; cursor: nesw-resize; z-index: 10852; }
       .gsr-rh-sw { bottom: 0; left: 0; width: 12px; height: 12px; cursor: nesw-resize; z-index: 10852; }
       .gsr-rh-se { bottom: 0; right: 0; width: 14px; height: 14px; cursor: nwse-resize; z-index: 10852; }
-      .gsr-win-controls { order: 999; margin-left: 8px;  -webkit-app-region: no-drag; }
       .gsr-win-controls {
+        order: 999;
         display: inline-flex; align-items: center; gap: 3px;
         margin-left: 6px; padding-left: 8px;
         border-left: 1px solid var(--gsr-border-subtle, rgba(255,255,255,0.14));

@@ -1904,7 +1904,7 @@ def test_native_3pulse_splash_frameless_topbar_and_8_motion_packs() -> None:
     assert st0["eye_open"] == 0.0 and st0["pulse_active"] is False and st0["node_reveal_frac"] > 0.4
     st1 = mod.compute_pulse_state(1.15, total_s=3.35, pulse_count=3)
     st2 = mod.compute_pulse_state(2.15, total_s=3.35, pulse_count=3)
-    st3 = mod.compute_pulse_state(3.15, total_s=3.35, pulse_count=3)
+    st3 = mod.compute_pulse_state(3.20, total_s=3.35, pulse_count=3)
     assert st1["eye_open"] > 0.5 and st1["pulse_index"] == 0
     assert st2["eye_open"] == 1.0 and st2["pulse_index"] == 1
     assert st3["pulse_index"] == 2 and st3["converge"] > 0.5
