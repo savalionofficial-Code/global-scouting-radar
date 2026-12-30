@@ -524,13 +524,15 @@
       "</div>" +
       '<div class="gsr-ds-ftr">' +
         '<div class="gsr-ds-status">' +
-          "<span>" + statusLine + "</span>" +
+          "<span>" + (state.activeTab === "workspace" ? "Workspace layout &amp; pinned modules auto-save to <b>user_store.json</b>" : statusLine) + "</span>" +
           '<span id="gsrDsToastInline" class="gsr-ds-toast-inline' + (state.toastMsg ? (" show " + state.toastKind) : "") + '">' + esc(state.toastMsg) + "</span>" +
         "</div>" +
         '<div class="gsr-ds-ftr-acts">' +
-          '<button type="button" class="gsr-ds-btn" id="gsrDsResetBtn">Reset Default</button>' +
-          '<button type="button" class="gsr-ds-btn" id="gsrDsRevertBtn"' + (state.dirty ? "" : " disabled") + ">Revert</button>" +
-          '<button type="button" class="gsr-ds-btn primary" id="gsrDsSaveBtn">' + (state.dirty ? "Save as Default" : "Saved \u2713") + "</button>" +
+          '<button type="button" class="gsr-ds-btn' + (state.activeTab === "workspace" ? " gsr-ws-hidden" : "") + '" id="gsrDsResetBtn">Reset Default</button>' +
+          '<button type="button" class="gsr-ds-btn' + (state.activeTab === "workspace" ? " gsr-ws-hidden" : "") + '" id="gsrDsRevertBtn"' + (state.dirty ? "" : " disabled") + ">Revert</button>" +
+          '<button type="button" class="gsr-ds-btn primary' + (state.activeTab === "workspace" ? " gsr-ws-hidden" : "") + '" id="gsrDsSaveBtn">' + (state.dirty ? "Save as Default" : "Saved \u2713") + "</button>" +
+          '<button type="button" class="gsr-ds-btn' + (state.activeTab === "workspace" ? "" : " gsr-ws-hidden") + '" id="gsrDsWsResetBtn">Reset to Focused</button>' +
+          '<button type="button" class="gsr-ds-btn primary' + (state.activeTab === "workspace" ? "" : " gsr-ws-hidden") + '" id="gsrDsWsDoneBtn">Done</button>' +
         "</div>" +
       "</div>";
 
@@ -558,6 +560,10 @@
     if (state.activeTab === "workspace" && window.GSRWorkspace && typeof window.GSRWorkspace.bindSettingsTabEvents === "function") {
       window.GSRWorkspace.bindSettingsTabEvents(modal.querySelector(".gsr-ds-body"), renderModal);
     }
+    const wsResetBtn = document.getElementById("gsrDsWsResetBtn");
+    if (wsResetBtn) wsResetBtn.onclick = () => { if (window.GSRWorkspace) { window.GSRWorkspace.applyPreset("focused"); renderModal(); } };
+    const wsDoneBtn = document.getElementById("gsrDsWsDoneBtn");
+    if (wsDoneBtn) wsDoneBtn.onclick = () => closeModal(false);
 
     modal.querySelectorAll("[data-ds-skin]").forEach((btn) => {
       btn.onclick = () => {

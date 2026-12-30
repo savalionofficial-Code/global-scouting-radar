@@ -62,6 +62,8 @@
   let cmdQuery = "";
   let cmdSelectedIdx = 0;
   let layoutTimer = null;
+  let topbarObserver = null;
+  let observedTargets = [];
 
   function esc(s) {
     return String(s == null ? "" : s)
@@ -165,12 +167,97 @@
     return null;
   }
 
+  function isGlobeActive() {
+    const globeBtn = resolveModuleEl(MODULES.find((x) => x.id === "globe"));
+    if (globeBtn) {
+      const txt = String(globeBtn.textContent || "");
+      if (/2d\s*map/i.test(txt) || globeBtn.classList.contains("active")) return true;
+    }
+    return document.body.classList.contains("gsr-globe-active") || document.body.classList.contains("globe-mode");
+  }
+
+  function syncCommuteGlobeNotice() {
+    const panel = document.getElementById("gsrCommutePanel");
+    if (!panel) return;
+    const active = isGlobeActive();
+    let notice = document.getElementById("gsrCommuteGlobeNotice");
+    if (!active) {
+      if (notice) notice.remove();
+      return;
+    }
+    if (!notice) {
+      notice = document.createElement("div");
+      notice.id = "gsrCommuteGlobeNotice";
+      notice.className = "gsr-ws-globe-note";
+      notice.innerHTML =
+        '<span>Commute rings draw on the 2D Leaflet map.</span>' +
+        '<button type="button" class="gsr-ws-globe-exit" id="gsrCommuteSwitch2DBtn">Switch to 2D</button>';
+      panel.insertBefore(notice, panel.firstChild);
+      const swBtn = document.getElementById("gsrCommuteSwitch2DBtn");
+      if (swBtn) {
+        swBtn.onclick = () => {
+          const gb = resolveModuleEl(MODULES.find((x) => x.id === "globe"));
+          if (gb) gb.click();
+          setTimeout(() => {
+            syncCommuteGlobeNotice();
+            applyWorkspaceLayout();
+          }, 120);
+        };
+      }
+    }
+  }
+
+  function pauseObserver() {
+    if (topbarObserver) {
+      try { topbarObserver.disconnect(); } catch (_) {}
+    }
+  }
+
+  function resumeObserver() {
+    if (!topbarObserver || !observedTargets.length) return;
+    observedTargets.forEach((t) => {
+      if (t && t.isConnected) {
+        try { topbarObserver.observe(t, { childList: true }); } catch (_) {}
+      }
+    });
+  }
+
   function injectStyles() {
     if (document.getElementById("gsrWorkspaceChromeStyles")) return;
     const st = document.createElement("style");
     st.id = "gsrWorkspaceChromeStyles";
     st.textContent = `
       .gsr-ws-hidden { display: none !important; }
+
+      .topbar.gsr-topbar-compact {
+        flex-wrap: wrap !important;
+        height: auto !important;
+        min-height: 48px !important;
+        padding-top: 6px !important;
+        padding-bottom: 6px !important;
+        row-gap: 5px !important;
+      }
+      .topbar.gsr-topbar-compact .top-actions {
+        flex-wrap: wrap !important;
+        gap: 5px !important;
+      }
+      .topbar.gsr-topbar-compact .btn,
+      .topbar.gsr-topbar-compact .seg-btn {
+        padding: 4px 8px !important;
+        font-size: 11px !important;
+      }
+
+      .gsr-ws-globe-note {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        margin-bottom: 8px; padding: 6px 8px; border-radius: 7px; font-size: 10.5px; font-weight: 700;
+        background: var(--gsr-warn-bg); border: 1px solid var(--gsr-warn-border); color: var(--gsr-warn-text);
+      }
+      .gsr-ws-globe-exit {
+        padding: 3px 8px; border-radius: 6px; font-size: 10px; font-weight: 800; cursor: pointer;
+        border: 1px solid var(--gsr-accent-border);
+        background: linear-gradient(135deg, var(--gsr-accent), var(--gsr-accent-2));
+        color: var(--gsr-accent-on-fill); white-space: nowrap;
+      }
 
       .gsr-ws-tools-wrap { position: relative; display: inline-flex; align-items: center; }
       #gsrWsToolsBtn, #gsrCmdPaletteBtn {
@@ -188,7 +275,8 @@
         background-color: var(--gsr-bg-modal); background-image: var(--gsr-surface-overlay);
         border: 1.5px solid var(--gsr-border-strong); border-radius: var(--gsr-radius-card, 11px);
         box-shadow: var(--gsr-shadow-modal); color: var(--gsr-text-primary);
-        padding: 8px; display: none; flex-direction: column; gap: 6px;
+        padding: 8px; display: none; flex-direction: column; gap: 5px;
+        max-height: min(76vh, 460px); overflow-y: auto;
       }
       #gsrWsToolsPopover.open { display: flex; }
       .gsr-wst-sec {
@@ -200,6 +288,7 @@
         padding: 6px 8px; border-radius: var(--gsr-radius-btn, 7px); cursor: pointer;
         border: 1px solid transparent; background: transparent; color: var(--gsr-text-primary);
         font-size: 11.5px; font-weight: 700; text-align: left;
+        transition: background 0.12s ease, border-color 0.12s ease;
       }
       .gsr-wst-item:hover {
         background: var(--gsr-bg-surface); border-color: var(--gsr-border-subtle);
@@ -221,6 +310,7 @@
         padding: 5px 6px; border-radius: 6px; font-size: 10.5px; font-weight: 800; cursor: pointer;
         border: 1px solid var(--gsr-pill-border); background: var(--gsr-pill-bg); color: var(--gsr-text-secondary);
       }
+      .gsr-wst-seg button:hover { border-color: var(--gsr-accent-border); color: var(--gsr-text-primary); }
       .gsr-wst-seg button.active {
         background: linear-gradient(135deg, var(--gsr-accent), var(--gsr-accent-2));
         border-color: var(--gsr-accent-border); color: var(--gsr-accent-on-fill);
@@ -360,27 +450,50 @@
   }
 
   function applyWorkspaceLayout() {
-    injectStyles();
-    ensureTopbarControls();
-    const prefs = getPrefs();
-    let tuckedCount = 0;
+    pauseObserver();
+    try {
+      injectStyles();
+      ensureTopbarControls();
+      const prefs = getPrefs();
+      const globeOn = isGlobeActive();
+      let tuckedCount = 0;
 
-    MODULES.forEach((m) => {
-      const el = resolveModuleEl(m);
-      if (!el) return;
-      const show = Boolean(prefs.pinned[m.id]);
-      el.classList.toggle("gsr-ws-hidden", !show);
-      if (!show && m.id !== "health_pill") tuckedCount++;
-    });
+      MODULES.forEach((m) => {
+        const el = resolveModuleEl(m);
+        if (!el) return;
+        let show = Boolean(prefs.pinned[m.id]);
+        if (m.id === "globe" && globeOn) show = true;
+        const shouldHide = !show;
+        if (el.classList.contains("gsr-ws-hidden") !== shouldHide) {
+          el.classList.toggle("gsr-ws-hidden", shouldHide);
+        }
+        if (!prefs.pinned[m.id] && m.id !== "health_pill") tuckedCount++;
+      });
 
-    const toolsBtn = document.getElementById("gsrWsToolsBtn");
-    if (toolsBtn) {
-      toolsBtn.textContent = tuckedCount > 0 ? ("Tools (" + tuckedCount + ") \u25be") : "Tools \u25be";
-    }
+      const toolsBtn = document.getElementById("gsrWsToolsBtn");
+      if (toolsBtn) {
+        const nextLabel = tuckedCount > 0 ? ("Tools (" + tuckedCount + ") \u25be") : "Tools \u25be";
+        if (toolsBtn.textContent !== nextLabel) {
+          toolsBtn.textContent = nextLabel;
+        }
+      }
 
-    if (toolsOpen) renderToolsPopover();
-    if (window.GSRStability && typeof window.GSRStability.layoutTopbar === "function") {
-      try { window.GSRStability.layoutTopbar(); } catch (_) {}
+      const topbar = document.querySelector(".topbar");
+      if (topbar) {
+        const wasCompact = topbar.classList.contains("gsr-topbar-compact");
+        const pinnedTotal = Object.keys(prefs.pinned).filter((k) => k !== "health_pill" && prefs.pinned[k]).length;
+        const needCompact = pinnedTotal >= 8 || (topbar.clientWidth > 0 && topbar.scrollWidth > topbar.clientWidth + 4);
+        if (wasCompact !== needCompact) {
+          topbar.classList.toggle("gsr-topbar-compact", needCompact);
+          if (window.GSRStability && typeof window.GSRStability.invalidateMap === "function") {
+            try { setTimeout(() => window.GSRStability.invalidateMap(), 60); } catch (_) {}
+          }
+        }
+      }
+
+      syncCommuteGlobeNotice();
+    } finally {
+      resumeObserver();
     }
   }
 
@@ -399,9 +512,8 @@
     const prefs = getPrefs();
 
     const bmGroup = document.getElementById("basemapGroup");
-    const activeLayer = bmGroup
-      ? ((bmGroup.querySelector(".seg-btn.active") || {}).getAttribute ? bmGroup.querySelector(".seg-btn.active").getAttribute("data-layer") : "dark")
-      : "dark";
+    const activeBtn = bmGroup ? bmGroup.querySelector(".seg-btn.active") : null;
+    const activeLayer = (activeBtn && activeBtn.getAttribute("data-layer")) || "dark";
 
     let html = '<div class="gsr-wst-sec">Map Basemap</div>';
     html += '<div class="gsr-wst-seg">' +
@@ -412,6 +524,7 @@
       "</div>";
 
     const groups = ["Map", "Overlays", "Tools", "Core"];
+    let renderedCount = 0;
     groups.forEach((grp) => {
       const items = MODULES.filter((m) => m.group === grp && m.id !== "basemap" && m.id !== "health_pill");
       if (!items.length) return;
@@ -419,20 +532,27 @@
       items.forEach((m) => {
         const el = resolveModuleEl(m);
         if (!el) return;
-        const isAct = el.classList.contains("active") || el.classList.contains("has-active") || el.classList.contains("has-items");
+        const isAct = el.classList.contains("active") || el.classList.contains("has-active") || el.classList.contains("has-items") || (m.id === "globe" && isGlobeActive());
+        const isPinned = Boolean(prefs.pinned[m.id]);
+        if (isPinned && !isAct && grp === "Core") return;
         const liveTxt = String(el.textContent || m.label).trim().replace(/\s+/g, " ");
-        const pinnedTag = prefs.pinned[m.id] ? "Pinned" : (isAct ? "Active" : "Open");
+        const badgeTxt = isAct ? "Active" : (isPinned ? "Pinned" : "Open");
         rows.push(
           '<button type="button" class="gsr-wst-item' + (isAct ? " active" : "") + '" data-wst-mod="' + esc(m.id) + '">' +
             "<span>" + esc(liveTxt || m.label) + "</span>" +
-            '<span class="gsr-wst-badge">' + esc(pinnedTag) + "</span>" +
+            '<span class="gsr-wst-badge">' + esc(badgeTxt) + "</span>" +
           "</button>"
         );
+        renderedCount++;
       });
       if (rows.length) {
         html += '<div class="gsr-wst-sec">' + esc(grp) + "</div>" + rows.join("");
       }
     });
+
+    if (renderedCount === 0) {
+      html += '<div style="padding:8px 6px;font-size:11px;color:var(--gsr-text-muted)">All modules are currently pinned to your topbar.</div>';
+    }
 
     html +=
       '<div class="gsr-wst-foot">' +
@@ -443,7 +563,8 @@
     pop.innerHTML = html;
 
     pop.querySelectorAll("[data-wst-layer]").forEach((b) => {
-      b.onclick = () => {
+      b.onclick = (ev) => {
+        ev.stopPropagation();
         const ly = b.getAttribute("data-wst-layer");
         const real = document.querySelector('#basemapGroup [data-layer="' + ly + '"]');
         if (real) real.click();
@@ -452,18 +573,24 @@
     });
 
     pop.querySelectorAll("[data-wst-mod]").forEach((b) => {
-      b.onclick = () => {
+      b.onclick = (ev) => {
+        ev.stopPropagation();
         const mid = b.getAttribute("data-wst-mod");
         const mod = MODULES.find((x) => x.id === mid);
         const real = resolveModuleEl(mod);
         closeToolsMenu();
         if (real) real.click();
+        setTimeout(() => {
+          syncCommuteGlobeNotice();
+          applyWorkspaceLayout();
+        }, 80);
       };
     });
 
     const custBtn = document.getElementById("gsrWstCustomizeBtn");
     if (custBtn) {
-      custBtn.onclick = () => {
+      custBtn.onclick = (ev) => {
+        ev.stopPropagation();
         closeToolsMenu();
         if (window.GSRDisplaySettings && typeof window.GSRDisplaySettings.openWorkspaceTab === "function") {
           window.GSRDisplaySettings.openWorkspaceTab();
@@ -514,9 +641,17 @@
           else if (window.GSRDisplaySettings) window.GSRDisplaySettings.open();
         } },
       { id: "cmd_globe",    label: "Toggle 3D Globe / 2D Map",    sub: "Switch MapLibre 3D globe view", tag: "Map",
-        run: () => { const el = resolveModuleEl(MODULES.find((x) => x.id === "globe")); if (el) el.click(); } },
+        run: () => {
+          const el = resolveModuleEl(MODULES.find((x) => x.id === "globe"));
+          if (el) el.click();
+          setTimeout(() => { syncCommuteGlobeNotice(); applyWorkspaceLayout(); }, 100);
+        } },
       { id: "cmd_commute",  label: "Toggle Commute Rings",        sub: "Distance rings from home coordinates", tag: "Overlay",
-        run: () => { const b = document.getElementById("gsrCommuteBtn"); if (b) b.click(); } },
+        run: () => {
+          const b = document.getElementById("gsrCommuteBtn");
+          if (b) b.click();
+          setTimeout(syncCommuteGlobeNotice, 80);
+        } },
       { id: "cmd_ppp",      label: "Toggle After-Tax PPP Layer",  sub: "Regional purchasing power overlay", tag: "Overlay",
         run: () => { const b = document.getElementById("gsrPppBtn"); if (b) b.click(); } },
       { id: "cmd_compare",  label: "Open Role Comparison Tray",   sub: "Side-by-side multi-role offer matrix", tag: "Tool",
@@ -747,7 +882,7 @@
 
   function scheduleLayout() {
     if (layoutTimer) clearTimeout(layoutTimer);
-    layoutTimer = setTimeout(applyWorkspaceLayout, 60);
+    layoutTimer = setTimeout(applyWorkspaceLayout, 80);
   }
 
   function init() {
@@ -779,18 +914,30 @@
       const keys = (ev && ev.detail && ev.detail.keys) || [];
       if (keys.includes(PREFS_KEY)) scheduleLayout();
     });
+    window.addEventListener("resize", scheduleLayout);
 
+    // Observe only direct childList additions to prevent self-triggering loops
     const topbar = document.querySelector(".topbar");
-    if (topbar && typeof MutationObserver !== "undefined") {
-      const mo = new MutationObserver(scheduleLayout);
-      mo.observe(topbar, { childList: true, subtree: true });
+    const topActions = topbar ? topbar.querySelector(".top-actions") : null;
+    observedTargets = [topbar, topActions].filter(Boolean);
+    if (observedTargets.length && typeof MutationObserver !== "undefined") {
+      topbarObserver = new MutationObserver((muts) => {
+        for (let i = 0; i < muts.length; i++) {
+          if (muts[i].addedNodes && muts[i].addedNodes.length) {
+            scheduleLayout();
+            return;
+          }
+        }
+      });
+      resumeObserver();
     }
+
     let ticks = 0;
     const boot = setInterval(() => {
       ticks++;
       applyWorkspaceLayout();
-      if (ticks >= 10) clearInterval(boot);
-    }, 300);
+      if (ticks >= 8) clearInterval(boot);
+    }, 350);
   }
 
   if (document.readyState === "loading") {
@@ -807,6 +954,7 @@
     applyPreset: applyPreset,
     toggleModule: toggleModule,
     applyWorkspaceLayout: applyWorkspaceLayout,
+    syncCommuteGlobeNotice: syncCommuteGlobeNotice,
     openToolsMenu: openToolsMenu,
     closeToolsMenu: closeToolsMenu,
     openCommandPalette: openCommandPalette,

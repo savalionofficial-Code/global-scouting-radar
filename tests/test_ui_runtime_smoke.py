@@ -767,3 +767,78 @@ def test_workspace_topbar_declutter_modular_settings_and_ctrl_k_palette(browser,
         assert page_errors == [], f"Uncaught pageerror(s): {page_errors}"
     finally:
         ctx.close()
+
+def test_tools_popover_150ms_human_hold_click_and_light_modals_wcag(browser, local_server_url: str) -> None:
+    ctx, page, page_errors, _ = _new_smoke_page(browser)
+    try:
+        page.goto(f"{local_server_url}/global-scouting-map.html", wait_until="domcontentloaded")
+        page.wait_for_selector("#gsrWsToolsBtn", state="visible", timeout=10000)
+
+        page.evaluate(
+            "() => window.GSRThemeEngine.previewPrefs({ theme: 'plain', skin: 'plain_light', pattern_intensity: 'balanced', sync_map_basemap: false })"
+        )
+        page.wait_for_timeout(100)
+
+        # 1. Prove Tools popover DOM nodes are NOT replaced over 260ms (zero 60ms thrash)
+        page.click("#gsrWsToolsBtn")
+        page.wait_for_selector("#gsrWsToolsPopover.open", state="visible", timeout=4000)
+        page.evaluate('() => { window.__gsrToolsNodeRef = document.querySelector("#gsrWsToolsPopover [data-wst-mod=\\"commute\\"]"); }')
+        page.wait_for_timeout(260)
+        same_node = page.evaluate('() => window.__gsrToolsNodeRef === document.querySelector("#gsrWsToolsPopover [data-wst-mod=\\"commute\\"]")')
+        assert same_node is True, "Tools popover DOM was recreated while open (60ms MutationObserver thrash regression!)"
+
+        # 2. Simulate a real 160ms human mouse press-and-hold click on Commute Rings
+        commute_item = page.locator('#gsrWsToolsPopover [data-wst-mod="commute"]')
+        box = commute_item.bounding_box()
+        assert box is not None
+        page.mouse.move(box["x"] + box["width"] * 0.5, box["y"] + box["height"] * 0.5)
+        page.mouse.down()
+        page.wait_for_timeout(160)
+        page.mouse.up()
+        page.wait_for_timeout(120)
+
+        assert not page.locator("#gsrWsToolsPopover.open").is_visible(), "Tools popover did not respond to 160ms hold-click"
+        page.wait_for_selector("#gsrCommutePanel", state="visible", timeout=4000)
+
+        # 3. Light-skin WCAG contrast inside Commute Rings panel
+        cm_checks = page.evaluate(
+            WCAG_CONTRAST_HELPER_JS,
+            ["#gsrCommutePanel select", "#gsrCommutePanel input", "#gsrCommutePanel button"],
+        )
+        for item in cm_checks:
+            assert item["ratio"] >= 3.5, (
+                f"Low Light-skin contrast in Commute Panel for {item['selector']} "
+                f"({item['ratio']}:1, fg={item['fg']} on bg={item['bg']})"
+            )
+
+        # 4. Workspace & Tools Settings tab swaps footer away from Appearance Save/Revert
+        page.click("#gsrWsToolsBtn")
+        page.wait_for_selector("#gsrWstCustomizeBtn", state="visible", timeout=4000)
+        page.click("#gsrWstCustomizeBtn")
+        page.wait_for_selector("#gsrDsTabWorkspace.active", state="visible", timeout=4000)
+        assert page.locator("#gsrDsWsResetBtn").is_visible()
+        assert page.locator("#gsrDsWsDoneBtn").is_visible()
+        assert not page.locator("#gsrDsSaveBtn").is_visible()
+        page.click("#gsrDsWsDoneBtn")
+
+        # 5. Light-skin WCAG contrast on CV Vault modal buttons (View, Future Sim, Remove)
+        page.click("#gsrCvVaultBtn")
+        page.wait_for_selector("#gsrCvVaultModal", state="visible", timeout=5000)
+        cv_checks = page.evaluate(
+            WCAG_CONTRAST_HELPER_JS,
+            [
+                "#gsrCvVaultModal button[data-v-view]",
+                "#gsrCvVaultModal button[data-v-proj]",
+                "#gsrCvVaultModal button[data-v-del]",
+            ],
+        )
+        assert len(cv_checks) >= 2, f"Expected CV Vault button contrast checks, got {cv_checks}"
+        for item in cv_checks:
+            assert item["ratio"] >= 3.5, (
+                f"Low Light-skin contrast in CV Vault for {item['selector']} "
+                f"({item['ratio']}:1, fg={item['fg']} on bg={item['bg']})"
+            )
+
+        assert page_errors == [], f"Uncaught pageerror(s): {page_errors}"
+    finally:
+        ctx.close()

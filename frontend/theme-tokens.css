@@ -1503,3 +1503,99 @@ html[data-gsr-polarity="light"] .sidebar .card .card-org,
 html[data-gsr-polarity="light"] .sidebar .card-org {
   color: var(--gsr-text-secondary, #334155) !important;
 }
+/* === PHASE 3.10 UI/UX POLISH: CV VAULT, COMMUTE PANEL & INSPECTOR HEADER === */
+
+/* 1. CV Vault Modal Buttons on Light Skins (high-contrast WCAG AA) */
+html[data-gsr-polarity="light"] #gsrCvVaultModal .gsr-v-btn,
+html[data-gsr-polarity="light"] #gsrCvVaultModal button[data-v-view],
+html[data-gsr-polarity="light"] #gsrCvVaultModal button[data-v-proj],
+html[data-gsr-polarity="light"] #gsrCvVaultModal button[data-v-rename],
+html[data-gsr-polarity="light"] #gsrCvVaultModal button[data-v-del] {
+  background: var(--gsr-bg-elevated) !important;
+  border: 1px solid var(--gsr-border-strong) !important;
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-polarity="light"] #gsrCvVaultModal .gsr-v-btn.primary,
+html[data-gsr-polarity="light"] #gsrCvVaultModal button[data-v-upload] {
+  background: linear-gradient(135deg, var(--gsr-accent), var(--gsr-accent-2)) !important;
+  border-color: var(--gsr-accent-border) !important;
+  color: var(--gsr-accent-on-fill) !important;
+}
+html[data-gsr-polarity="light"] #gsrCvVaultModal button[data-v-view] {
+  background: var(--gsr-leak-bg) !important;
+  border-color: var(--gsr-leak-border) !important;
+  color: var(--gsr-leak-text) !important;
+}
+html[data-gsr-polarity="light"] #gsrCvVaultModal button[data-v-proj] {
+  background: var(--gsr-accent-soft) !important;
+  border-color: var(--gsr-accent-border) !important;
+  color: var(--gsr-accent) !important;
+}
+html[data-gsr-polarity="light"] #gsrCvVaultModal button[data-v-del],
+html[data-gsr-polarity="light"] #gsrCvVaultModal .gsr-v-btn.danger {
+  background: var(--gsr-gap-bg) !important;
+  border-color: var(--gsr-gap-border) !important;
+  color: var(--gsr-gap-text) !important;
+}
+
+/* 2. Commute Rings Panel on Light Skins (consistent inputs, selects & buttons) */
+html[data-gsr-polarity="light"] #gsrCommutePanel {
+  background-color: var(--gsr-bg-modal) !important;
+  color: var(--gsr-text-primary) !important;
+  border-color: var(--gsr-border-strong) !important;
+  box-shadow: var(--gsr-shadow-modal) !important;
+}
+html[data-gsr-polarity="light"] #gsrCommutePanel select,
+html[data-gsr-polarity="light"] #gsrCommutePanel input {
+  background: var(--gsr-bg-input) !important;
+  color: var(--gsr-text-primary) !important;
+  border: 1px solid var(--gsr-border-strong) !important;
+}
+html[data-gsr-polarity="light"] #gsrCommutePanel button:not(.gsr-ws-globe-exit):not(.active) {
+  background: var(--gsr-bg-surface) !important;
+  color: var(--gsr-text-primary) !important;
+  border: 1px solid var(--gsr-border-strong) !important;
+}
+html[data-gsr-polarity="light"] #gsrCommutePanel [style*="color:#fff"],
+html[data-gsr-polarity="light"] #gsrCommutePanel [style*="color: #fff"],
+html[data-gsr-polarity="light"] #gsrCommutePanel [style*="color:#e2e8f0"],
+html[data-gsr-polarity="light"] #gsrCommutePanel [style*="color:#f1f5f9"] {
+  color: var(--gsr-text-primary) !important;
+}
+html[data-gsr-polarity="light"] #gsrCommutePanel [style*="color:#cbd5e1"],
+html[data-gsr-polarity="light"] #gsrCommutePanel [style*="color:#94a3b8"] {
+  color: var(--gsr-text-secondary) !important;
+}
+html[data-gsr-polarity="light"] #gsrCommutePanel [style*="color:#22d3ee"],
+html[data-gsr-polarity="light"] #gsrCommutePanel [style*="color:#67e8f9"],
+html[data-gsr-polarity="light"] #gsrCommutePanel [style*="color:#38bdf8"] {
+  color: var(--gsr-leak-text) !important;
+}
+
+/* 3. Role Inspector Multi-CV Chip Strip Anti-Squish Layout */
+#gsrRiVaultCompareRow {
+  width: 100% !important;
+  flex-basis: 100% !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 5px !important;
+  align-items: center !important;
+}
+#gsrRiVaultCompareRow .gsr-vc-chip {
+  white-space: nowrap !important;
+  flex: 0 0 auto !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+#gsrRoleInspector #gsrRiApplyPackBar > div:first-child {
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+}
+#gsrRoleInspector #gsrRiCvBtn,
+#gsrRoleInspector #gsrRiOutreachBtn,
+#gsrRoleInspector #gsrRiPreviewPackBtn,
+#gsrRoleInspector #gsrRiPackBtn {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}

@@ -1748,3 +1748,26 @@ def test_workspace_declutter_command_palette_and_modular_settings_wired() -> Non
 
     sw_txt = (root / "frontend" / "sw.js").read_text(encoding="utf-8")
     assert '"./workspace-chrome.js"' in sw_txt
+
+def test_workspace_tools_no_mutation_thrash_and_ux_polish() -> None:
+    from pathlib import Path as _Path
+
+    root = _Path(__file__).resolve().parent.parent
+    wc_txt = (root / "frontend" / "workspace-chrome.js").read_text(encoding="utf-8")
+    assert "topbarObserver.disconnect()" in wc_txt
+    assert "toolsBtn.textContent !== nextLabel" in wc_txt
+    assert "subtree: true" not in wc_txt, "MutationObserver on .topbar must not use subtree: true (causes 60ms DOM thrash)"
+    assert "gsrCommuteGlobeNotice" in wc_txt
+    assert 'const badgeTxt = isAct ? "Active" :' in wc_txt
+
+    css_txt = (root / "frontend" / "theme-tokens.css").read_text(encoding="utf-8")
+    for sel in (
+        "#gsrCvVaultModal button[data-v-view]",
+        "#gsrCommutePanel select",
+        "#gsrRiVaultCompareRow .gsr-vc-chip",
+    ):
+        assert sel in css_txt, f"Missing Phase 3.10 polish selector {sel}"
+
+    ds_txt = (root / "frontend" / "display-settings.js").read_text(encoding="utf-8")
+    assert "gsrDsWsResetBtn" in ds_txt
+    assert "gsrDsWsDoneBtn" in ds_txt
