@@ -165,6 +165,10 @@
   .map-wrap { flex: 1; position: relative; min-width: 0; min-height: 0; background: var(--bg); }
   #map, .leaflet-container { width: 100%; height: 100%; background: var(--gsr-bg-canvas, var(--bg, #0d0d14)) !important; }
   body.gsr-resizing .leaflet-tile { transition: none !important; opacity: 1 !important; }
+  html[data-gsr-basemap="dark"] #map, html[data-gsr-basemap="dark"] .leaflet-container { background: #181a1f !important; }
+  html[data-gsr-basemap="light"] #map, html[data-gsr-basemap="light"] .leaflet-container { background: #e5e7eb !important; }
+  html[data-gsr-basemap="street"] #map, html[data-gsr-basemap="street"] .leaflet-container { background: #cad2d3 !important; }
+  html[data-gsr-basemap="topo"] #map, html[data-gsr-basemap="topo"] .leaflet-container { background: #d6dfd3 !important; }
   .leaflet-popup-pane { z-index: 800 !important; }
   .leaflet-popup-content-wrapper {
     background: #111827; color: var(--text); border: 1px solid rgba(148,163,184,0.28);
@@ -898,9 +902,40 @@ function loadLeafletCDN(index = 0) {
   document.head.appendChild(script);
 }
 
-function setBasemap(mode) {
+function readSavedBasemap() {
+  try {
+    let raw = null;
+    if (window.GSRStore && typeof window.GSRStore.get === "function") {
+      raw = window.GSRStore.get("gsr_basemap_v1", null);
+    }
+    if (!raw) raw = JSON.parse(localStorage.getItem("gsr_basemap_v1") || "null");
+    if (raw && typeof raw === "object" && ["dark", "light", "street", "topo"].includes(String(raw.mode || "").toLowerCase())) {
+      return { mode: String(raw.mode).toLowerCase(), userChosen: Boolean(raw.userChosen) };
+    }
+  } catch (_) {}
+  return null;
+}
+
+function setBasemap(mode, opts) {
+  const cleanMode = ["dark", "light", "street", "topo"].includes(String(mode || "").toLowerCase()) ? String(mode).toLowerCase() : "dark";
+  document.documentElement.setAttribute("data-gsr-basemap", cleanMode);
+  const bGrp = document.getElementById("basemapGroup");
+  if (bGrp) {
+    bGrp.querySelectorAll(".seg-btn").forEach((b) => {
+      b.classList.toggle("active", String(b.dataset.layer || "").toLowerCase() === cleanMode);
+    });
+  }
+  const options = (opts && typeof opts === "object") ? opts : {};
+  if (options.persist !== false) {
+    const payload = { mode: cleanMode, userChosen: options.userChosen !== false, updated_utc: new Date().toISOString() };
+    try {
+      if (window.GSRStore && typeof window.GSRStore.set === "function") window.GSRStore.set("gsr_basemap_v1", payload);
+      else localStorage.setItem("gsr_basemap_v1", JSON.stringify(payload));
+    } catch (_) {}
+  }
   if (!map || !window.L) return;
-  state.basemap = mode;
+  if (state.basemap === cleanMode && activeBaseGroup) return;
+  state.basemap = cleanMode;
   if (activeBaseGroup) map.removeLayer(activeBaseGroup);
 
   let errCount = 0;
@@ -941,7 +976,13 @@ function initMap() {
   map.getPane("labelsPane").style.zIndex = 620;
   map.getPane("labelsPane").style.pointerEvents = "none";
 
-  setBasemap("dark");
+  const _savedBm = readSavedBasemap();
+  setBasemap(_savedBm ? _savedBm.mode : "dark", { persist: false });
+  window.GSR_SET_BASEMAP = setBasemap;
+  window.addEventListener("gsr-store-hydrated", () => {
+    const hydrated = readSavedBasemap();
+    if (hydrated && hydrated.mode && hydrated.mode !== state.basemap) setBasemap(hydrated.mode, { persist: false });
+  });
   markerLayer = L.layerGroup().addTo(map);
   window.GSR_MAP = map;
   window.GSR_STATE = state;
@@ -1265,7 +1306,7 @@ window.refreshOpportunities = async function(customUrl) {
 document.querySelectorAll("#basemapGroup .seg-btn").forEach(btn => btn.addEventListener("click", () => {
   document.querySelectorAll("#basemapGroup .seg-btn").forEach(b => b.classList.remove("active"));
   btn.classList.add("active");
-  setBasemap(btn.dataset.layer);
+  setBasemap(btn.dataset.layer, { persist: true, userChosen: true });
 }));
 
 document.querySelectorAll("#trackBar .track-btn").forEach(btn => btn.addEventListener("click", () => {
@@ -1501,6 +1542,7 @@ loadLeafletCDN(0);
   <script src="cv-vault.js" defer></script>
   <script src="display-settings.js" defer></script>
 <script src="workspace-chrome.js"></script>
+<script src="toolbar-studio.js"></script>
 <script src="skill-pathways.js"></script>
   <script src="vendor/maplibre-gl.js" defer></script>
   <script src="globe-view.js" defer></script>

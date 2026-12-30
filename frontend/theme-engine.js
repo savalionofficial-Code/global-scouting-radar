@@ -291,6 +291,12 @@
 
   function syncLeafletBasemap(prefs, skin) {
     if (!prefs || !prefs.sync_map_basemap || !skin) return;
+    try {
+      let savedBm = null;
+      if (window.GSRStore && typeof window.GSRStore.get === "function") savedBm = window.GSRStore.get("gsr_basemap_v1", null);
+      if (!savedBm) savedBm = JSON.parse(localStorage.getItem("gsr_basemap_v1") || "null");
+      if (savedBm && savedBm.userChosen && savedBm.mode) return;
+    } catch (_) {}
     const grp = document.getElementById("basemapGroup");
     if (!grp) return;
     const target = skin.map_polarity === "light" ? "light" : "dark";

@@ -410,7 +410,7 @@
   }
 
   window.GSRStability = {
-    invalidateMap: () => safeInvalidateMap(true),
+    invalidateMap: (redrawTiles) => safeInvalidateMap(Boolean(redrawTiles)),
     layoutTopbar: layoutTopbarOverflow
   };
 })();

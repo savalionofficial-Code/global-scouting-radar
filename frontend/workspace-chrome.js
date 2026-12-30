@@ -502,6 +502,23 @@
       if (!toolsBtn.isConnected) host.appendChild(toolsBtn);
       if (!cmdBtn.isConnected) host.appendChild(cmdBtn);
     }
+    let editTbBtn = document.getElementById("gsrToolbarEditTopBtn");
+    if (!editTbBtn) {
+      editTbBtn = document.createElement("button");
+      editTbBtn.type = "button";
+      editTbBtn.id = "gsrToolbarEditTopBtn";
+      editTbBtn.className = "btn hide-widget";
+      editTbBtn.title = "Customize Toolbar, Docks & Folders (Drag & Drop Layout)";
+      editTbBtn.textContent = "✎ Edit";
+      editTbBtn.onclick = (e) => {
+        e.stopPropagation();
+        if (window.GSRToolbarStudio && typeof window.GSRToolbarStudio.toggleEditMode === "function") {
+          window.GSRToolbarStudio.toggleEditMode();
+        }
+      };
+      const host = topbar.querySelector(".top-actions") || topbar;
+      host.appendChild(editTbBtn);
+    }
 
     const api = window.pywebview && window.pywebview.api;
     if (api && typeof api.close_full_window === "function") {
@@ -580,17 +597,27 @@
       const globeOn = isGlobeActive();
       let tuckedCount = 0;
 
+      const customStudio = Boolean(
+        window.GSRToolbarStudio &&
+        typeof window.GSRToolbarStudio.getLayout === "function" &&
+        window.GSRToolbarStudio.getLayout().customized
+      );
       MODULES.forEach((m) => {
         const el = resolveModuleEl(m);
         if (!el) return;
-        let show = Boolean(prefs.pinned[m.id]);
-        if (m.id === "globe" && globeOn) show = true;
-        const shouldHide = !show;
-        if (el.classList.contains("gsr-ws-hidden") !== shouldHide) {
-          el.classList.toggle("gsr-ws-hidden", shouldHide);
+        if (!customStudio) {
+          let show = Boolean(prefs.pinned[m.id]);
+          if (m.id === "globe" && globeOn) show = true;
+          const shouldHide = !show;
+          if (el.classList.contains("gsr-ws-hidden") !== shouldHide) {
+            el.classList.toggle("gsr-ws-hidden", shouldHide);
+          }
         }
         if (!prefs.pinned[m.id] && m.id !== "health_pill") tuckedCount++;
       });
+      if (customStudio && window.GSRToolbarStudio && typeof window.GSRToolbarStudio.applyLayout === "function") {
+        window.GSRToolbarStudio.applyLayout();
+      }
 
       const toolsBtn = document.getElementById("gsrWsToolsBtn");
       if (toolsBtn) {
@@ -603,13 +630,11 @@
       const topbar = document.querySelector(".topbar");
       if (topbar) {
         const wasCompact = topbar.classList.contains("gsr-topbar-compact");
-        const pinnedTotal = Object.keys(prefs.pinned).filter((k) => k !== "health_pill" && prefs.pinned[k]).length;
-        const needCompact = pinnedTotal >= 8 || (topbar.clientWidth > 0 && topbar.scrollWidth > topbar.clientWidth + 4);
-        if (wasCompact !== needCompact) {
-          topbar.classList.toggle("gsr-topbar-compact", needCompact);
-          if (window.GSRStability && typeof window.GSRStability.invalidateMap === "function") {
-            try { setTimeout(() => window.GSRStability.invalidateMap(), 60); } catch (_) {}
-          }
+        if (wasCompact) topbar.classList.remove("gsr-topbar-compact");
+        const needCompact = topbar.clientWidth > 0 && topbar.scrollWidth > topbar.clientWidth + 4;
+        topbar.classList.toggle("gsr-topbar-compact", needCompact);
+        if (wasCompact !== needCompact && window.GSRStability && typeof window.GSRStability.invalidateMap === "function") {
+          try { setTimeout(() => window.GSRStability.invalidateMap(false), 60); } catch (_) {}
         }
       }
 
@@ -757,6 +782,8 @@
         run: () => { const b = document.getElementById("gsrMarketIntelTopBtn"); if (b) b.click(); } },
       { id: "cmd_display",  label: "Settings: Appearance (5x5)",  sub: "Themes, Skins & Pattern Intensity", tag: "Settings",
         run: () => { if (window.GSRDisplaySettings) window.GSRDisplaySettings.open(); } },
+      { id: "cmd_toolbar_studio", label: "Customize Toolbar, Docks & Folders", sub: "Drag buttons to Top/Left/Right/Bottom rails or create folders", tag: "Layout",
+        run: () => { if (window.GSRToolbarStudio) window.GSRToolbarStudio.toggleEditMode(); } },
       { id: "cmd_motion",   label: "Settings: Motion & Transitions", sub: "Cuboid entrance, splash style & tempo", tag: "Settings",
         run: () => {
           if (window.GSRDisplaySettings && window.GSRDisplaySettings.openMotionTab) window.GSRDisplaySettings.openMotionTab();

@@ -27,7 +27,9 @@
     "gsr_urgency_filter_v1",
     "gsr_workspace_prefs_v1",
     "gsr_skill_pathways_v1",
-    "gsr_motion_prefs_v1"
+    "gsr_motion_prefs_v1",
+    "gsr_basemap_v1",
+    "gsr_toolbar_layout_v1"
   ];
   const MANAGED_SET = new Set(MANAGED_KEYS);
 

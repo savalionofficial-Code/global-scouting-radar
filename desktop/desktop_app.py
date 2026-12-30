@@ -518,6 +518,8 @@ USER_STORE_ALLOWED_KEYS: tuple[str, ...] = (
     "gsr_workspace_prefs_v1",
     "gsr_skill_pathways_v1",
     "gsr_motion_prefs_v1",
+    "gsr_basemap_v1",
+    "gsr_toolbar_layout_v1",
 )
 USER_STORE_ALLOWED_SET = set(USER_STORE_ALLOWED_KEYS)
 

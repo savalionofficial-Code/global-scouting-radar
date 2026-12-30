@@ -1106,3 +1106,50 @@ def test_compact_topbar_tight_row2_and_widget_expand_collapse_morph(browser, loc
         assert page_errors == [], f"Uncaught pageerror(s): {page_errors}"
     finally:
         ctx.close()
+
+def test_basemap_persistence_single_row_unwrap_and_toolbar_studio(browser, local_server_url: str) -> None:
+    ctx, page, page_errors, _ = _new_smoke_page(browser, width=1420, height=860)
+    try:
+        page.goto(f"{local_server_url}/global-scouting-map.html", wait_until="domcontentloaded")
+        page.wait_for_selector("#gsrToolbarEditTopBtn", state="visible", timeout=10000)
+
+        page.evaluate(
+            "() => window.GSRThemeEngine.previewPrefs({ theme: 'plain', skin: 'plain_light', pattern_intensity: 'balanced', sync_map_basemap: true })"
+        )
+        page.evaluate("() => window.GSR_SET_BASEMAP && window.GSR_SET_BASEMAP('dark', { persist: true, userChosen: true })")
+        page.evaluate("() => window.GSRStore.flushNow()")
+        assert page.get_attribute("html", "data-gsr-basemap") == "dark"
+        calls = page.evaluate("() => window.__gsrMockCalls")
+        assert any(c[0] == "patch_user_store" and "gsr_basemap_v1" in (c[1] or {}) for c in calls), (
+            f"Expected gsr_basemap_v1 persisted to user_store, got {calls}"
+        )
+
+        page.set_viewport_size({"width": 960, "height": 700})
+        page.wait_for_timeout(180)
+        page.set_viewport_size({"width": 1480, "height": 860})
+        page.wait_for_timeout(220)
+        tb_h = page.locator(".topbar").bounding_box()["height"]
+        assert tb_h <= 66, f"Expected .topbar to collapse back to single row at 1480px, got height={tb_h}"
+
+        page.click("#gsrToolbarEditTopBtn")
+        page.wait_for_selector("#gsrToolbarStudioPanel.open", state="visible", timeout=5000)
+        page.evaluate("() => window.GSRToolbarStudio.moveEntryToDock('market_intel', 'left')")
+        assert page.locator("#gsrDockLeft #gsrMarketIntelTopBtn").is_visible()
+
+        fid = page.evaluate("() => window.GSRToolbarStudio.createFolder('My Scouting', 'top')")
+        page.evaluate("(f) => window.GSRToolbarStudio.moveItemToFolder('commute', f)", fid)
+        page.evaluate("() => window.GSRStore.flushNow()")
+        calls2 = page.evaluate("() => window.__gsrMockCalls")
+        assert any(c[0] == "patch_user_store" and "gsr_toolbar_layout_v1" in (c[1] or {}) for c in calls2), (
+            f"Expected gsr_toolbar_layout_v1 persisted to user_store, got {calls2}"
+        )
+
+        page.click("#gsrTsDoneBtn")
+        page.wait_for_selector("#gsrToolbarStudioPanel.open", state="hidden", timeout=4000)
+        page.click(f'[data-ts-folder-id="{fid}"]')
+        page.wait_for_selector("#gsrTsFolderPopover.open #gsrCommuteBtn", state="visible", timeout=4000)
+
+        page.evaluate("() => window.GSRToolbarStudio.resetLayout()")
+        assert page_errors == [], f"Uncaught pageerror(s): {page_errors}"
+    finally:
+        ctx.close()

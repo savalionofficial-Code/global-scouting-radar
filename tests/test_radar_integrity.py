@@ -1974,3 +1974,36 @@ def test_window_bounds_memory_resize_antiflash_and_widget_morph() -> None:
     mo_txt = (root / "frontend" / "motion-engine.js").read_text(encoding="utf-8")
     for tok in ("apply_widget_toggle", "playWidgetMorph", "gsr-widget-morph", "gsrMoApplyToggleCb"):
         assert tok in mo_txt, f"Missing {tok} in frontend/motion-engine.js"
+
+def test_basemap_persistence_no_redraw_flash_and_toolbar_studio_wired() -> None:
+    from pathlib import Path as _Path
+
+    root = _Path(__file__).resolve().parent.parent
+    ts_p = root / "frontend" / "toolbar-studio.js"
+    assert ts_p.exists(), "frontend/toolbar-studio.js missing"
+    ts_txt = ts_p.read_text(encoding="utf-8")
+    for tok in (
+        "window.GSRToolbarStudio",
+        "gsr_toolbar_layout_v1",
+        "moveEntryToDock",
+        "moveItemToFolder",
+        "createFolder",
+        "applyPreset",
+        "gsrDockLeft",
+        "gsrDockRight",
+        "gsrDockBottom",
+        "gsrToolbarStudioPanel",
+    ):
+        assert tok in ts_txt, f"Missing {tok} in frontend/toolbar-studio.js"
+
+    ds_txt = (root / "frontend" / "desktop-stability.js").read_text(encoding="utf-8")
+    assert "invalidateMap: (redrawTiles) => safeInvalidateMap(Boolean(redrawTiles))" in ds_txt
+
+    for fp in (root / "frontend" / "state-store.js", root / "desktop" / "desktop_app.py"):
+        ft = fp.read_text(encoding="utf-8")
+        assert '"gsr_basemap_v1"' in ft and '"gsr_toolbar_layout_v1"' in ft
+
+    gm_txt = (root / "frontend" / "global-scouting-map.html").read_text(encoding="utf-8")
+    assert "gsr_basemap_v1" in gm_txt and 'data-gsr-basemap="dark"' in gm_txt and 'src="toolbar-studio.js"' in gm_txt
+    assert "gsr_basemap_v1" in (root / "frontend" / "theme-engine.js").read_text(encoding="utf-8")
+    assert '"./toolbar-studio.js"' in (root / "frontend" / "sw.js").read_text(encoding="utf-8")
