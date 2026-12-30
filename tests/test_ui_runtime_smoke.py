@@ -899,3 +899,39 @@ def test_skill_learning_pathways_popup_progress_and_light_wcag(browser, local_se
         assert page_errors == [], f"Uncaught pageerror(s): {page_errors}"
     finally:
         ctx.close()
+
+def test_boot_splash_renders_dark_and_light_with_wcag_contrast(browser, local_server_url: str) -> None:
+    for skin_id in ("plain_purple", "plain_light"):
+        ctx, page, page_errors, console_errors = _new_smoke_page(browser, width=420, height=250)
+        try:
+            page.goto(f"{local_server_url}/splash.html?skin={skin_id}", wait_until="domcontentloaded")
+            page.wait_for_selector("#gsrSplashShell", state="visible", timeout=5000)
+            assert page.get_attribute("html", "data-gsr-skin") == skin_id
+
+            page.evaluate('() => window.GSRSplash.setStage("Syncing user store...", 75)')
+            assert "Syncing user store" in (page.locator("#gsrSplashStage").text_content() or "")
+            assert (page.locator("#gsrSplashPct").text_content() or "").strip() == "75%"
+
+            checks = page.evaluate(
+                WCAG_CONTRAST_HELPER_JS,
+                [
+                    "#gsrSplashShell .brand-title",
+                    "#gsrSplashShell .brand-sub",
+                    "#gsrSplashShell .brand-kicker",
+                    "#gsrSplashStage",
+                    "#gsrSplashPct",
+                ],
+            )
+            assert len(checks) >= 4, f"Expected splash contrast checks on {skin_id}, got {checks}"
+            for item in checks:
+                assert item["ratio"] >= 3.5, (
+                    f"Low splash contrast on {skin_id} for {item['selector']} "
+                    f"({item['ratio']}:1, fg={item['fg']} on bg={item['bg']})"
+                )
+
+            page.evaluate("() => window.GSRSplash.fadeOut()")
+            assert "fading" in (page.get_attribute("body", "class") or "")
+            assert page_errors == [], f"Uncaught pageerror(s) on splash ({skin_id}): {page_errors}"
+            assert console_errors == [], f"Console error(s) on splash ({skin_id}): {console_errors}"
+        finally:
+            ctx.close()

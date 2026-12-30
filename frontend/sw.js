@@ -3,7 +3,7 @@
  * ============================================================================ */
 "use strict";
 
-const SHELL_CACHE = "gsr-shell-v36";
+const SHELL_CACHE = "gsr-shell-v37";
 const DATA_CACHE = "gsr-data-v1";
 const TILE_CACHE = "gsr-tiles-v1";
 const MAX_TILES = 180;
@@ -13,6 +13,8 @@ const APP_SHELL_URLS = [
   "./manifest.json",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
+  "./splash.html",
+  "./icons/brand-emblem.svg",
   "./coverage-health.js",
   "./purchasing-power-overlay.js",
   "./decision-suite.js",

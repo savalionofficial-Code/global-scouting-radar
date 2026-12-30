@@ -1,0 +1,263 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Global Scouting Radar</title>
+  <link rel="stylesheet" href="theme-tokens.css" />
+  <script src="theme-engine.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: var(--gsr-bg-canvas, #0b0b11);
+      color: var(--gsr-text-primary, #f8fafc);
+      user-select: none;
+    }
+    .splash-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      padding: 20px 22px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background-color: var(--gsr-bg-modal, #12121c);
+      background-image:
+        radial-gradient(circle at 86% 14%, rgba(34, 211, 238, 0.14), transparent 46%),
+        radial-gradient(circle at 12% 88%, rgba(124, 58, 237, 0.18), transparent 50%),
+        var(--gsr-surface-overlay, none);
+      border: 1.5px solid var(--gsr-border-strong, rgba(167, 139, 250, 0.34));
+      border-radius: 14px;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+    body.fading .splash-shell {
+      opacity: 0;
+      transform: scale(0.985);
+    }
+    .splash-top {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .radar-wrap {
+      position: relative;
+      width: 82px;
+      height: 82px;
+      flex-shrink: 0;
+    }
+    .radar-svg {
+      width: 82px;
+      height: 82px;
+      display: block;
+    }
+    .radar-sweep-group {
+      transform-origin: 64px 64px;
+      animation: gsrRadarSweep 2.4s linear infinite;
+    }
+    .radar-blip {
+      animation: gsrBlipPulse 1.8s ease-in-out infinite;
+    }
+    .radar-blip.b2 { animation-delay: 0.6s; }
+    .radar-blip.b3 { animation-delay: 1.2s; }
+    @keyframes gsrRadarSweep {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes gsrBlipPulse {
+      0%, 100% { opacity: 0.35; }
+      50% { opacity: 1; }
+    }
+    html[data-gsr-reduced="1"] .radar-sweep-group,
+    html[data-gsr-reduced="1"] .radar-blip {
+      animation: none !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .radar-sweep-group, .radar-blip { animation: none !important; }
+    }
+    .brand-copy {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .brand-kicker {
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--gsr-accent, #7c3aed);
+    }
+    html[data-gsr-polarity="dark"] .brand-kicker {
+      color: color-mix(in srgb, var(--gsr-accent, #7c3aed) 50%, #ffffff 50%);
+    }
+    .brand-title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--gsr-text-primary, #f8fafc);
+    }
+    .brand-sub {
+      margin: 0;
+      font-size: 11.5px;
+      line-height: 1.4;
+      color: var(--gsr-text-secondary, #cbd5e1);
+    }
+    .splash-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+    .splash-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--gsr-pill-bg, rgba(124, 58, 237, 0.14));
+      border: 1px solid var(--gsr-pill-border, rgba(167, 139, 250, 0.3));
+      color: var(--gsr-text-secondary, #cbd5e1);
+    }
+    .splash-foot {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .stage-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--gsr-text-secondary, #cbd5e1);
+    }
+    .stage-pct {
+      font-variant-numeric: tabular-nums;
+      color: var(--gsr-text-primary, #f8fafc);
+    }
+    .bar-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--gsr-bg-input, rgba(255, 255, 255, 0.08));
+      border: 1px solid var(--gsr-border-subtle, rgba(255, 255, 255, 0.12));
+    }
+    .bar-fill {
+      width: 24%;
+      height: 100%;
+      border-radius: 999px;
+      background-color: var(--gsr-accent, #7c3aed);
+      background-image: linear-gradient(90deg, var(--gsr-accent, #7c3aed), #22d3ee);
+      transition: width 0.28s ease;
+    }
+  </style>
+</head>
+<body>
+  <div class="splash-shell" id="gsrSplashShell">
+    <div class="splash-top">
+      <div class="radar-wrap" aria-hidden="true">
+        <svg class="radar-svg" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="spBg" cx="50%" cy="45%" r="58%">
+              <stop offset="0%" stop-color="#1b1530" />
+              <stop offset="100%" stop-color="#0b0b11" />
+            </radialGradient>
+            <linearGradient id="spRing" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#a78bfa" />
+              <stop offset="55%" stop-color="#7c3aed" />
+              <stop offset="100%" stop-color="#22d3ee" />
+            </linearGradient>
+            <linearGradient id="spSweep" x1="50%" y1="50%" x2="92%" y2="16%">
+              <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.52" />
+              <stop offset="100%" stop-color="#7c3aed" stop-opacity="0.02" />
+            </linearGradient>
+          </defs>
+          <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#spBg)" stroke="url(#spRing)" stroke-width="3.5" />
+          <circle cx="64" cy="64" r="46" stroke="#7c3aed" stroke-opacity="0.72" stroke-width="2.5" />
+          <circle cx="64" cy="64" r="30" stroke="#a78bfa" stroke-opacity="0.48" stroke-width="2" stroke-dasharray="5 4" />
+          <circle cx="64" cy="64" r="15" stroke="#22d3ee" stroke-opacity="0.58" stroke-width="1.8" />
+          <line x1="64" y1="16" x2="64" y2="112" stroke="#a78bfa" stroke-opacity="0.28" stroke-width="1.8" />
+          <line x1="16" y1="64" x2="112" y2="64" stroke="#a78bfa" stroke-opacity="0.28" stroke-width="1.8" />
+          <g class="radar-sweep-group">
+            <path d="M64 64 L64 16 A48 48 0 0 1 106 40 Z" fill="url(#spSweep)" />
+            <line x1="64" y1="64" x2="106" y2="40" stroke="#22d3ee" stroke-width="2.6" stroke-linecap="round" />
+          </g>
+          <circle class="radar-blip b1" cx="88" cy="40" r="4.5" fill="#22d3ee" />
+          <circle class="radar-blip b2" cx="42" cy="49" r="3.4" fill="#c4b5fd" />
+          <circle class="radar-blip b3" cx="79" cy="86" r="3.4" fill="#34d399" />
+          <circle cx="64" cy="64" r="7.5" fill="#7c3aed" stroke="#ffffff" stroke-width="2.4" />
+        </svg>
+      </div>
+      <div class="brand-copy">
+        <div class="brand-kicker">Football Recruitment OS</div>
+        <h1 class="brand-title">Global Scouting Radar</h1>
+        <p class="brand-sub">Live global clubs, CV Vault intelligence &amp; outreach workspace</p>
+      </div>
+    </div>
+
+    <div class="splash-pills">
+      <span class="splash-pill">Local-First Store</span>
+      <span class="splash-pill">Multi-CV Vault</span>
+      <span class="splash-pill">Zero-Key Telemetry</span>
+    </div>
+
+    <div class="splash-foot">
+      <div class="stage-row">
+        <span id="gsrSplashStage">Initializing local radar engine&#8230;</span>
+        <span class="stage-pct" id="gsrSplashPct">24%</span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill" id="gsrSplashBar"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+      try {
+        const params = new URLSearchParams(window.location.search || "");
+        const qSkin = params.get("skin");
+        if (qSkin && window.GSRThemeEngine && window.GSRThemeEngine.SKIN_INDEX && window.GSRThemeEngine.SKIN_INDEX[qSkin]) {
+          const sk = window.GSRThemeEngine.SKIN_INDEX[qSkin];
+          window.GSRThemeEngine.applyPrefs({ theme: sk.theme, skin: sk.id, pattern_intensity: "balanced" }, { persistLocal: false });
+        }
+      } catch (_) {}
+
+      const stageEl = document.getElementById("gsrSplashStage");
+      const pctEl = document.getElementById("gsrSplashPct");
+      const barEl = document.getElementById("gsrSplashBar");
+
+      function setStage(label, pct) {
+        if (stageEl && label) stageEl.textContent = String(label);
+        const clamped = Math.max(8, Math.min(100, Number(pct || 0)));
+        if (pctEl) pctEl.textContent = Math.round(clamped) + "%";
+        if (barEl) barEl.style.width = Math.round(clamped) + "%";
+      }
+
+      function fadeOut() {
+        setStage("Ready", 100);
+        document.body.classList.add("fading");
+      }
+
+      window.GSRSplash = { setStage: setStage, fadeOut: fadeOut };
+
+      setTimeout(function () {
+        if (!document.body.classList.contains("fading")) setStage("Hydrating user store & CV vault...", 62);
+      }, 380);
+      setTimeout(function () {
+        if (!document.body.classList.contains("fading")) setStage("Starting Companion Cockpit...", 88);
+      }, 860);
+    })();
+  </script>
+</body>
+</html>

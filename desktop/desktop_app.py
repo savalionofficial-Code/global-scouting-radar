@@ -71,6 +71,9 @@ CONFIG_PATH = APP_DATA_DIR / "config.json"
 STATE_PATH = APP_DATA_DIR / "state.json"
 OUTREACH_SYNC_PATH = APP_DATA_DIR / "outreach_sync.json"
 USER_STORE_PATH = APP_DATA_DIR / "user_store.json"
+SPLASH_HTML_FILENAME = "splash.html"
+SPLASH_W = 420
+SPLASH_H = 250
 ICON_PATH = APP_DATA_DIR / "radar_icon.png"
 WEBVIEW_STORAGE_DIR = APP_DATA_DIR / "webview_storage"
 WEBVIEW_STORAGE_DIR.mkdir(parents=True, exist_ok=True)
@@ -88,6 +91,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "min_health_alert_pct": 85.0,
     "notify_outreach_due": True,
     "outreach_digest_hour": 9,
+    "show_boot_splash": True,
+    "boot_splash_min_ms": 1200,
 }
 
 
@@ -161,21 +166,57 @@ def resolve_coverage_url(config: dict[str, Any]) -> str:
 
 
 def make_radar_icon(status_color: str = "#7C3AED", save_png: bool = False) -> Image.Image:
-    img = Image.new("RGBA", (128, 128), (13, 13, 13, 255))
-    draw = ImageDraw.Draw(img)
-    draw.ellipse((10, 10, 118, 118), outline=(124, 58, 237, 255), width=8)
-    draw.ellipse((32, 32, 96, 96), outline=(167, 139, 250, 190), width=4)
-    draw.line((64, 18, 64, 110), fill=(124, 58, 237, 120), width=3)
-    draw.line((18, 64, 110, 64), fill=(124, 58, 237, 120), width=3)
-    hx = status_color.lstrip("#")
+    import math as _math
+
+    ss = 256
+    cx = cy = ss // 2
+    pad = 10
+    max_r = (ss // 2) - pad - 10
+    img = Image.new("RGBA", (ss, ss), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img, "RGBA")
+    draw.rounded_rectangle(
+        (pad, pad, ss - pad, ss - pad),
+        radius=56,
+        fill=(15, 13, 27, 255),
+        outline=(124, 58, 237, 245),
+        width=7,
+    )
+    sweep_box = (cx - max_r, cy - max_r, cx + max_r, cy + max_r)
+    draw.pieslice(sweep_box, start=270, end=330, fill=(34, 211, 238, 68))
+    draw.pieslice(sweep_box, start=295, end=330, fill=(34, 211, 238, 102))
+    draw.ellipse(sweep_box, outline=(139, 92, 246, 225), width=6)
+    r2 = int(max_r * 0.66)
+    draw.ellipse((cx - r2, cy - r2, cx + r2, cy + r2), outline=(167, 139, 250, 145), width=4)
+    r3 = int(max_r * 0.34)
+    draw.ellipse((cx - r3, cy - r3, cx + r3, cy + r3), outline=(34, 211, 238, 155), width=3)
+    draw.line((cx, cy - max_r, cx, cy + max_r), fill=(167, 139, 250, 90), width=3)
+    draw.line((cx - max_r, cy, cx + max_r, cy), fill=(167, 139, 250, 90), width=3)
+    ang = _math.radians(330)
+    draw.line(
+        (cx, cy, cx + int(_math.cos(ang) * max_r), cy + int(_math.sin(ang) * max_r)),
+        fill=(34, 211, 238, 245),
+        width=5,
+    )
+    for dx, dy, br, col in (
+        (0.56, -0.52, 11, (34, 211, 238, 255)),
+        (-0.48, -0.34, 9, (196, 181, 253, 245)),
+        (0.36, 0.48, 9, (52, 211, 153, 245)),
+    ):
+        bx, by = cx + int(max_r * dx), cy + int(max_r * dy)
+        draw.ellipse((bx - br, by - br, bx + br, by + br), fill=col)
+    hx = str(status_color or "#7C3AED").lstrip("#")
+    if len(hx) != 6:
+        hx = "7C3AED"
     rgb = tuple(int(hx[i : i + 2], 16) for i in (0, 2, 4))
-    draw.ellipse((46, 46, 82, 82), fill=rgb + (255,), outline=(255, 255, 255, 235), width=4)
+    cr = 22
+    draw.ellipse((cx - cr, cy - cr, cx + cr, cy + cr), fill=rgb + (255,), outline=(255, 255, 255, 245), width=5)
+    out = img.resize((128, 128), Image.Resampling.LANCZOS)
     if save_png:
         try:
-            img.save(ICON_PATH, format="PNG")
+            out.save(ICON_PATH, format="PNG")
         except Exception:
             pass
-    return img
+    return out
 
 
 # === GSR_UI_PREFS_START ===
@@ -606,6 +647,64 @@ def seed_user_store_file(
 
     return doc, added
 # === GSR_USER_STORE_END ===
+
+# === GSR_BOOT_SPLASH_START ===
+SPLASH_LIGHT_SKINS = {
+    "plain_light",
+    "gloss_pearl",
+    "swirl_botanical",
+    "tactical_parchment",
+    "tactical_chalk",
+}
+
+
+def resolve_splash_bg_hex(ui_prefs: Any = None) -> str:
+    skin = ""
+    if isinstance(ui_prefs, dict):
+        skin = str(ui_prefs.get("skin") or "").strip().lower()
+    return "#f4f6fb" if skin in SPLASH_LIGHT_SKINS else "#0b0b11"
+
+
+def compute_splash_position(
+    width: int = 420,
+    height: int = 250,
+    screen_w: int | None = None,
+    screen_h: int | None = None,
+) -> tuple[int, int]:
+    sw = screen_w
+    sh = screen_h
+    if (sw is None or sh is None) and sys.platform == "win32":
+        try:
+            import ctypes as _ctypes
+            user32 = _ctypes.windll.user32
+            sw = int(user32.GetSystemMetrics(0))
+            sh = int(user32.GetSystemMetrics(1))
+        except Exception:
+            pass
+    sw = int(sw or 1920)
+    sh = int(sh or 1080)
+    x = max(0, (sw - int(width)) // 2)
+    y = max(0, (sh - int(height)) // 2)
+    return x, y
+
+
+def compute_splash_timing(
+    elapsed_ms: float,
+    min_ms: int = 1200,
+    max_ms: int = 4500,
+    widget_ready: bool = False,
+) -> dict[str, Any]:
+    el = max(0.0, float(elapsed_ms))
+    mn = max(0, int(min_ms))
+    mx = max(mn, int(max_ms))
+    if el >= mx:
+        return {"ready_to_close": True, "remaining_ms": 0, "reason": "max_timeout"}
+    if widget_ready and el >= mn:
+        return {"ready_to_close": True, "remaining_ms": 0, "reason": "min_and_ready"}
+    rem = max(0, int(mn - el)) if widget_ready else max(50, int(min(mx - el, max(mn - el, 100))))
+    return {"ready_to_close": False, "remaining_ms": rem, "reason": "waiting"}
+# === GSR_BOOT_SPLASH_END ===
+
 
 
 
@@ -1075,6 +1174,10 @@ class ScoutingRadarController:
         self.state = load_json(STATE_PATH, {"seen_ids": [], "dismissed_ids": [], "gates": {}})
         self.seen_ids: set[str] = set(self.state.get("seen_ids", []))
         self.outreach_alert_state: dict[str, Any] = dict(self.state.get("outreach_alerts") or {})
+        self.splash_window: webview.Window | None = None
+        self._splash_started_at: float = 0.0
+        self._splash_closed = threading.Event()
+        self._widget_loaded = threading.Event()
         self.outreach_due_summary: dict[str, int] = {"overdue": 0, "due_today": 0, "total_due": 0, "total_contacts": 0}
         self.dismissed_ids: set[str] = set(self.state.get("dismissed_ids", []))
         self.synced_gates: dict[str, Any] = dict(self.state.get("gates", {}) or {})
@@ -1749,8 +1852,57 @@ class ScoutingRadarController:
                 self.check_feed_once(manual=False)
                 self.check_outreach_alerts(force_digest=False)
 
+    def on_widget_loaded(self) -> None:
+        self._widget_loaded.set()
+        if self.widget_window is not None:
+            self.sync_window_on_load(self.widget_window, is_widget=True)
+
+    def dismiss_splash(self, reveal_widget: bool = True) -> None:
+        if self._splash_closed.is_set():
+            return
+        self._splash_closed.set()
+        sw = self.splash_window
+        if sw is not None:
+            try:
+                sw.evaluate_js("window.GSRSplash && window.GSRSplash.fadeOut && window.GSRSplash.fadeOut();")
+            except Exception:
+                pass
+            import time as _time
+            _time.sleep(0.18)
+        if reveal_widget and not self.is_quitting and self.widget_window is not None:
+            try:
+                self.widget_window.show()
+                self.widget_visible = True
+            except Exception:
+                pass
+        if sw is not None:
+            self.splash_window = None
+            try:
+                sw.destroy()
+            except Exception:
+                pass
+
+    def coordinate_boot_splash(self, min_ms: int = 1200, max_ms: int = 4500) -> None:
+        import time as _time
+
+        start = self._splash_started_at or _time.monotonic()
+        while not self.is_quitting and not self._splash_closed.is_set():
+            elapsed_ms = (_time.monotonic() - start) * 1000.0
+            plan = compute_splash_timing(
+                elapsed_ms,
+                min_ms=min_ms,
+                max_ms=max_ms,
+                widget_ready=self._widget_loaded.is_set(),
+            )
+            if plan["ready_to_close"]:
+                break
+            self._widget_loaded.wait(timeout=min(0.12, max(0.03, plan["remaining_ms"] / 1000.0)))
+        self.dismiss_splash(reveal_widget=not self.is_quitting)
+
     def quit_app(self, *_: Any) -> None:
         self.is_quitting = True
+        self._splash_closed.set()
+        self._widget_loaded.set()
         self.stop_event.set()
         self.check_now_event.set()
         if self.tray_icon:
@@ -2444,6 +2596,36 @@ def main() -> None:
     )
     wx, wy = compute_widget_position(widget_w, widget_h)
 
+    import time as _time
+
+    boot_ui_prefs = load_ui_prefs_file()
+    splash_bg = resolve_splash_bg_hex(boot_ui_prefs)
+    show_splash = (
+        bool(config.get("show_boot_splash", True))
+        and local_port is not None
+        and (frontend_dir / SPLASH_HTML_FILENAME).exists()
+    )
+    splash_min_ms = max(400, min(3500, int(config.get("boot_splash_min_ms", 1200) or 1200)))
+
+    if show_splash:
+        sx, sy = compute_splash_position(SPLASH_W, SPLASH_H)
+        splash_url = f"http://127.0.0.1:{local_port}/{SPLASH_HTML_FILENAME}"
+        controller._splash_started_at = _time.monotonic()
+        controller.splash_window = webview.create_window(
+            title=APP_NAME,
+            url=splash_url,
+            width=SPLASH_W,
+            height=SPLASH_H,
+            x=sx,
+            y=sy,
+            resizable=False,
+            frameless=True,
+            easy_drag=False,
+            shadow=True,
+            on_top=True,
+            background_color=splash_bg,
+        )
+
     controller.widget_window = webview.create_window(
         title=f"{APP_NAME} -- Companion",
         url=widget_url,
@@ -2453,15 +2635,16 @@ def main() -> None:
         x=wx,
         y=wy,
         min_size=(250, 42),
+        hidden=show_splash,
         resizable=False,
         frameless=True,
         easy_drag=False,
         shadow=True,
         on_top=bool(config.get("widget_on_top", True)),
-        background_color="#0d0d0d",
+        background_color=splash_bg,
     )
     controller.widget_window.events.closing += controller.on_widget_closing
-    controller.widget_window.events.loaded += lambda: controller.sync_window_on_load(controller.widget_window, is_widget=True)
+    controller.widget_window.events.loaded += controller.on_widget_loaded
 
     controller.full_window = webview.create_window(
         title=APP_NAME,
@@ -2480,6 +2663,8 @@ def main() -> None:
     controller.tray_icon = build_tray(controller, icon_img)
     threading.Thread(target=controller.tray_icon.run, daemon=True).start()
     threading.Thread(target=controller.poll_loop, daemon=True).start()
+    if show_splash:
+        threading.Thread(target=controller.coordinate_boot_splash, args=(splash_min_ms, 4500), daemon=True).start()
 
     try:
         webview.start(

@@ -1804,3 +1804,47 @@ def test_skill_learning_pathways_catalog_store_and_wiring() -> None:
     assert "data-pathway-skill" in (root / "frontend" / "prep-dossier.js").read_text(encoding="utf-8")
     assert 'src="skill-pathways.js"' in (root / "frontend" / "global-scouting-map.html").read_text(encoding="utf-8")
     assert '"./skill-pathways.js"' in (root / "frontend" / "sw.js").read_text(encoding="utf-8")
+
+def test_boot_splash_and_brand_assets_wired() -> None:
+    import sys as _sys
+    from pathlib import Path as _Path
+
+    root = _Path(__file__).resolve().parent.parent
+    splash_p = root / "frontend" / "splash.html"
+    svg_p = root / "frontend" / "icons" / "brand-emblem.svg"
+    gen_p = root / "scripts" / "generate_brand_assets.py"
+    ico_p = root / "desktop" / "radar.ico"
+
+    assert splash_p.exists(), "frontend/splash.html missing"
+    assert svg_p.exists(), "frontend/icons/brand-emblem.svg missing"
+    assert gen_p.exists(), "scripts/generate_brand_assets.py missing"
+    assert ico_p.exists() and ico_p.stat().st_size > 10000, "desktop/radar.ico missing or too small"
+
+    sp_txt = splash_p.read_text(encoding="utf-8")
+    for tok in ("window.GSRSplash", "gsrRadarSweep", "theme-tokens.css", "theme-engine.js", "Global Scouting Radar"):
+        assert tok in sp_txt, f"Missing {tok} in frontend/splash.html"
+
+    map_txt = (root / "frontend" / "global-scouting-map.html").read_text(encoding="utf-8")
+    assert "icons/brand-emblem.svg" in map_txt
+
+    da_txt = (root / "desktop" / "desktop_app.py").read_text(encoding="utf-8")
+    for tok in ('"show_boot_splash": True', '"boot_splash_min_ms": 1200', "def coordinate_boot_splash(", "controller.splash_window = webview.create_window("):
+        assert tok in da_txt, f"Missing {tok} in desktop/desktop_app.py"
+
+    s0 = da_txt.index("# === GSR_BOOT_SPLASH_START ===")
+    s1 = da_txt.index("# === GSR_BOOT_SPLASH_END ===")
+    ns = {"sys": _sys, "Any": object}
+    exec("from __future__ import annotations\n" + da_txt[s0:s1], ns)
+
+    assert ns["resolve_splash_bg_hex"]({"skin": "plain_light"}) == "#f4f6fb"
+    assert ns["resolve_splash_bg_hex"]({"skin": "plain_purple"}) == "#0b0b11"
+    assert ns["compute_splash_position"](420, 250, screen_w=1920, screen_h=1080) == (750, 415)
+
+    p_early = ns["compute_splash_timing"](500, min_ms=1200, max_ms=4500, widget_ready=True)
+    assert p_early["ready_to_close"] is False and p_early["remaining_ms"] == 700
+
+    p_done = ns["compute_splash_timing"](1250, min_ms=1200, max_ms=4500, widget_ready=True)
+    assert p_done["ready_to_close"] is True and p_done["reason"] == "min_and_ready"
+
+    p_max = ns["compute_splash_timing"](4600, min_ms=1200, max_ms=4500, widget_ready=False)
+    assert p_max["ready_to_close"] is True and p_max["reason"] == "max_timeout"
