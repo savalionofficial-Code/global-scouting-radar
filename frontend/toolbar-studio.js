@@ -248,8 +248,7 @@
       ITEM_CATALOG.forEach((spec) => {
         const node = resolveItemEl(spec.id);
         if (node) {
-          node.classList.remove("gsr-ws-hidden");
-          node.style.display = "";
+          clearHiddenFlags(node);
           topHost.appendChild(node);
         }
       });
@@ -268,6 +267,15 @@
       customized: presetKey !== "single_row" || editMode,
       docks: cloneLayout(p.docks),
       folders: cloneLayout(p.folders || {})
+    });
+  }
+
+  function clearHiddenFlags(node) {
+    if (!node) return;
+    node.classList.remove("gsr-ws-hidden");
+    node.style.display = "";
+    node.querySelectorAll(".gsr-ws-hidden").forEach((ch) => {
+      ch.classList.remove("gsr-ws-hidden");
     });
   }
 
@@ -916,8 +924,7 @@
       folder.items.forEach((iid) => {
         const node = resolveItemEl(iid);
         if (node) {
-          node.classList.remove("gsr-ws-hidden");
-          node.style.display = "";
+          clearHiddenFlags(node);
           makeDraggable(node, iid, "item");
           listEl.appendChild(node);
         }
@@ -1001,8 +1008,7 @@
         layout.folders[fid].items.forEach((iid) => {
           const node = resolveItemEl(iid);
           if (node && pool) {
-            node.classList.remove("gsr-ws-hidden");
-            node.style.display = "";
+            clearHiddenFlags(node);
             pool.appendChild(node);
           }
         });
@@ -1016,8 +1022,7 @@
           if (ITEM_BY_ID[eid]) {
             const node = resolveItemEl(eid);
             if (node) {
-              node.classList.remove("gsr-ws-hidden");
-              node.style.display = "";
+              clearHiddenFlags(node);
               makeDraggable(node, eid, "item");
               container.appendChild(node);
               count++;
