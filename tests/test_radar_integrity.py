@@ -1640,3 +1640,82 @@ def test_outreach_windows_notifications_and_morning_digest(tmp_path) -> None:
 
     toasts_empty, _, _ = ns["evaluate_outreach_alerts"]([], st5, now_dt=_datetime(2026, 12, 30, 10, 0), force_digest=True)
     assert len(toasts_empty) == 1 and "All Caught Up" in toasts_empty[0]["title"]
+
+def test_unified_local_store_backend_and_frontend_wired(tmp_path) -> None:
+    import json as _json
+    from datetime import datetime as _datetime, timezone as _timezone
+    from pathlib import Path as _Path
+
+    root = _Path(__file__).resolve().parent.parent
+    ss_p = root / "frontend" / "state-store.js"
+    assert ss_p.exists(), "frontend/state-store.js missing"
+    ss_txt = ss_p.read_text(encoding="utf-8")
+    for tok in ("window.GSRStore", "MANAGED_KEYS", "gsr_workspace_prefs_v1", "patch_user_store", "gsr-store-external-update", "exportBundle", "importBundle"):
+        assert tok in ss_txt, f"Missing {tok} in frontend/state-store.js"
+
+    for html_name in ("global-scouting-map.html", "widget.html"):
+        htxt = (root / "frontend" / html_name).read_text(encoding="utf-8")
+        assert 'src="state-store.js"' in htxt
+        assert htxt.index('src="state-store.js"') < htxt.index('src="theme-engine.js"')
+
+    sw_txt = (root / "frontend" / "sw.js").read_text(encoding="utf-8")
+    assert '"./state-store.js"' in sw_txt
+
+    da_txt = (root / "desktop" / "desktop_app.py").read_text(encoding="utf-8")
+    assert '"/api/v1/user-store"' in da_txt
+    bridge_src = da_txt[da_txt.index("class DesktopJSBridge:"):]
+    for method in ("def get_user_store(", "def patch_user_store(", "def seed_user_store(", "def sync_outreach_schedule(", "def trigger_outreach_digest("):
+        assert method in bridge_src, f"Missing {method} on DesktopJSBridge"
+
+    s0 = da_txt.index("# === GSR_USER_STORE_START ===")
+    s1 = da_txt.index("# === GSR_USER_STORE_END ===")
+    store_file = tmp_path / "user_store.json"
+    ui_prefs_file = tmp_path / "ui_prefs.json"
+    outreach_file = tmp_path / "outreach_sync.json"
+
+    ui_prefs_file.write_text(_json.dumps({"theme": "swirl", "skin": "swirl_botanical"}), encoding="utf-8")
+    outreach_file.write_text(_json.dumps({"outreach": [{"id": "o1", "org": "Bolton", "contactName": "Alex"}]}), encoding="utf-8")
+
+    ns = {
+        "json": _json,
+        "Path": _Path,
+        "Any": object,
+        "datetime": _datetime,
+        "timezone": _timezone,
+        "APP_DATA_DIR": tmp_path,
+        "USER_STORE_PATH": store_file,
+        "OUTREACH_SYNC_PATH": outreach_file,
+    }
+    exec("from __future__ import annotations\n" + da_txt[s0:s1], ns)
+
+    doc1 = ns["load_user_store_file"](store_file, ui_prefs_file, outreach_file)
+    assert store_file.exists()
+    assert doc1["data"]["gsr_display_prefs_v1"]["skin"] == "swirl_botanical"
+    assert doc1["data"]["gsr_app_crm_v1"]["outreach"][0]["org"] == "Bolton"
+
+    doc2, added = ns["seed_user_store_file"](
+        {
+            "gsr_display_prefs_v1": {"skin": "SHOULD_NOT_OVERWRITE"},
+            "gsr_commute_home_v1": {"label": "Newcastle", "lat": 54.97, "lon": -1.61},
+            "evil_unlisted_key": "ignored",
+        },
+        store_file,
+        ui_prefs_file,
+        outreach_file,
+    )
+    assert "gsr_commute_home_v1" in added
+    assert "gsr_display_prefs_v1" not in added
+    assert "evil_unlisted_key" not in doc2["data"]
+    assert doc2["data"]["gsr_display_prefs_v1"]["skin"] == "swirl_botanical"
+
+    doc3, applied, deleted = ns["patch_user_store_file"](
+        {"gsr_workspace_prefs_v1": {"show_globe": False}},
+        ["gsr_commute_home_v1"],
+        store_file,
+        ui_prefs_file,
+        outreach_file,
+    )
+    assert "gsr_workspace_prefs_v1" in applied
+    assert "gsr_commute_home_v1" in deleted
+    assert "gsr_commute_home_v1" not in doc3["data"]
+    assert doc3["version"] > doc2["version"]

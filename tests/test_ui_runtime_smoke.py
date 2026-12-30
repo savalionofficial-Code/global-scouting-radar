@@ -138,6 +138,9 @@ MOCK_PYWEBVIEW_INIT_JS = f"""
   const mockVault = {json.dumps(MOCK_VAULT_PAYLOAD)};
   window.pywebview = {{
     api: {{
+      get_user_store: async () => {{ calls.push(["get_user_store"]); return {{ ok: true, version: 1, data: {{}} }}; }},
+      patch_user_store: async (patch, dels, src) => {{ calls.push(["patch_user_store", patch, dels, src]); return {{ ok: true, version: 2, applied: Object.keys(patch || {{}}) }}; }},
+      seed_user_store: async (seed, src) => {{ calls.push(["seed_user_store", Object.keys(seed || {{}}), src]); return {{ ok: true, version: 2 }}; }},
       get_ui_prefs: async () => {{ calls.push(["get_ui_prefs"]); try {{ const s = JSON.parse(localStorage.getItem("gsr_display_prefs_v1") || "null"); if (s && s.skin) storedPrefs = s; }} catch (_) {{}} return {{ ok: true, prefs: storedPrefs }}; }},
       preview_ui_prefs: async (p) => {{ calls.push(["preview_ui_prefs", p]); return {{ ok: true, prefs: p }}; }},
       save_ui_prefs: async (p) => {{ calls.push(["save_ui_prefs", p]); storedPrefs = p; return {{ ok: true, prefs: p }}; }},
@@ -307,6 +310,9 @@ class _SmokeHTTPHandler(http.server.SimpleHTTPRequestHandler):
         if path.startswith("/api/v1/spec-diffs"):
             self._send_json({"ok": True, "diffs": []})
             return
+        if path == "/api/v1/user-store":
+            self._send_json({"ok": True, "version": 1, "data": {}})
+            return
         if path == "/api/v1/ui-prefs":
             self._send_json({
                 "ok": True,
@@ -330,6 +336,16 @@ class _SmokeHTTPHandler(http.server.SimpleHTTPRequestHandler):
             self._send_json({"ok": True})
             return
         super().do_GET()
+
+    def do_POST(self) -> None:
+        path = urllib.parse.urlsplit(self.path).path
+        clen = int(self.headers.get("Content-Length") or "0")
+        if clen > 0:
+            self.rfile.read(clen)
+        if path in ("/api/v1/user-store", "/api/v1/user-store/seed"):
+            self._send_json({"ok": True, "version": 2, "data": {}})
+            return
+        self._send_json({"ok": False}, status=404)
 
     def translate_path(self, path: str) -> str:
         clean = urllib.parse.urlsplit(path).path
@@ -675,6 +691,38 @@ def test_companion_widget_expand_outreach_due_and_light_skin_contrast(browser, l
         page.wait_for_selector("#gsrPillView", state="visible", timeout=5000)
         calls_final = page.evaluate("() => window.__gsrMockCalls")
         assert ["set_widget_expanded", False] in calls_final
+        assert page_errors == [], f"Uncaught pageerror(s): {page_errors}"
+    finally:
+        ctx.close()
+
+def test_unified_store_write_through_external_sync_and_backup_bundle(browser, local_server_url: str) -> None:
+    ctx, page, page_errors, _ = _new_smoke_page(browser)
+    try:
+        page.goto(f"{local_server_url}/global-scouting-map.html", wait_until="domcontentloaded")
+        page.wait_for_selector(".sidebar .card", timeout=12000)
+
+        page.evaluate(
+            '() => { localStorage.setItem("gsr_commute_home_v1", JSON.stringify({ label: "Newcastle", lat: 54.97, lon: -1.61 })); return window.GSRStore.flushNow(); }'
+        )
+        calls = page.evaluate("() => window.__gsrMockCalls")
+        patch_calls = [c for c in calls if c[0] == "patch_user_store"]
+        assert any("gsr_commute_home_v1" in (c[1] or {}) for c in patch_calls), (
+            f"Expected write-through patch_user_store for gsr_commute_home_v1, got {patch_calls}"
+        )
+
+        before_patch_len = len(patch_calls)
+        page.evaluate(
+            '() => { window.dispatchEvent(new CustomEvent("gsr-store-external-update", { detail: { source: "widget", patch: { gsr_workspace_prefs_v1: { show_globe: false, compact_topbar: true } }, deleted: [] } })); }'
+        )
+        page.wait_for_timeout(120)
+        ws_val = page.evaluate('() => window.GSRStore.get("gsr_workspace_prefs_v1")')
+        assert ws_val == {"show_globe": False, "compact_topbar": True}
+        after_patch_calls = [c for c in page.evaluate("() => window.__gsrMockCalls") if c[0] == "patch_user_store"]
+        assert len(after_patch_calls) == before_patch_len, "External store update echoed back a redundant write!"
+
+        bundle = page.evaluate("() => window.GSRStore.exportBundle()")
+        assert bundle["data"]["gsr_commute_home_v1"]["label"] == "Newcastle"
+        assert bundle["data"]["gsr_workspace_prefs_v1"]["compact_topbar"] is True
         assert page_errors == [], f"Uncaught pageerror(s): {page_errors}"
     finally:
         ctx.close()

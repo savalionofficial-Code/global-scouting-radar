@@ -70,6 +70,7 @@ APP_DATA_DIR.mkdir(parents=True, exist_ok=True)
 CONFIG_PATH = APP_DATA_DIR / "config.json"
 STATE_PATH = APP_DATA_DIR / "state.json"
 OUTREACH_SYNC_PATH = APP_DATA_DIR / "outreach_sync.json"
+USER_STORE_PATH = APP_DATA_DIR / "user_store.json"
 ICON_PATH = APP_DATA_DIR / "radar_icon.png"
 WEBVIEW_STORAGE_DIR = APP_DATA_DIR / "webview_storage"
 WEBVIEW_STORAGE_DIR.mkdir(parents=True, exist_ok=True)
@@ -447,6 +448,165 @@ def evaluate_outreach_alerts(
     return toasts, next_state, summary
 # === GSR_OUTREACH_ALERTS_END ===
 
+# === GSR_USER_STORE_START ===
+USER_STORE_ALLOWED_KEYS: tuple[str, ...] = (
+    "gsr_app_crm_v1",
+    "gsr_commute_home_v1",
+    "gsr_home_coords",
+    "gsr_coverage_summary_url_v2",
+    "gsr_feed_url",
+    "gsr_api_url",
+    "gsr_compare_ids_v1",
+    "gsr_compare_offers_v1",
+    "gsr_candidate_profile_v1",
+    "gsr_apply_priority_v1",
+    "gsr_ppp_prefs_v1",
+    "gsr_household_mode_v1",
+    "gsr_stack_lang_filter_v1",
+    "gsr_suitability_gates_v2",
+    "gsr_display_prefs_v1",
+    "gsr_urgency_filter_v1",
+    "gsr_workspace_prefs_v1",
+)
+USER_STORE_ALLOWED_SET = set(USER_STORE_ALLOWED_KEYS)
+
+
+def _sanitize_store_patch(raw: Any) -> dict[str, Any]:
+    if not isinstance(raw, dict):
+        return {}
+    clean: dict[str, Any] = {}
+    for k, v in raw.items():
+        ks = str(k or "").strip()
+        if ks in USER_STORE_ALLOWED_SET:
+            clean[ks] = v
+    return clean
+
+
+def save_user_store_file(payload: dict[str, Any], store_path: Path | None = None) -> dict[str, Any]:
+    p = store_path or USER_STORE_PATH
+    p.parent.mkdir(parents=True, exist_ok=True)
+    data = _sanitize_store_patch(payload.get("data") if isinstance(payload, dict) else {})
+    version = int(payload.get("version", 0) or 0) if isinstance(payload, dict) else 0
+    doc = {
+        "schema_version": "1.0",
+        "version": version,
+        "updated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "data": data,
+    }
+    tmp = p.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp.replace(p)
+    return doc
+
+
+def load_user_store_file(
+    store_path: Path | None = None,
+    ui_prefs_path: Path | None = None,
+    outreach_sync_path: Path | None = None,
+) -> dict[str, Any]:
+    p = store_path or USER_STORE_PATH
+    doc: dict[str, Any] = {"schema_version": "1.0", "version": 0, "updated_utc": "", "data": {}}
+    existed = p.exists()
+    if existed:
+        try:
+            raw = json.loads(p.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                doc["version"] = int(raw.get("version", 0) or 0)
+                doc["updated_utc"] = str(raw.get("updated_utc") or "")
+                doc["data"] = _sanitize_store_patch(raw.get("data") or {})
+        except Exception:
+            pass
+
+    migrated = False
+    if "gsr_display_prefs_v1" not in doc["data"]:
+        up = ui_prefs_path or (APP_DATA_DIR / "ui_prefs.json")
+        if up.exists():
+            try:
+                up_raw = json.loads(up.read_text(encoding="utf-8"))
+                if isinstance(up_raw, dict) and up_raw.get("skin"):
+                    doc["data"]["gsr_display_prefs_v1"] = up_raw
+                    migrated = True
+            except Exception:
+                pass
+
+    if "gsr_app_crm_v1" not in doc["data"]:
+        op = outreach_sync_path or OUTREACH_SYNC_PATH
+        if op.exists():
+            try:
+                op_raw = json.loads(op.read_text(encoding="utf-8"))
+                out_list = op_raw.get("outreach") if isinstance(op_raw, dict) else (op_raw if isinstance(op_raw, list) else [])
+                if isinstance(out_list, list) and out_list:
+                    doc["data"]["gsr_app_crm_v1"] = {
+                        "records": {},
+                        "outreach": out_list,
+                        "prefs": {"hideDismissed": True},
+                    }
+                    migrated = True
+            except Exception:
+                pass
+
+    if migrated or not existed:
+        doc["version"] = max(1, doc["version"] + (1 if migrated else 0))
+        doc = save_user_store_file(doc, p)
+    return doc
+
+
+def patch_user_store_file(
+    patch: Any = None,
+    delete_keys: Any = None,
+    store_path: Path | None = None,
+    ui_prefs_path: Path | None = None,
+    outreach_sync_path: Path | None = None,
+) -> tuple[dict[str, Any], dict[str, Any], list[str]]:
+    doc = load_user_store_file(store_path, ui_prefs_path, outreach_sync_path)
+    data = dict(doc.get("data") or {})
+    clean_patch = _sanitize_store_patch(patch)
+    applied_patch: dict[str, Any] = {}
+    for k, v in clean_patch.items():
+        if data.get(k) != v:
+            data[k] = v
+            applied_patch[k] = v
+
+    applied_deletes: list[str] = []
+    if isinstance(delete_keys, list):
+        for dk in delete_keys:
+            dks = str(dk or "").strip()
+            if dks in USER_STORE_ALLOWED_SET and dks in data:
+                del data[dks]
+                applied_deletes.append(dks)
+
+    if applied_patch or applied_deletes:
+        doc["data"] = data
+        doc["version"] = int(doc.get("version", 0) or 0) + 1
+        doc = save_user_store_file(doc, store_path)
+
+    return doc, applied_patch, applied_deletes
+
+
+def seed_user_store_file(
+    seed_map: Any = None,
+    store_path: Path | None = None,
+    ui_prefs_path: Path | None = None,
+    outreach_sync_path: Path | None = None,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    doc = load_user_store_file(store_path, ui_prefs_path, outreach_sync_path)
+    data = dict(doc.get("data") or {})
+    clean_seed = _sanitize_store_patch(seed_map)
+    added: dict[str, Any] = {}
+    for k, v in clean_seed.items():
+        if k not in data:
+            data[k] = v
+            added[k] = v
+
+    if added:
+        doc["data"] = data
+        doc["version"] = int(doc.get("version", 0) or 0) + 1
+        doc = save_user_store_file(doc, store_path)
+
+    return doc, added
+# === GSR_USER_STORE_END ===
+
+
 
 class DualRootHTTPHandler(http.server.SimpleHTTPRequestHandler):
     extensions_map = {
@@ -621,6 +781,12 @@ class DualRootHTTPHandler(http.server.SimpleHTTPRequestHandler):
         if split.path == "/api/v1/spec-intel":
             self._send_json(self._build_spec_intel_map())
             return
+        if split.path == "/api/v1/user-store":
+            try:
+                self._send_json({"ok": True, **load_user_store_file()})
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=500)
+            return
         if split.path == "/api/v1/ui-prefs":
             try:
                 self._send_json({"ok": True, "prefs": load_ui_prefs_file()})
@@ -731,6 +897,29 @@ class DualRootHTTPHandler(http.server.SimpleHTTPRequestHandler):
         split = urllib.parse.urlsplit(self.path)
         path = split.path
         qs = urllib.parse.parse_qs(split.query)
+
+        if path in ("/api/v1/user-store", "/api/v1/user-store/seed"):
+            try:
+                clen = int(self.headers.get("Content-Length") or "0")
+            except ValueError:
+                clen = 0
+            if clen <= 0 or clen > 4 * 1024 * 1024:
+                self._send_json({"ok": False, "error": "Invalid store payload size"}, status=400)
+                return
+            try:
+                payload = json.loads(self.rfile.read(clen).decode("utf-8"))
+                if path == "/api/v1/user-store/seed":
+                    doc, added = seed_user_store_file(payload.get("seed") if isinstance(payload, dict) else {})
+                    self._send_json({"ok": True, "added": list(added.keys()), **doc})
+                else:
+                    doc, applied, deleted = patch_user_store_file(
+                        payload.get("patch") if isinstance(payload, dict) else {},
+                        payload.get("delete") if isinstance(payload, dict) else [],
+                    )
+                    self._send_json({"ok": True, "applied": list(applied.keys()), "deleted": deleted, **doc})
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=500)
+            return
 
         if path not in ("/api/v1/cv/parse", "/api/v1/cv/match", "/api/v1/profile/match"):
             self._send_json({"detail": f"Unknown endpoint: {path}"}, status=404)
@@ -1137,6 +1326,65 @@ class ScoutingRadarController:
                 self.synced_gates = dict(payload["gates"])
             self._save_state()
         return {"ok": True, "dismissed_count": len(self.dismissed_ids)}
+
+    def get_user_store(self) -> dict[str, Any]:
+        with self._lock:
+            doc = load_user_store_file()
+        return {"ok": True, **doc}
+
+    def patch_user_store(
+        self,
+        patch: Any = None,
+        delete_keys: Any = None,
+        source: str = "main",
+    ) -> dict[str, Any]:
+        src = str(source or "main").strip().lower()
+        with self._lock:
+            doc, applied, deleted = patch_user_store_file(patch, delete_keys)
+        if applied or deleted:
+            if "gsr_app_crm_v1" in applied and isinstance(applied["gsr_app_crm_v1"], dict):
+                out_list = applied["gsr_app_crm_v1"].get("outreach")
+                if isinstance(out_list, list):
+                    try:
+                        self.sync_outreach_schedule(out_list)
+                    except Exception:
+                        pass
+            if "gsr_display_prefs_v1" in applied and isinstance(applied["gsr_display_prefs_v1"], dict):
+                try:
+                    save_ui_prefs_file(applied["gsr_display_prefs_v1"])
+                except Exception:
+                    pass
+            target = self.full_window if src == "widget" else self.widget_window
+            if target is not None:
+                detail = json.dumps({"source": src, "patch": applied, "deleted": deleted, "version": doc.get("version", 0)})
+                js = f"window.dispatchEvent(new CustomEvent('gsr-store-external-update', {{ detail: {detail} }}));"
+                try:
+                    target.evaluate_js(js)
+                except Exception:
+                    pass
+        return {"ok": True, "applied": list(applied.keys()), "deleted": deleted, **doc}
+
+    def seed_user_store(self, seed_map: Any = None, source: str = "main") -> dict[str, Any]:
+        src = str(source or "main").strip().lower()
+        with self._lock:
+            doc, added = seed_user_store_file(seed_map)
+        if added:
+            if "gsr_app_crm_v1" in added and isinstance(added["gsr_app_crm_v1"], dict):
+                out_list = added["gsr_app_crm_v1"].get("outreach")
+                if isinstance(out_list, list):
+                    try:
+                        self.sync_outreach_schedule(out_list)
+                    except Exception:
+                        pass
+            target = self.full_window if src == "widget" else self.widget_window
+            if target is not None:
+                detail = json.dumps({"source": src, "patch": added, "deleted": [], "version": doc.get("version", 0)})
+                js = f"window.dispatchEvent(new CustomEvent('gsr-store-external-update', {{ detail: {detail} }}));"
+                try:
+                    target.evaluate_js(js)
+                except Exception:
+                    pass
+        return {"ok": True, "added": list(added.keys()), **doc}
 
     def sync_outreach_schedule(self, items: Any) -> dict[str, Any]:
         try:
@@ -1796,6 +2044,22 @@ class DesktopJSBridge:
             return {"ok": True}
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
+
+    def get_user_store(self) -> dict[str, Any]:
+        return self._ctrl.get_user_store()
+
+    def patch_user_store(self, patch: Any = None, delete_keys: Any = None, source: str = "main") -> dict[str, Any]:
+        return self._ctrl.patch_user_store(patch, delete_keys, source)
+
+    def seed_user_store(self, seed_map: Any = None, source: str = "main") -> dict[str, Any]:
+        return self._ctrl.seed_user_store(seed_map, source)
+
+    def sync_outreach_schedule(self, items: Any) -> dict[str, Any]:
+        return self._ctrl.sync_outreach_schedule(items)
+
+    def trigger_outreach_digest(self) -> dict[str, Any]:
+        summary = self._ctrl.check_outreach_alerts(force_digest=True)
+        return {"ok": True, "summary": summary}
 
     def notify_crm_updated(self, source: str = "main") -> dict[str, Any]:
         try:
