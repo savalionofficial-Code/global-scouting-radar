@@ -301,6 +301,9 @@ class _SmokeHTTPHandler(http.server.SimpleHTTPRequestHandler):
         if path == "/api/v1/cv/status":
             self._send_json({"ok": True, "loaded": True, "filename": "Scouting_CV.pdf"})
             return
+        if path.startswith("/api/v1/spec-intel"):
+            self._send_json({"ok": True, "items": {}, "specs": {}, "count": 0})
+            return
         if path.startswith("/api/v1/spec-diffs"):
             self._send_json({"ok": True, "diffs": []})
             return
