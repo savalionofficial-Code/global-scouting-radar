@@ -179,6 +179,7 @@ try {
         Write-Host "  Skipped (-SkipPytest)." -ForegroundColor Yellow
     } else {
         Invoke-Checked $python @("-m", "pytest", "-v", "tests/test_radar_integrity.py") "pytest tests/test_radar_integrity.py"
+Invoke-Checked $python @("-m", "pytest", "-v", "tests/test_ui_runtime_smoke.py") "pytest Playwright UI runtime smoke suite"
     }
 
     # -------------------------------------------------------------------------

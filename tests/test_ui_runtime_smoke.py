@@ -1,0 +1,633 @@
+﻿"""Headless Chromium runtime smoke tests for Global Scouting Radar UI.
+
+Exercises real browser execution across both frontend/global-scouting-map.html
+and frontend/widget.html with a mocked pywebview.api desktop bridge:
+  - Zero uncaught pageerror / runtime JS exceptions
+  - Display Settings 5x5 gallery, live preview, header drag & revert
+  - WCAG Light-skin contrast guard (sidebar, Role Inspector, Nearest Airport, Widget)
+  - Hiring-Manager Outreach CRM logging, cadence, templates & pywebview sync
+  - 5-slot CV Vault modal, Future Sim drawer & Role Inspector Multi-CV comparison
+  - Companion Widget expand/collapse, set_widget_expanded call & overdue outreach triage
+"""
+from __future__ import annotations
+
+import http.server
+import json
+import socketserver
+import threading
+import urllib.parse
+from functools import partial
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+playwright_sync = pytest.importorskip(
+    "playwright.sync_api",
+    reason="Playwright not installed; run `pip install playwright && python -m playwright install chromium`.",
+)
+from playwright.sync_api import sync_playwright  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+FRONTEND_DIR = ROOT / "frontend"
+DATA_DIR = ROOT / "data"
+
+_TINY_PNG = (
+    b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+    b"\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\nIDATx\x9cc\x00\x01"
+    b"\x00\x00\x05\x00\x01\r\n-\xb4\x00\x00\x00\x00IEND\xaeB`\x82"
+)
+
+MOCK_VAULT_PAYLOAD: dict[str, Any] = {
+    "ok": True,
+    "max_slots": 5,
+    "loaded_count": 2,
+    "projected_count": 1,
+    "slots": [
+        {
+            "slot_id": "slot_1",
+            "order": 1,
+            "discipline_id": "general",
+            "display_name": "General / Hybrid CV",
+            "bound_tracks": [],
+            "has_viewable_file": True,
+            "has_viewable_proj_file": False,
+            "real": {
+                "loaded": True,
+                "original_filename": "General_CV.pdf",
+                "file_ext": ".pdf",
+                "direct_skill_count": 12,
+                "adaptable_skill_count": 3,
+                "bullet_count": 18,
+            },
+            "projection": {
+                "enabled": True,
+                "mode": "delta_overlay",
+                "label": "General CV (Future)",
+                "added_direct_skills": ["Wyscout", "FA Talent ID"],
+                "promoted_from_adaptable": [],
+                "hypothetical_bullets": [],
+            },
+        },
+        {
+            "slot_id": "slot_2",
+            "order": 2,
+            "discipline_id": "scouting",
+            "display_name": "Scouting / Talent ID CV",
+            "bound_tracks": ["Scouting / Talent ID"],
+            "has_viewable_file": True,
+            "has_viewable_proj_file": False,
+            "real": {
+                "loaded": True,
+                "original_filename": "Scouting_CV.pdf",
+                "file_ext": ".pdf",
+                "direct_skill_count": 14,
+                "adaptable_skill_count": 2,
+                "bullet_count": 20,
+            },
+            "projection": {"enabled": False},
+        },
+        {
+            "slot_id": "slot_3",
+            "order": 3,
+            "discipline_id": "video",
+            "display_name": "Video Analysis CV",
+            "bound_tracks": ["Video Analysis"],
+            "has_viewable_file": False,
+            "has_viewable_proj_file": False,
+            "real": {"loaded": False},
+            "projection": {"enabled": False},
+        },
+        {
+            "slot_id": "slot_4",
+            "order": 4,
+            "discipline_id": "data",
+            "display_name": "Data / Quantitative CV",
+            "bound_tracks": ["Data / Quantitative"],
+            "has_viewable_file": False,
+            "has_viewable_proj_file": False,
+            "real": {"loaded": False},
+            "projection": {"enabled": False},
+        },
+        {
+            "slot_id": "slot_5",
+            "order": 5,
+            "discipline_id": "custom",
+            "display_name": "Custom / Emerging Track CV",
+            "bound_tracks": [],
+            "has_viewable_file": False,
+            "has_viewable_proj_file": False,
+            "real": {"loaded": False},
+            "projection": {"enabled": False},
+        },
+    ],
+}
+
+MOCK_PYWEBVIEW_INIT_JS = f"""
+(function() {{
+  const calls = [];
+  window.__gsrMockCalls = calls;
+  let storedPrefs = {{
+    schema_version: "1.0",
+    theme: "plain",
+    skin: "plain_purple",
+    pattern_intensity: "balanced",
+    sync_map_basemap: true,
+    reduced_effects: false
+  }};
+  const mockVault = {json.dumps(MOCK_VAULT_PAYLOAD)};
+  window.pywebview = {{
+    api: {{
+      get_ui_prefs: async () => {{ calls.push(["get_ui_prefs"]); return {{ ok: true, prefs: storedPrefs }}; }},
+      preview_ui_prefs: async (p) => {{ calls.push(["preview_ui_prefs", p]); return {{ ok: true, prefs: p }}; }},
+      save_ui_prefs: async (p) => {{ calls.push(["save_ui_prefs", p]); storedPrefs = p; return {{ ok: true, prefs: p }}; }},
+      reset_ui_prefs: async () => {{
+        calls.push(["reset_ui_prefs"]);
+        storedPrefs = {{ schema_version: "1.0", theme: "plain", skin: "plain_purple", pattern_intensity: "balanced", sync_map_basemap: true, reduced_effects: false }};
+        return {{ ok: true, prefs: storedPrefs }};
+      }},
+      get_cv_vault: async () => {{ calls.push(["get_cv_vault"]); return mockVault; }},
+      get_cv_status: async () => {{ calls.push(["get_cv_status"]); return {{ ok: true, loaded: true, filename: "Scouting_CV.pdf" }}; }},
+      compare_role_across_vault: async (opp) => {{
+        calls.push(["compare_role_across_vault", opp && opp.id]);
+        return {{
+          ok: true,
+          best_slot_id: "slot_2",
+          cross_track_surprise: false,
+          slots: [
+            {{ slot_id: "slot_1", order: 1, display_name: "General / Hybrid CV", fit_pct: 68, essential_covered: 4, essential_total: 6, projection_enabled: true, projected_fit_pct: 84, delta_pct: 16, flipped_criteria: ["Wyscout"] }},
+            {{ slot_id: "slot_2", order: 2, display_name: "Scouting / Talent ID CV", fit_pct: 82, essential_covered: 5, essential_total: 6, projection_enabled: false, projected_fit_pct: 82, delta_pct: 0, flipped_criteria: [] }}
+          ]
+        }};
+      }},
+      get_skill_gap_roadmap: async () => {{
+        calls.push(["get_skill_gap_roadmap"]);
+        return {{
+          ok: true, cv_loaded: true, cv_filename: "All Real CVs", direct_skills_count: 14, adaptable_skills_count: 2,
+          total_roles: 49, roles_evaluated: 49, roles_with_spec: 42, avg_fit_pct: 74, zero_gap_roles: 11, almost_unlocked_roles: 9,
+          gaps: [{{ name: "Wyscout", category: "Platform", status: "gap", is_tailoring_leak: false, roles_count: 14, pct_of_market: 28.6, unlock_1gap_count: 3, roles: [] }}],
+          adaptable_skills: ["Hudl / SportsCode"],
+          strengths: [], quick_wins: [], projection_impact: null
+        }};
+      }},
+      set_widget_expanded: async (val) => {{ calls.push(["set_widget_expanded", Boolean(val)]); return {{ ok: true, widget_expanded: Boolean(val) }}; }},
+      get_widget_status: async () => {{
+        calls.push(["get_widget_status"]);
+        return {{
+          ok: true, health_pct: 95.0, health_color: "#10b981", health_label: "Health: 95.0%",
+          total_roles: 49, direct_roles: 49, widget_on_top: true, widget_expanded: false,
+          mute_sound: false, widget_start_expanded: false
+        }};
+      }},
+      sync_widget_filters: async (p) => {{ calls.push(["sync_widget_filters", p]); return {{ ok: true }}; }},
+      notify_crm_updated: async (src) => {{ calls.push(["notify_crm_updated", src]); return {{ ok: true }}; }},
+      sync_outreach_schedule: async (items) => {{ calls.push(["sync_outreach_schedule", Array.isArray(items) ? items.length : 0]); return {{ ok: true }}; }},
+      open_outreach_crm: async (rid, f) => {{ calls.push(["open_outreach_crm", rid, f]); return {{ ok: true }}; }},
+      open_display_settings: async () => {{ calls.push(["open_display_settings"]); return {{ ok: true }}; }},
+      open_full_app: async () => {{ calls.push(["open_full_app"]); return {{ ok: true }}; }},
+      open_role_in_full_app: async (rid, tab) => {{ calls.push(["open_role_in_full_app", rid, tab]); return {{ ok: true }}; }},
+      toggle_on_top: async () => {{ calls.push(["toggle_on_top"]); return {{ ok: true, widget_on_top: true }}; }},
+      toggle_mute: async () => {{ calls.push(["toggle_mute"]); return {{ ok: true, mute_sound: false }}; }}
+    }}
+  }};
+}})();
+"""
+
+WCAG_CONTRAST_HELPER_JS = r"""
+(selectors) => {
+  function parseColor(str) {
+    if (!str || str === "transparent") return { r: 0, g: 0, b: 0, a: 0 };
+    const m = str.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+    if (!m) return { r: 0, g: 0, b: 0, a: 0 };
+    return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]), a: m[4] === undefined ? 1 : Number(m[4]) };
+  }
+  function blend(fg, bg) {
+    const a = fg.a + bg.a * (1 - fg.a);
+    if (a <= 0) return { r: 255, g: 255, b: 255, a: 1 };
+    return {
+      r: (fg.r * fg.a + bg.r * bg.a * (1 - fg.a)) / a,
+      g: (fg.g * fg.a + bg.g * bg.a * (1 - fg.a)) / a,
+      b: (fg.b * fg.a + bg.b * bg.a * (1 - fg.a)) / a,
+      a
+    };
+  }
+  function effectiveBg(el) {
+    const stack = [];
+    let cur = el;
+    while (cur && cur.nodeType === 1) {
+      const c = parseColor(getComputedStyle(cur).backgroundColor);
+      if (c.a > 0) stack.push(c);
+      if (c.a >= 0.999) break;
+      cur = cur.parentElement;
+    }
+    let acc = { r: 255, g: 255, b: 255, a: 1 };
+    for (let i = stack.length - 1; i >= 0; i--) {
+      acc = blend(stack[i], acc);
+    }
+    return acc;
+  }
+  function relLum(c) {
+    const ch = [c.r, c.g, c.b].map((v) => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+  }
+  function contrast(fg, bg) {
+    const fgFlat = blend(fg, bg);
+    const l1 = relLum(fgFlat);
+    const l2 = relLum(bg);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  }
+  const results = [];
+  for (const sel of selectors) {
+    const el = document.querySelector(sel);
+    if (!el) continue;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) continue;
+    const cs = getComputedStyle(el);
+    const fg = parseColor(cs.color);
+    const bg = effectiveBg(el);
+    results.push({
+      selector: sel,
+      text: (el.textContent || "").trim().slice(0, 42),
+      fg: cs.color,
+      bg: `rgb(${Math.round(bg.r)}, ${Math.round(bg.g)}, ${Math.round(bg.b)})`,
+      ratio: Math.round(contrast(fg, bg) * 100) / 100
+    });
+  }
+  return results;
+}
+"""
+
+
+class _SmokeHTTPHandler(http.server.SimpleHTTPRequestHandler):
+    extensions_map = {
+        **http.server.SimpleHTTPRequestHandler.extensions_map,
+        ".js": "application/javascript; charset=utf-8",
+        ".css": "text/css; charset=utf-8",
+        ".json": "application/json; charset=utf-8",
+        ".geojson": "application/geo+json; charset=utf-8",
+        ".html": "text/html; charset=utf-8",
+        ".svg": "image/svg+xml",
+    }
+
+    def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
+        return
+
+    def _send_json(self, obj: Any, status: int = 200) -> None:
+        raw = json.dumps(obj).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def do_GET(self) -> None:
+        path = urllib.parse.urlsplit(self.path).path
+        if path == "/api/v1/ui-prefs":
+            self._send_json({
+                "ok": True,
+                "prefs": {
+                    "schema_version": "1.0",
+                    "theme": "plain",
+                    "skin": "plain_purple",
+                    "pattern_intensity": "balanced",
+                    "sync_map_basemap": True,
+                    "reduced_effects": False,
+                },
+            })
+            return
+        if path == "/api/v1/cv/vault":
+            self._send_json(MOCK_VAULT_PAYLOAD)
+            return
+        if path == "/api/v1/skill-gap":
+            self._send_json({"ok": True, "cv_loaded": True, "gaps": [], "strengths": [], "quick_wins": []})
+            return
+        if path == "/health":
+            self._send_json({"ok": True})
+            return
+        super().do_GET()
+
+    def translate_path(self, path: str) -> str:
+        clean = urllib.parse.urlsplit(path).path
+        if clean == "/data" or clean.startswith("/data/"):
+            rel = clean[len("/data/"):] if clean.startswith("/data/") else ""
+            return str((DATA_DIR / rel).resolve())
+        rel = clean.lstrip("/") or "global-scouting-map.html"
+        return str((FRONTEND_DIR / rel).resolve())
+
+
+@pytest.fixture(scope="module")
+def local_server_url() -> str:
+    handler = partial(_SmokeHTTPHandler, directory=str(FRONTEND_DIR))
+
+    class _ReusableTCPServer(socketserver.ThreadingTCPServer):
+        allow_reuse_address = True
+
+    srv = _ReusableTCPServer(("127.0.0.1", 0), handler)
+    port = srv.server_address[1]
+    thread = threading.Thread(target=srv.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{port}"
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+@pytest.fixture(scope="module")
+def browser():
+    with sync_playwright() as p:
+        b = p.chromium.launch(headless=True)
+        try:
+            yield b
+        finally:
+            b.close()
+
+
+def _new_smoke_page(browser, width: int = 1440, height: int = 900):
+    ctx = browser.new_context(viewport={"width": width, "height": height})
+    page = ctx.new_page()
+    page.add_init_script(MOCK_PYWEBVIEW_INIT_JS)
+
+    def _intercept_tiles(route) -> None:
+        url = route.request.url
+        if "arcgisonline.com" in url or "wikimedia.org" in url or "ytimg.com" in url:
+            route.fulfill(status=200, content_type="image/png", body=_TINY_PNG)
+            return
+        route.continue_()
+
+    page.route("**/*", _intercept_tiles)
+
+    page_errors: list[str] = []
+    console_errors: list[str] = []
+
+    page.on("pageerror", lambda exc: page_errors.append(str(exc)))
+    page.on(
+        "console",
+        lambda msg: console_errors.append(msg.text)
+        if msg.type == "error" and "ERR_NAME_NOT_RESOLVED" not in msg.text and "net::ERR_" not in msg.text
+        else None,
+    )
+    return ctx, page, page_errors, console_errors
+
+
+def test_main_map_boots_with_zero_runtime_errors(browser, local_server_url: str) -> None:
+    ctx, page, page_errors, console_errors = _new_smoke_page(browser)
+    try:
+        page.goto(f"{local_server_url}/global-scouting-map.html", wait_until="domcontentloaded")
+        page.wait_for_selector(".sidebar .card", timeout=12000)
+        page.wait_for_selector("#gsrCrmTopBtn", timeout=8000)
+        page.wait_for_selector("#gsrCvVaultBtn", timeout=8000)
+        page.wait_for_selector("#gsrDisplaySettingsBtn", timeout=8000)
+
+        card_count = page.locator(".sidebar .card").count()
+        assert card_count >= 10, f"Expected live opportunity cards in sidebar, got {card_count}"
+        assert page_errors == [], f"Uncaught pageerror(s) on boot: {page_errors}"
+        assert console_errors == [], f"Console error(s) on boot: {console_errors}"
+    finally:
+        ctx.close()
+
+
+def test_display_settings_5x5_preview_drag_and_revert(browser, local_server_url: str) -> None:
+    ctx, page, page_errors, _ = _new_smoke_page(browser)
+    try:
+        page.goto(f"{local_server_url}/global-scouting-map.html", wait_until="domcontentloaded")
+        page.wait_for_selector("#gsrDisplaySettingsBtn", timeout=10000)
+        page.click("#gsrDisplaySettingsBtn")
+        page.wait_for_selector("#gsrDisplaySettingsModal", state="visible", timeout=5000)
+
+        assert page.locator(".gsr-ds-row").count() == 5
+        assert page.locator("[data-ds-skin]").count() == 25
+
+        modal = page.locator("#gsrDisplaySettingsModal")
+        hdr = page.locator("#gsrDisplaySettingsModal .gsr-ds-hdr")
+        before = modal.bounding_box()
+        hb = hdr.bounding_box()
+        assert before and hb
+        page.mouse.move(hb["x"] + hb["width"] * 0.4, hb["y"] + hb["height"] * 0.5)
+        page.mouse.down()
+        page.mouse.move(hb["x"] + hb["width"] * 0.4 + 110, hb["y"] + hb["height"] * 0.5 + 35, steps=6)
+        page.mouse.up()
+        after = modal.bounding_box()
+        assert after and abs(after["x"] - before["x"]) >= 40, f"Expected Settings modal to drag: {before} -> {after}"
+
+        page.click('[data-ds-skin="swirl_botanical"]')
+        assert page.get_attribute("html", "data-gsr-skin") == "swirl_botanical"
+        assert page.get_attribute("html", "data-gsr-polarity") == "light"
+
+        page.click('[data-ds-pat="vivid"]')
+        assert page.get_attribute("html", "data-gsr-pattern") == "vivid"
+
+        calls = page.evaluate("() => window.__gsrMockCalls")
+        assert any(c[0] == "preview_ui_prefs" for c in calls), "Live preview did not forward to Companion Widget bridge"
+
+        page.click("#gsrDsRevertBtn")
+        assert page.get_attribute("html", "data-gsr-skin") == "plain_purple"
+        assert page.get_attribute("html", "data-gsr-polarity") == "dark"
+        assert page_errors == [], f"Uncaught pageerror(s): {page_errors}"
+    finally:
+        ctx.close()
+
+
+def test_light_skin_wcag_contrast_guard_full_map_and_inspector(browser, local_server_url: str) -> None:
+    ctx, page, page_errors, _ = _new_smoke_page(browser)
+    try:
+        page.goto(f"{local_server_url}/global-scouting-map.html", wait_until="domcontentloaded")
+        page.wait_for_selector(".sidebar .card", timeout=12000)
+
+        page.locator(".sidebar .card").first.click()
+        page.wait_for_selector("#gsrRoleInspector.open", timeout=8000)
+
+        for skin_id in ("plain_light", "swirl_botanical"):
+            page.evaluate(
+                "(sid) => window.GSRThemeEngine.previewPrefs({ theme: sid.split('_')[0], skin: sid, pattern_intensity: 'balanced', sync_map_basemap: false })",
+                skin_id,
+            )
+            page.wait_for_timeout(120)
+            checks = page.evaluate(
+                WCAG_CONTRAST_HELPER_JS,
+                [
+                    ".topbar .brand-title",
+                    ".sidebar .card-title",
+                    ".sidebar .card-org",
+                    "#gsrRoleInspector .gsr-ri-title",
+                    "#gsrRoleInspector .gsr-ri-org",
+                ],
+            )
+            assert len(checks) >= 4, f"Expected contrast samples on {skin_id}, got {checks}"
+            for item in checks:
+                assert item["ratio"] >= 3.5, (
+                    f"Low contrast on {skin_id} for {item['selector']} "
+                    f"({item['ratio']}:1, fg={item['fg']} on bg={item['bg']}, text={item['text']!r})"
+                )
+
+            live_tab = page.locator("#gsrRoleInspector .gsr-ri-tab-btn.live-tab")
+            if live_tab.count() > 0:
+                live_tab.first.click()
+                page.wait_for_timeout(200)
+                lh_checks = page.evaluate(
+                    WCAG_CONTRAST_HELPER_JS,
+                    [
+                        "#gsrRoleInspector .gsr-lh-place",
+                        "#gsrRoleInspector .gsr-lh-kpi .k-val",
+                        "#gsrRoleInspector .gsr-lh-kpi .k-sub",
+                    ],
+                )
+                for item in lh_checks:
+                    assert item["ratio"] >= 3.5, (
+                        f"Low Live Here contrast on {skin_id} for {item['selector']} "
+                        f"({item['ratio']}:1, fg={item['fg']} on bg={item['bg']})"
+                    )
+
+        pin_bg = page.evaluate(
+            "() => { const el = document.querySelector('.pin-paid'); return el ? getComputedStyle(el).backgroundColor : null; }"
+        )
+        if pin_bg is not None:
+            assert pin_bg == "rgb(34, 211, 238)", f"Expected vivid cyan paid pin on Light skin, got {pin_bg}"
+        assert page_errors == [], f"Uncaught pageerror(s): {page_errors}"
+    finally:
+        ctx.close()
+
+
+def test_crm_outreach_tab_logging_cadence_drafts_and_sync(browser, local_server_url: str) -> None:
+    ctx, page, page_errors, _ = _new_smoke_page(browser)
+    try:
+        page.goto(f"{local_server_url}/global-scouting-map.html", wait_until="domcontentloaded")
+        page.wait_for_selector("#gsrCrmTopBtn", timeout=10000)
+
+        page.click("#gsrCrmTopBtn")
+        page.wait_for_selector("#gsrCrmOutreachTabBtn", state="visible", timeout=5000)
+        page.click("#gsrCrmOutreachTabBtn")
+        page.click("#gsrOutNewBtn")
+        page.wait_for_selector("#gsrOutreachForm", state="visible", timeout=5000)
+
+        page.fill("#gsrOutName", "Alex Reid")
+        page.fill("#gsrOutTitle", "Head of Recruitment")
+        page.fill("#gsrOutOrg", "Bolton Wanderers")
+        page.fill("#gsrOutRoleTitle", "First Team Recruitment Analyst")
+        page.select_option("#gsrOutCvSlot", "slot_2")
+        page.fill("#gsrOutNextDate", "2020-01-15")
+        page.click('#gsrOutreachForm button[type="submit"]')
+
+        page.wait_for_selector(".gsr-out-card.overdue", timeout=5000)
+        assert "1 Due" in (page.locator("#gsrCrmTopBtn").text_content() or "")
+
+        page.locator("[data-out-tpl]").first.click()
+        page.wait_for_selector(".gsr-out-tpl-pre", timeout=4000)
+        assert page.locator(".gsr-out-tpl-pre").count() == 3
+
+        calls = page.evaluate("() => window.__gsrMockCalls")
+        assert any(c[0] == "sync_outreach_schedule" and c[1] == 1 for c in calls), (
+            f"Expected sync_outreach_schedule(1) call, saw: {calls}"
+        )
+        assert page_errors == [], f"Uncaught pageerror(s): {page_errors}"
+    finally:
+        ctx.close()
+
+
+def test_cv_vault_modal_and_role_inspector_multi_cv_comparison(browser, local_server_url: str) -> None:
+    ctx, page, page_errors, _ = _new_smoke_page(browser)
+    try:
+        page.goto(f"{local_server_url}/global-scouting-map.html", wait_until="domcontentloaded")
+        page.wait_for_selector("#gsrCvVaultBtn", timeout=10000)
+
+        page.click("#gsrCvVaultBtn")
+        page.wait_for_selector("#gsrCvVaultModal", state="visible", timeout=5000)
+        assert page.locator("#gsrCvVaultModal .gsr-v-card").count() == 5
+
+        page.locator('[data-v-proj="slot_1"]').click()
+        page.wait_for_selector("#gsrProjDrawer", state="visible", timeout=5000)
+        assert "Non-Hallucination Guardrail" in (page.locator("#gsrProjDrawer").text_content() or "")
+        page.keyboard.press("Escape")
+
+        page.locator(".sidebar .card").first.click()
+        page.wait_for_selector("#gsrRiVaultCompareRow .gsr-vc-chip", timeout=8000)
+        assert page.locator("#gsrRiVaultCompareRow .gsr-vc-chip").count() == 2
+        assert page.locator("#gsrRiOutreachBtn").is_visible()
+        assert page_errors == [], f"Uncaught pageerror(s): {page_errors}"
+    finally:
+        ctx.close()
+
+
+def test_companion_widget_expand_outreach_due_and_light_skin_contrast(browser, local_server_url: str) -> None:
+    ctx, page, page_errors, _ = _new_smoke_page(browser, width=420, height=580)
+    try:
+        page.add_init_script(
+            """
+            localStorage.setItem("gsr_display_prefs_v1", JSON.stringify({
+              schema_version: "1.0", theme: "plain", skin: "plain_light",
+              pattern_intensity: "balanced", sync_map_basemap: true, reduced_effects: false
+            }));
+            localStorage.setItem("gsr_app_crm_v1", JSON.stringify({
+              records: {},
+              outreach: [{
+                id: "out_smoke_1",
+                contactName: "Jordan Patel",
+                contactTitle: "Lead Scout",
+                org: "Sunderland AFC",
+                roleId: "",
+                roleTitle: "Scouting Analyst",
+                channel: "linkedin",
+                status: "sent",
+                cvSlotId: "slot_2",
+                cvSlotLabel: "S2: Scouting / Talent ID CV",
+                lastTouchDate: "2020-01-01",
+                nextFollowUpDate: "2020-01-10",
+                notes: "Follow up on scouting report."
+              }],
+              prefs: { hideDismissed: true }
+            }));
+            """
+        )
+
+        page.goto(f"{local_server_url}/widget.html", wait_until="domcontentloaded")
+        page.wait_for_selector("#gsrPillExpandBtn", state="visible", timeout=10000)
+        page.wait_for_selector("#gsrPillSettingsBtn", state="visible", timeout=5000)
+        assert "1 Overdue" in (page.locator("#gsrPillChip").text_content() or "")
+
+        page.click("#gsrPillExpandBtn")
+        page.wait_for_selector("body.expanded #gsrCockpitView", state="visible", timeout=5000)
+        assert page.locator("#gsrCkSettingsBtn").is_visible()
+
+        calls = page.evaluate("() => window.__gsrMockCalls")
+        assert ["set_widget_expanded", True] in calls, f"Widget expand did not call set_widget_expanded(true): {calls}"
+        assert page_errors == [], f"Uncaught pageerror(s) during widget expand: {page_errors}"
+
+        pipe_tab = page.locator("#gsrTabPipeline")
+        assert "1 Due" in (pipe_tab.text_content() or "")
+        pipe_tab.click()
+        page.wait_for_selector("#gsrWidgetOutreachDueBox", state="visible", timeout=5000)
+
+        w_checks = page.evaluate(
+            WCAG_CONTRAST_HELPER_JS,
+            [
+                "#gsrCockpitView .ck-title",
+                "#gsrWidgetOutreachDueBox .rc-title",
+                "#gsrWidgetOutreachDueBox .rc-org",
+                "#gsrWidgetOutreachDueBox .act-btn",
+            ],
+        )
+        assert len(w_checks) >= 3, f"Expected widget contrast checks, got {w_checks}"
+        for item in w_checks:
+            assert item["ratio"] >= 3.5, (
+                f"Low Widget Light-skin contrast for {item['selector']} "
+                f"({item['ratio']}:1, fg={item['fg']} on bg={item['bg']})"
+            )
+
+        page.click('#gsrWidgetOutreachDueBox [data-oact="bump"]')
+        page.wait_for_timeout(150)
+        assert page.locator("#gsrWidgetOutreachDueBox").count() == 0
+        calls_after = page.evaluate("() => window.__gsrMockCalls")
+        assert any(c[0] == "notify_crm_updated" and c[1] == "widget" for c in calls_after)
+        assert any(c[0] == "sync_outreach_schedule" for c in calls_after)
+
+        page.click("#gsrCkCollapseBtn")
+        page.wait_for_selector("#gsrPillView", state="visible", timeout=5000)
+        calls_final = page.evaluate("() => window.__gsrMockCalls")
+        assert ["set_widget_expanded", False] in calls_final
+        assert page_errors == [], f"Uncaught pageerror(s): {page_errors}"
+    finally:
+        ctx.close()

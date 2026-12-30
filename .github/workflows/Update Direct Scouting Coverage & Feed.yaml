@@ -59,7 +59,7 @@ jobs:
       - name: Run integrity test gate (pytest)
         run: |
           python -m pip install --quiet pytest
-          python -m pytest -q tests/test_radar_integrity.py
+          python -m pytest -q tests/test_radar_integrity.py tests/test_ui_runtime_smoke.py
 
       - name: Commit & push updated feed, coverage, audit & SQLite archive
         run: |
