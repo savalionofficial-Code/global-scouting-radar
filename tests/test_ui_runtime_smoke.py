@@ -140,6 +140,8 @@ MOCK_PYWEBVIEW_INIT_JS = f"""
     api: {{
       minimize_full_window: async () => {{ calls.push(["minimize_full_window"]); return {{ ok: true }}; }},
       toggle_maximize_full_window: async () => {{ calls.push(["toggle_maximize_full_window"]); return {{ ok: true }}; }},
+      start_full_window_resize: async (edge) => {{ calls.push(["start_full_window_resize", edge]); return {{ ok: true }}; }},
+      start_full_window_drag: async () => {{ calls.push(["start_full_window_drag"]); return {{ ok: true }}; }},
       close_full_window: async () => {{ calls.push(["close_full_window"]); return {{ ok: true }}; }},
       preview_boot_splash: async (st) => {{ calls.push(["preview_boot_splash", st]); return {{ ok: true }}; }},
       get_user_store: async () => {{ calls.push(["get_user_store"]); return {{ ok: true, version: 1, data: {{}} }}; }},
@@ -958,9 +960,9 @@ def test_motion_engine_cuboid_entrance_settings_tab_and_extensibility(browser, l
         assert page.locator('[data-mo-entrance="custom_test_pack"]').is_visible()
 
         page.click("#gsrMoPreviewBtn")
-        page.wait_for_selector('#gsrMotionStage[data-motion-pack="cuboid_monolith"] .gsr-mc-bar', timeout=3000)
-        bar_count = page.locator("#gsrMotionStage .gsr-mc-bar").count()
-        assert bar_count >= 12, f"Expected >=12 slim cuboids on Full Map, got {bar_count}"
+        page.wait_for_selector('#gsrMotionStage[data-motion-pack="prism_wave"] .gsr-mp-ribbon', timeout=3000)
+        rib_count = page.locator("#gsrMotionStage .gsr-mp-ribbon").count()
+        assert rib_count >= 6, f"Expected >=6 prism ribbons on Full Map, got {rib_count}"
         page.wait_for_selector("#gsrMotionStage", state="detached", timeout=3500)
 
         page.click('[data-mo-entrance="radar_iris"]')
@@ -972,7 +974,7 @@ def test_motion_engine_cuboid_entrance_settings_tab_and_extensibility(browser, l
         )
 
         page.click("#gsrDsMoResetBtn")
-        assert page.evaluate("() => window.GSRMotion.getPrefs().entrance_style") == "cuboid_monolith"
+        assert page.evaluate("() => window.GSRMotion.getPrefs().entrance_style") == "prism_wave"
         page.click("#gsrDsWsDoneBtn")
 
         wctx, wpage, w_errors, _ = _new_smoke_page(browser, width=320, height=62)
@@ -981,8 +983,8 @@ def test_motion_engine_cuboid_entrance_settings_tab_and_extensibility(browser, l
             wpage.wait_for_selector("#gsrWidgetFrame", state="visible", timeout=6000)
             assert "transparent-cutout" in (wpage.get_attribute("body", "class") or "")
             wpage.evaluate('() => window.dispatchEvent(new CustomEvent("gsr-play-entrance", { detail: { target: "widget", force: true } }))')
-            wpage.wait_for_selector('#gsrMotionStage[data-motion-target="widget"] .gsr-mc-bar', timeout=3000)
-            assert wpage.locator("#gsrMotionStage .gsr-mc-bar").count() >= 8
+            wpage.wait_for_selector('#gsrMotionStage[data-motion-target="widget"] .gsr-mp-ribbon', timeout=3000)
+            assert wpage.locator("#gsrMotionStage .gsr-mp-ribbon").count() >= 4
             wpage.wait_for_selector("#gsrMotionStage", state="detached", timeout=3500)
             assert w_errors == [], f"Uncaught pageerror(s) on cutout widget: {w_errors}"
         finally:
@@ -1008,12 +1010,20 @@ def test_experimental_motion_packs_and_frameless_topbar_controls(browser, local_
         page.wait_for_selector("#gsrDsTabMotion", state="visible", timeout=5000)
         page.click("#gsrDsTabMotion")
 
+        page.click("#gsrWinCloseBtn")
+        page.wait_for_selector('#gsrResizeHandles [data-resize-edge="se"]', state="attached", timeout=4000)
+        page.locator('#gsrResizeHandles [data-resize-edge="se"]').dispatch_event("mousedown", {"button": 0})
+        rcalls = page.evaluate("() => window.__gsrMockCalls")
+        assert any(c[0] == "close_full_window" for c in rcalls)
+        assert any(c[0] == "start_full_window_resize" and c[1] == "se" for c in rcalls)
+
         for pack_id, inner_sel in (
-            ("voronoi_assemble", ".gsr-mv-shard"),
-            ("blueprint_trace", ".gsr-mb-line"),
             ("prism_wave", ".gsr-mp-ribbon"),
-            ("kinetic_louvers", ".gsr-ml-slat"),
-            ("radar_iris", ".gsr-mi-blip"),
+            ("velocity_curtain", ".gsr-vc-wing"),
+            ("horizon_scan", ".gsr-hs-beam"),
+            ("cuboid_monolith", ".gsr-mc-bar"),
+            ("radar_iris", ".gsr-ov-arc"),
+            ("kinetic_louvers", ".gsr-sg-plate"),
         ):
             assert page.locator(f'[data-mo-entrance="{pack_id}"]').is_visible(), f"Missing card for {pack_id}"
             page.evaluate(

@@ -273,6 +273,7 @@
       return el.tagName === "BUTTON" || el.tagName === "A";
     });
     for (const el of direct) {
+      if (el.id === "gsrWinControls") continue;
       if (!state.managedButtons.includes(el)) state.managedButtons.push(el);
     }
     const menu = document.getElementById("gsrTopbarOverflowMenu");

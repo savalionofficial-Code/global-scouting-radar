@@ -1828,7 +1828,7 @@ def test_boot_splash_and_brand_assets_wired() -> None:
     assert "icons/brand-emblem.svg" in map_txt
 
     da_txt = (root / "desktop" / "desktop_app.py").read_text(encoding="utf-8")
-    for tok in ('"show_boot_splash": True', '"boot_splash_min_ms": 2850', "def coordinate_boot_splash(", "controller.splash_window = webview.create_window("):
+    for tok in ('"show_boot_splash": True', '"boot_splash_min_ms": 3350', "def coordinate_boot_splash(", "controller.splash_window = webview.create_window("):
         assert tok in da_txt, f"Missing {tok} in desktop/desktop_app.py"
 
     s0 = da_txt.index("# === GSR_BOOT_SPLASH_START ===")
@@ -1863,11 +1863,11 @@ def test_pluggable_motion_engine_cutout_and_settings_tab_wired() -> None:
         "registerSplashPack",
         '"cuboid_monolith"',
         '"radar_iris"',
-        '"tactical_grid"',
-        '"glass_dissolve"',
+        '"velocity_curtain"',
+        '"horizon_scan"',
         '"radar_discovery"',
         "NODE_KEY_PALETTE",
-        "gsrCuboidRise",
+        "gsrPrismSweep",
         "renderSettingsTabHtml",
     ):
         assert tok in mo_txt, f"Missing {tok} in frontend/motion-engine.js"
@@ -1900,11 +1900,15 @@ def test_native_3pulse_splash_frameless_topbar_and_8_motion_packs() -> None:
     mod = _ilu.module_from_spec(spec)
     spec.loader.exec_module(mod)
 
-    st1 = mod.compute_pulse_state(0.35, total_s=2.85, pulse_count=3)
-    st2 = mod.compute_pulse_state(1.35, total_s=2.85, pulse_count=3)
-    st3 = mod.compute_pulse_state(2.70, total_s=2.85, pulse_count=3)
-    assert st1["pulse_index"] == 0 and st2["pulse_index"] == 1 and st3["pulse_index"] == 2
-    assert st3["converge"] > 0.5
+    st0 = mod.compute_pulse_state(0.45, total_s=3.35, pulse_count=3)
+    assert st0["eye_open"] == 0.0 and st0["pulse_active"] is False and st0["node_reveal_frac"] > 0.4
+    st1 = mod.compute_pulse_state(1.15, total_s=3.35, pulse_count=3)
+    st2 = mod.compute_pulse_state(2.15, total_s=3.35, pulse_count=3)
+    st3 = mod.compute_pulse_state(3.15, total_s=3.35, pulse_count=3)
+    assert st1["eye_open"] > 0.5 and st1["pulse_index"] == 0
+    assert st2["eye_open"] == 1.0 and st2["pulse_index"] == 1
+    assert st3["pulse_index"] == 2 and st3["converge"] > 0.5
+    assert mod.compute_resized_rect((100, 100, 1460, 960), "se", 60, 40) == (100, 100, 1420, 900)
 
     if getattr(mod, "np", None) is not None:
         renderer = mod.ThreePulseFrameRenderer(size=160, is_light=False, style="radar_discovery")
@@ -1919,14 +1923,14 @@ def test_native_3pulse_splash_frameless_topbar_and_8_motion_packs() -> None:
         '"prism_wave"',
         '"kinetic_louvers"',
         '"radar_iris"',
-        '"tactical_grid"',
-        '"glass_dissolve"',
+        '"velocity_curtain"',
+        '"horizon_scan"',
         '"instant"',
     ):
         assert pack_id in mo_txt, f"Missing motion pack {pack_id} in motion-engine.js"
 
     da_txt = (root / "desktop" / "desktop_app.py").read_text(encoding="utf-8")
-    for tok in ("def minimize_full_window(", "def toggle_maximize_full_window(", "def close_full_window(", "def preview_boot_splash("):
+    for tok in ("def minimize_full_window(", "def toggle_maximize_full_window(", "def close_full_window(", "def start_full_window_resize(", "def start_full_window_drag(", "def preview_boot_splash("):
         assert tok in da_txt, f"Missing {tok} in desktop/desktop_app.py"
 
     wc_txt = (root / "frontend" / "workspace-chrome.js").read_text(encoding="utf-8")

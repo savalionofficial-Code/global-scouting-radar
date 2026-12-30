@@ -1,7 +1,7 @@
 ﻿/* ============================================================================
- * Global Scouting Radar -- Pluggable Motion & Transition Engine (v2)
- * 8 Theme-Adaptive & Experimental Transition Packs + Native 3-Pulse Splash Hook.
- * Persists preferences to gsr_motion_prefs_v1 via GSRStore (user_store.json).
+ * Global Scouting Radar -- Pluggable Motion & Transition Engine (v3)
+ * Cinema Prism Suite: Prism Wave Unfold (Default) + 5 High-Velocity Luminous
+ * Theme-Adaptive Packs + Native 3-Act Eye/Pulse Splash Hook.
  *
  * Extensibility:
  *   window.GSRMotion.registerEntrancePack(id, { name, desc, durationMs, badge, render })
@@ -24,17 +24,24 @@
   ];
 
   const SPEED_MULTIPLIERS = {
-    brisk: 0.72,
+    brisk: 0.74,
     balanced: 1.0,
     cinematic: 1.38
   };
 
   const DEFAULT_PREFS = {
     splash_style: "radar_discovery",
-    entrance_style: "cuboid_monolith",
+    entrance_style: "prism_wave",
     speed: "balanced",
     apply_widget: true,
     apply_map: true
+  };
+
+  const LEGACY_ENTRANCE_ALIASES = {
+    voronoi_assemble: "velocity_curtain",
+    blueprint_trace: "horizon_scan",
+    tactical_grid: "cuboid_monolith",
+    glass_dissolve: "prism_wave"
   };
 
   const ENTRANCE_PACKS = {};
@@ -53,7 +60,7 @@
     const key = String(id || "").trim().toLowerCase();
     if (!key || !spec || typeof spec !== "object") return false;
     ENTRANCE_PACKS[key] = Object.assign(
-      { id: key, name: key, desc: "", durationMs: 820, badge: "Theme-Synced", render: null },
+      { id: key, name: key, desc: "", durationMs: 780, badge: "Prism", render: null },
       spec,
       { id: key }
     );
@@ -82,7 +89,8 @@
   function normalizePrefs(raw) {
     const src = (raw && typeof raw === "object") ? raw : {};
     const splash = String(src.splash_style || DEFAULT_PREFS.splash_style).trim().toLowerCase();
-    const entrance = String(src.entrance_style || DEFAULT_PREFS.entrance_style).trim().toLowerCase();
+    let entrance = String(src.entrance_style || DEFAULT_PREFS.entrance_style).trim().toLowerCase();
+    if (LEGACY_ENTRANCE_ALIASES[entrance]) entrance = LEGACY_ENTRANCE_ALIASES[entrance];
     const speed = String(src.speed || DEFAULT_PREFS.speed).trim().toLowerCase();
     return {
       splash_style: SPLASH_PACKS[splash] ? splash : DEFAULT_PREFS.splash_style,
@@ -144,21 +152,15 @@
     const st = document.createElement("style");
     st.id = "gsrMotionEngineStyles";
     st.textContent = `
-      .gsr-motion-preparing {
-        opacity: 0 !important;
-      }
+      .gsr-motion-preparing { opacity: 0 !important; }
       .gsr-motion-revealing {
-        transition: opacity var(--gsr-m-reveal-ms, 280ms) cubic-bezier(0.22, 1, 0.36, 1),
+        transition: opacity var(--gsr-m-reveal-ms, 290ms) cubic-bezier(0.22, 1, 0.36, 1),
                     clip-path var(--gsr-m-reveal-ms, 340ms) cubic-bezier(0.22, 1, 0.36, 1),
-                    transform var(--gsr-m-reveal-ms, 280ms) cubic-bezier(0.22, 1, 0.36, 1) !important;
+                    transform var(--gsr-m-reveal-ms, 290ms) cubic-bezier(0.22, 1, 0.36, 1) !important;
         opacity: 1 !important;
       }
-      .gsr-motion-clip-bottom {
-        clip-path: inset(100% 0 0 0) !important;
-      }
-      .gsr-motion-clip-open {
-        clip-path: inset(0 0 0 0) !important;
-      }
+      .gsr-motion-clip-bottom { clip-path: inset(100% 0 0 0) !important; }
+      .gsr-motion-clip-open   { clip-path: inset(0 0 0 0) !important; }
 
       #gsrMotionStage {
         position: fixed;
@@ -169,231 +171,175 @@
         border-radius: var(--gsr-m-radius, 0px);
       }
 
-      .gsr-mc-wrap {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        align-items: flex-end;
-        gap: var(--gsr-mc-gap, 6px);
-        padding: 0 3px;
-        perspective: 900px;
-      }
-      .gsr-mc-bar {
-        position: relative;
-        height: 100%;
-        flex-grow: var(--gsr-mc-grow, 1);
-        flex-basis: 0;
-        transform-origin: bottom center;
-        border-radius: 6px 6px 2px 2px;
-        opacity: 0;
-        will-change: transform, opacity;
-        background-color: var(--gsr-bg-elevated, #151525);
-        background-image:
-          linear-gradient(180deg, var(--gsr-accent, #7c3aed) 0%, var(--gsr-bg-elevated, #151525) 34%, var(--gsr-bg-canvas, #0d0d14) 100%);
-        border: 1px solid var(--gsr-accent-border, rgba(167, 139, 250, 0.58));
-        box-shadow:
-          0 10px 22px rgba(0, 0, 0, 0.38),
-          inset 0 2px 0 rgba(255, 255, 255, 0.38),
-          inset -4px 0 10px rgba(0, 0, 0, 0.28);
-        animation: gsrCuboidRise var(--gsr-mc-dur, 780ms) cubic-bezier(0.22, 1, 0.36, 1) var(--gsr-mc-delay, 0ms) forwards;
-      }
-      .gsr-mc-bar::before {
-        content: "";
-        position: absolute;
-        top: 0; left: 0; right: 0;
-        height: 6px;
-        border-radius: 5px 5px 0 0;
-        background: linear-gradient(90deg, var(--gsr-accent, #7c3aed), var(--gsr-accent-2, #22d3ee));
-        box-shadow: 0 0 12px var(--gsr-accent, #7c3aed);
-      }
-      html[data-gsr-theme="gloss"] .gsr-mc-bar {
-        background-image: linear-gradient(180deg, rgba(255,255,255,0.48) 0%, var(--gsr-accent-soft, rgba(124,58,237,0.38)) 30%, var(--gsr-bg-modal, #141422) 100%);
-        backdrop-filter: blur(12px);
-        box-shadow: 0 12px 24px rgba(0,0,0,0.3), inset 0 2px 0 rgba(255,255,255,0.75);
-      }
-      html[data-gsr-theme="carbon"] .gsr-mc-bar {
-        background-color: #0e1017;
-        background-image:
-          repeating-linear-gradient(45deg, rgba(255,255,255,0.04) 0 4px, transparent 4px 8px),
-          linear-gradient(180deg, var(--gsr-accent-soft, rgba(124,58,237,0.32)) 0%, #0e1017 45%);
-      }
-      html[data-gsr-theme="tactical"] .gsr-mc-bar {
-        background-image:
-          repeating-linear-gradient(0deg, var(--gsr-border-subtle, rgba(255,255,255,0.14)) 0 1px, transparent 1px 16px),
-          linear-gradient(180deg, var(--gsr-accent-soft, rgba(16,185,129,0.36)) 0%, var(--gsr-bg-elevated, #10201a) 54%);
-        border-radius: 3px 3px 1px 1px;
-      }
-      html[data-gsr-theme="swirl"] .gsr-mc-bar {
-        background-image: linear-gradient(165deg, var(--gsr-accent, #7c3aed) 0%, var(--gsr-accent-2, #22d3ee) 45%, var(--gsr-bg-elevated, #141424) 100%);
-      }
-      html[data-gsr-polarity="light"] .gsr-mc-bar {
-        background-color: var(--gsr-bg-elevated, #ffffff);
-        background-image: linear-gradient(180deg, var(--gsr-accent-soft, rgba(124,58,237,0.28)) 0%, var(--gsr-bg-elevated, #ffffff) 46%, var(--gsr-bg-surface, #e2e8f0) 100%);
-        border-color: var(--gsr-accent, #7c3aed);
-        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18), inset 0 2px 0 rgba(255, 255, 255, 0.95);
-      }
-      @keyframes gsrCuboidRise {
-        0% {
-          opacity: 0;
-          transform: translateY(22px) rotateX(18deg) scaleY(0.04) scaleX(0.76);
-        }
-        26% {
-          opacity: 0.98;
-          transform: translateY(0px) rotateX(5deg) scaleY(var(--gsr-mc-pop, 0.55)) scaleX(1.04);
-        }
-        58% {
-          opacity: 1;
-          transform: translateY(0px) rotateX(0deg) scaleY(var(--gsr-mc-peak, 1.0)) scaleX(1);
-        }
-        78% {
-          opacity: 0.88;
-          transform: translateY(-2px) scaleY(1.01) scaleX(1);
-        }
-        100% {
-          opacity: 0;
-          transform: translateY(-16px) scaleY(1.05) scaleX(0.96);
-        }
-      }
-
-      .gsr-mv-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-      .gsr-mv-shard {
-        fill: var(--gsr-bg-elevated, #151525);
-        stroke: var(--gsr-accent, #7c3aed);
-        stroke-width: 1.4;
-        transform-box: fill-box;
-        transform-origin: center;
-        opacity: 0;
-        animation: gsrVoronoiLock var(--gsr-mv-dur, 760ms) cubic-bezier(0.22, 1, 0.36, 1) var(--gsr-mv-delay, 0ms) forwards;
-      }
-      html[data-gsr-polarity="light"] .gsr-mv-shard { fill: var(--gsr-bg-elevated, #ffffff); stroke: var(--gsr-accent, #6d28d9); }
-      @keyframes gsrVoronoiLock {
-        0%   { opacity: 0; transform: translate(var(--gsr-mv-dx, 0px), var(--gsr-mv-dy, 18px)) rotate(var(--gsr-mv-rot, 8deg)) scale(0.74); }
-        36%  { opacity: 0.96; transform: translate(0px, 0px) rotate(0deg) scale(1.015); }
-        68%  { opacity: 0.88; transform: translate(0px, 0px) rotate(0deg) scale(1); }
-        100% { opacity: 0; transform: scale(1.04); }
-      }
-
-      .gsr-mb-bg {
-        position: absolute; inset: 0; background: var(--gsr-bg-modal, #0d0d16);
-        opacity: 0.94; animation: gsrBlueprintFade var(--gsr-mb-dur, 760ms) ease-out forwards;
-      }
-      html[data-gsr-polarity="light"] .gsr-mb-bg { background: var(--gsr-bg-modal, #f8fafc); }
-      .gsr-mb-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-      .gsr-mb-line {
-        fill: none; stroke: var(--gsr-accent, #7c3aed); stroke-width: 1.8;
-        stroke-dasharray: 420; stroke-dashoffset: 420;
-        filter: drop-shadow(0 0 6px var(--gsr-accent-2, #22d3ee));
-        animation: gsrBlueprintDraw var(--gsr-mb-dur, 760ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
-      }
-      .gsr-mb-line.cyan { stroke: #22d3ee; stroke-width: 1.4; }
-      html[data-gsr-polarity="light"] .gsr-mb-line.cyan { stroke: #0284c7; }
-      @keyframes gsrBlueprintDraw {
-        0%   { stroke-dashoffset: 420; opacity: 0.95; }
-        58%  { stroke-dashoffset: 0; opacity: 1; }
-        100% { stroke-dashoffset: 0; opacity: 0; }
-      }
-      @keyframes gsrBlueprintFade {
-        0%   { opacity: 0.94; }
-        52%  { opacity: 0.86; }
-        100% { opacity: 0; }
-      }
-
       .gsr-mp-ribbon {
-        position: absolute; top: -35%; bottom: -35%; left: -45%; width: 52%;
-        transform: skewX(-24deg) translateX(-120%);
-        background: linear-gradient(90deg, transparent 0%, var(--gsr-accent-soft, rgba(124,58,237,0.34)) 35%, var(--gsr-bg-elevated, #151525) 60%, var(--gsr-accent-2, #22d3ee) 92%, transparent 100%);
-        border-right: 2px solid var(--gsr-accent-border, rgba(167,139,250,0.72));
+        position: absolute;
+        top: -40%; bottom: -40%;
+        left: -48%; width: var(--gsr-mp-w, 54%);
+        transform: skewX(-24deg) translateX(-125%);
+        background: linear-gradient(
+          90deg,
+          transparent 0%,
+          var(--gsr-accent-soft, rgba(124,58,237,0.34)) 26%,
+          var(--gsr-bg-elevated, #151525) 56%,
+          var(--gsr-accent, #7c3aed) 82%,
+          #22d3ee 94%,
+          transparent 100%
+        );
+        border-right: 2px solid rgba(34, 211, 238, 0.85);
+        box-shadow: 0 0 28px rgba(34, 211, 238, 0.35), inset -6px 0 18px rgba(255, 255, 255, 0.25);
         opacity: 0;
-        animation: gsrPrismSweep var(--gsr-mp-dur, 700ms) cubic-bezier(0.22, 1, 0.36, 1) var(--gsr-mp-delay, 0ms) forwards;
+        animation: gsrPrismSweep var(--gsr-mp-dur, 720ms) cubic-bezier(0.22, 1, 0.36, 1) var(--gsr-mp-delay, 0ms) forwards;
       }
       html[data-gsr-polarity="light"] .gsr-mp-ribbon {
-        background: linear-gradient(90deg, transparent 0%, rgba(124,58,237,0.22) 35%, rgba(255,255,255,0.92) 60%, rgba(2,132,199,0.42) 92%, transparent 100%);
+        background: linear-gradient(
+          90deg,
+          transparent 0%,
+          rgba(124,58,237,0.22) 26%,
+          rgba(255,255,255,0.92) 56%,
+          rgba(109,40,217,0.44) 82%,
+          rgba(2,132,199,0.58) 94%,
+          transparent 100%
+        );
+        border-right-color: rgba(2, 132, 199, 0.82);
       }
       @keyframes gsrPrismSweep {
-        0%   { opacity: 0; transform: skewX(-24deg) translateX(-95%); }
-        28%  { opacity: 0.96; }
-        76%  { opacity: 0.88; }
-        100% { opacity: 0; transform: skewX(-24deg) translateX(310%); }
+        0%   { opacity: 0; transform: skewX(-24deg) translateX(-105%); }
+        24%  { opacity: 0.98; }
+        76%  { opacity: 0.90; }
+        100% { opacity: 0; transform: skewX(-24deg) translateX(325%); }
       }
 
-      .gsr-ml-wrap { position: absolute; inset: 0; display: flex; perspective: 1100px; }
-      .gsr-ml-slat {
-        flex: 1; height: 100%; transform-origin: left center;
-        background-color: var(--gsr-bg-elevated, #151525);
-        background-image: linear-gradient(180deg, var(--gsr-accent-soft, rgba(124,58,237,0.28)), var(--gsr-bg-canvas, #0d0d14));
-        border-right: 1px solid var(--gsr-accent-border, rgba(167,139,250,0.42));
-        opacity: 0;
-        animation: gsrLouverFlip var(--gsr-ml-dur, 720ms) cubic-bezier(0.22, 1, 0.36, 1) var(--gsr-ml-delay, 0ms) forwards;
+      .gsr-vc-wing { position: absolute; top: -30%; bottom: -30%; width: 68%; opacity: 0; will-change: transform, opacity; }
+      .gsr-vc-wing.left {
+        left: -14%; transform: skewX(-18deg) translateX(0%);
+        background: linear-gradient(90deg, var(--gsr-bg-canvas, #0d0d16) 0%, var(--gsr-bg-elevated, #171628) 64%, var(--gsr-accent, #7c3aed) 92%, #22d3ee 100%);
+        border-right: 2.5px solid #22d3ee; box-shadow: 12px 0 36px rgba(34, 211, 238, 0.45);
+        animation: gsrCurtainLeft var(--gsr-vc-dur, 720ms) cubic-bezier(0.22, 1, 0.36, 1) var(--gsr-vc-delay, 0ms) forwards;
       }
-      html[data-gsr-polarity="light"] .gsr-ml-slat {
-        background-color: var(--gsr-bg-elevated, #ffffff);
-        background-image: linear-gradient(180deg, rgba(124,58,237,0.20), #f1f5f9);
+      .gsr-vc-wing.right {
+        right: -14%; transform: skewX(-18deg) translateX(0%);
+        background: linear-gradient(270deg, var(--gsr-bg-canvas, #0d0d16) 0%, var(--gsr-bg-elevated, #171628) 64%, var(--gsr-accent, #7c3aed) 92%, #e879f9 100%);
+        border-left: 2.5px solid #e879f9; box-shadow: -12px 0 36px rgba(232, 121, 249, 0.42);
+        animation: gsrCurtainRight var(--gsr-vc-dur, 720ms) cubic-bezier(0.22, 1, 0.36, 1) var(--gsr-vc-delay, 0ms) forwards;
       }
-      @keyframes gsrLouverFlip {
-        0%   { opacity: 0; transform: rotateY(88deg); }
-        34%  { opacity: 0.96; transform: rotateY(0deg); }
-        68%  { opacity: 0.85; transform: rotateY(-12deg); }
-        100% { opacity: 0; transform: rotateY(-88deg); }
+      html[data-gsr-polarity="light"] .gsr-vc-wing.left {
+        background: linear-gradient(90deg, #f8fafc 0%, #eef2ff 64%, rgba(109,40,217,0.45) 92%, rgba(2,132,199,0.75) 100%);
+      }
+      html[data-gsr-polarity="light"] .gsr-vc-wing.right {
+        background: linear-gradient(270deg, #f8fafc 0%, #eef2ff 64%, rgba(109,40,217,0.45) 92%, rgba(192,38,211,0.68) 100%);
+      }
+      .gsr-vc-seam {
+        position: absolute; top: -20%; bottom: -20%; left: 50%; width: 6px; margin-left: -3px;
+        transform: skewX(-18deg);
+        background: linear-gradient(180deg, transparent, #22d3ee, #ffffff, #e879f9, transparent);
+        box-shadow: 0 0 32px #22d3ee, 0 0 56px #7c3aed; opacity: 0;
+        animation: gsrSeamFlare var(--gsr-vc-dur, 620ms) ease-out forwards;
+      }
+      @keyframes gsrCurtainLeft {
+        0%   { opacity: 0.98; transform: skewX(-18deg) translateX(4%); }
+        22%  { opacity: 1;    transform: skewX(-18deg) translateX(-4%); }
+        100% { opacity: 0;    transform: skewX(-18deg) translateX(-115%); }
+      }
+      @keyframes gsrCurtainRight {
+        0%   { opacity: 0.98; transform: skewX(-18deg) translateX(-4%); }
+        22%  { opacity: 1;    transform: skewX(-18deg) translateX(4%); }
+        100% { opacity: 0;    transform: skewX(-18deg) translateX(115%); }
+      }
+      @keyframes gsrSeamFlare {
+        0%   { opacity: 0; transform: skewX(-18deg) scaleX(0.4); }
+        20%  { opacity: 1; transform: skewX(-18deg) scaleX(2.4); }
+        100% { opacity: 0; transform: skewX(-18deg) scaleX(0.2); }
       }
 
-      .gsr-mi-ring {
+      .gsr-hs-veil {
+        position: absolute; inset: 0; transform-origin: top center;
+        background: linear-gradient(180deg, var(--gsr-bg-modal, #0d0d16) 0%, var(--gsr-bg-elevated, #151426) 80%, rgba(124,58,237,0.52) 96%, transparent 100%);
+        animation: gsrHorizonVeil var(--gsr-hs-dur, 720ms) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      html[data-gsr-polarity="light"] .gsr-hs-veil {
+        background: linear-gradient(180deg, #f8fafc 0%, #ede9fe 80%, rgba(109,40,217,0.38) 96%, transparent 100%);
+      }
+      .gsr-hs-beam {
+        position: absolute; left: -6%; right: -6%; height: 46px; bottom: -23px;
+        background: linear-gradient(180deg, transparent 0%, rgba(124,58,237,0.55) 36%, #22d3ee 50%, #ffffff 54%, rgba(232,121,249,0.55) 68%, transparent 100%);
+        filter: drop-shadow(0 0 22px #22d3ee); opacity: 0;
+        animation: gsrHorizonBeam var(--gsr-hs-dur, 720ms) cubic-bezier(0.22, 1, 0.36, 1) var(--gsr-hs-delay, 0ms) forwards;
+      }
+      @keyframes gsrHorizonVeil {
+        0%   { opacity: 0.96; transform: translateY(0%); }
+        100% { opacity: 0;    transform: translateY(-108%); }
+      }
+      @keyframes gsrHorizonBeam {
+        0%   { opacity: 0; transform: translateY(20px) scaleY(0.6); }
+        16%  { opacity: 1; transform: translateY(-10vh) scaleY(1.2); }
+        82%  { opacity: 0.95; transform: translateY(-96vh) scaleY(1.0); }
+        100% { opacity: 0; transform: translateY(-112vh) scaleY(0.4); }
+      }
+
+      .gsr-mc-wrap { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: var(--gsr-mc-gap, 5px); padding: 0 2px; perspective: 900px; }
+      .gsr-mc-bar {
+        position: relative; height: 100%; flex-grow: var(--gsr-mc-grow, 1); flex-basis: 0;
+        transform-origin: bottom center; border-radius: 7px 7px 2px 2px; opacity: 0; will-change: transform, opacity;
+        background: linear-gradient(180deg, rgba(34, 211, 238, 0.78) 0%, var(--gsr-accent, #7c3aed) 18%, var(--gsr-accent-soft, rgba(124, 58, 237, 0.34)) 55%, var(--gsr-bg-elevated, rgba(20, 20, 34, 0.86)) 100%);
+        border: 1px solid rgba(34, 211, 238, 0.55);
+        box-shadow: 0 0 22px rgba(124, 58, 237, 0.36), inset 0 3px 0 rgba(255, 255, 255, 0.65);
+        animation: gsrPrismCuboidRise var(--gsr-mc-dur, 720ms) cubic-bezier(0.22, 1, 0.36, 1) var(--gsr-mc-delay, 0ms) forwards;
+      }
+      html[data-gsr-polarity="light"] .gsr-mc-bar {
+        background: linear-gradient(180deg, rgba(2,132,199,0.75) 0%, rgba(109,40,217,0.48) 22%, rgba(255,255,255,0.88) 70%, rgba(241,245,249,0.92) 100%);
+        border-color: rgba(2, 132, 199, 0.62);
+      }
+      @keyframes gsrPrismCuboidRise {
+        0%   { opacity: 0; transform: translateY(32px) skewY(-6deg) scaleY(0.08); }
+        34%  { opacity: 0.96; transform: translateY(0px) skewY(-2deg) scaleY(var(--gsr-mc-pop, 0.72)); }
+        68%  { opacity: 0.92; transform: translateY(-6px) skewY(0deg) scaleY(1.04); }
+        100% { opacity: 0; transform: translateY(-28px) scaleY(1.08); }
+      }
+
+      .gsr-ov-arc {
         position: absolute; left: 50%; top: 50%;
-        width: 130vmax; height: 130vmax; margin-left: -65vmax; margin-top: -65vmax;
-        border-radius: 50%; border: 3px solid var(--gsr-accent, #7c3aed);
-        background: radial-gradient(circle, rgba(124,58,237,0.34) 0%, var(--gsr-bg-modal, #0d0d14) 48%, transparent 72%);
-        box-shadow: 0 0 42px var(--gsr-accent, #7c3aed), inset 0 0 32px #22d3ee;
-        transform: scale(0.05); opacity: 0;
-        animation: gsrIrisPulse var(--gsr-mi-dur, 680ms) cubic-bezier(0.22, 1, 0.36, 1) var(--gsr-mi-delay, 0ms) forwards;
+        width: 145vmax; height: 145vmax; margin-left: -72.5vmax; margin-top: -72.5vmax; border-radius: 50%;
+        background: conic-gradient(from 0deg, transparent 0deg, rgba(124, 58, 237, 0.58) 48deg, rgba(34, 211, 238, 0.82) 92deg, transparent 138deg, rgba(232, 121, 249, 0.52) 210deg, rgba(34, 211, 238, 0.76) 258deg, transparent 310deg);
+        -webkit-mask-image: radial-gradient(circle, transparent 36%, #000 54%, transparent 72%);
+        mask-image: radial-gradient(circle, transparent 36%, #000 54%, transparent 72%);
+        opacity: 0;
+        animation: gsrOrbitalSpin var(--gsr-ov-dur, 760ms) cubic-bezier(0.22, 1, 0.36, 1) var(--gsr-ov-delay, 0ms) forwards;
       }
-      html[data-gsr-polarity="light"] .gsr-mi-ring {
-        border-color: #6d28d9;
-        background: radial-gradient(circle, rgba(109,40,217,0.32) 0%, rgba(248,250,252,0.88) 48%, transparent 72%);
-        box-shadow: 0 0 36px rgba(109,40,217,0.52), inset 0 0 26px rgba(2,132,199,0.45);
+      .gsr-ov-blip {
+        position: absolute; width: 10px; height: 10px; border-radius: 50%;
+        box-shadow: 0 0 18px currentColor, 0 0 32px currentColor; opacity: 0;
+        animation: gsrOrbitalFlare var(--gsr-ov-dur, 720ms) ease-out var(--gsr-ov-delay, 50ms) forwards;
       }
-      .gsr-mi-blip {
-        position: absolute; width: 9px; height: 9px; border-radius: 50%;
-        box-shadow: 0 0 14px currentColor; opacity: 0;
-        animation: gsrBlipFlash var(--gsr-mi-dur, 660ms) ease-out var(--gsr-mi-delay, 60ms) forwards;
+      @keyframes gsrOrbitalSpin {
+        0%   { opacity: 0; transform: scale(0.08) rotate(-75deg); }
+        38%  { opacity: 0.95; transform: scale(0.62) rotate(18deg); }
+        100% { opacity: 0; transform: scale(1.22) rotate(115deg); }
       }
-      @keyframes gsrIrisPulse {
-        0%   { opacity: 0.96; transform: scale(0.05); }
-        52%  { opacity: 0.88; transform: scale(0.68); }
-        100% { opacity: 0;    transform: scale(1.18); }
-      }
-      @keyframes gsrBlipFlash {
-        0%   { opacity: 0; transform: scale(0.4); }
-        38%  { opacity: 1; transform: scale(1.45); }
-        100% { opacity: 0; transform: scale(0.7); }
+      @keyframes gsrOrbitalFlare {
+        0%   { opacity: 0; transform: scale(0.3); }
+        35%  { opacity: 1; transform: scale(1.6); }
+        100% { opacity: 0; transform: scale(0.6); }
       }
 
-      .gsr-mg-grid { position: absolute; inset: 0; display: grid; gap: 4px; padding: 3px; }
-      .gsr-mg-tile {
-        border-radius: 6px;
-        background-color: var(--gsr-bg-elevated, #151525);
-        background-image: linear-gradient(135deg, var(--gsr-accent-soft, rgba(124,58,237,0.32)), transparent);
-        border: 1px solid var(--gsr-accent-border, rgba(167,139,250,0.48));
-        opacity: 0; transform: scale(0.58);
-        animation: gsrGridSnap var(--gsr-mg-dur, 660ms) cubic-bezier(0.22, 1, 0.36, 1) var(--gsr-mg-delay, 0ms) forwards;
+      .gsr-sg-plate {
+        position: absolute; top: -25%; bottom: -25%; left: var(--gsr-sg-left, 0%); width: 34%;
+        transform-origin: center;
+        background: linear-gradient(155deg, rgba(255,255,255,0.22) 0%, var(--gsr-accent-soft, rgba(124,58,237,0.34)) 35%, var(--gsr-bg-elevated, rgba(16,16,28,0.92)) 78%, rgba(34,211,238,0.48) 100%);
+        border: 1px solid rgba(167, 139, 250, 0.55);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+        opacity: 0;
+        animation: gsrSilkUnfurl var(--gsr-sg-dur, 720ms) cubic-bezier(0.22, 1, 0.36, 1) var(--gsr-sg-delay, 0ms) forwards;
       }
-      html[data-gsr-polarity="light"] .gsr-mg-tile { background-color: #ffffff; border-color: rgba(109, 40, 217, 0.42); }
-      @keyframes gsrGridSnap {
-        0%   { opacity: 0; transform: scale(0.58); }
-        36%  { opacity: 0.96; transform: scale(1.03); }
-        70%  { opacity: 0.84; transform: scale(1); }
-        100% { opacity: 0; transform: scale(0.90); }
+      html[data-gsr-polarity="light"] .gsr-sg-plate {
+        background: linear-gradient(155deg, rgba(255,255,255,0.92) 0%, rgba(124,58,237,0.20) 42%, rgba(241,245,249,0.92) 82%, rgba(2,132,199,0.38) 100%);
       }
-
-      .gsr-md-veil {
-        position: absolute; inset: 0;
-        background: radial-gradient(circle at 50% 45%, var(--gsr-accent-soft, rgba(124,58,237,0.22)), var(--gsr-bg-modal, #0d0d14) 72%);
-        opacity: 0.95; animation: gsrGlassFade var(--gsr-md-dur, 520ms) ease-out forwards;
-      }
-      @keyframes gsrGlassFade {
-        0%   { opacity: 0.94; transform: scale(0.965); }
-        100% { opacity: 0;    transform: scale(1.02); }
+      @keyframes gsrSilkUnfurl {
+        0%   { opacity: 0; transform: skewX(-16deg) translateY(38%) scale(0.92); }
+        34%  { opacity: 0.96; transform: skewX(-16deg) translateY(0%) scale(1.0); }
+        100% { opacity: 0; transform: skewX(-16deg) translateY(-42%) scale(1.04); }
       }
 
-      .gsr-mo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 8px; margin-bottom: 12px; }
+      .gsr-mo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 8px; margin-bottom: 12px; }
       .gsr-mo-card {
         padding: 9px 10px; border-radius: 9px; cursor: pointer; text-align: left;
         border: 1.5px solid var(--gsr-border-subtle); background: var(--gsr-bg-surface);
@@ -413,247 +359,161 @@
     document.head.appendChild(st);
   }
 
-  registerEntrancePack("cuboid_monolith", {
-    name: "Cuboid Skyline",
+  registerEntrancePack("prism_wave", {
+    name: "Prism Wave Unfold",
     badge: "Default",
-    desc: "22 varied-width 2.5D theme-styled columns pop at staggered heights and build upward across the entire app + topbar.",
-    durationMs: 860,
+    desc: "Layered diagonal translucent glass ribbons with chromatic violet-to-cyan refraction edges sweep across the entire app.",
+    durationMs: 780,
+    render: function (stage, ctx) {
+      const count = ctx.target === "widget" ? 5 : 8;
+      const widths = [44, 56, 48, 62, 50, 58, 46, 54];
+      const dur = Math.round(640 * ctx.mult);
+      const step = Math.round((ctx.target === "widget" ? 36 : 38) * ctx.mult);
+      for (let i = 0; i < count; i++) {
+        const rib = document.createElement("div");
+        rib.className = "gsr-mp-ribbon";
+        rib.style.setProperty("--gsr-mp-w", widths[i % widths.length] + "%");
+        rib.style.setProperty("--gsr-mp-dur", dur + "ms");
+        rib.style.setProperty("--gsr-mp-delay", Math.round(i * step) + "ms");
+        stage.appendChild(rib);
+      }
+      return { revealDelayMs: Math.round(dur * 0.34), totalMs: dur + count * step + 90 };
+    }
+  });
+
+  registerEntrancePack("velocity_curtain", {
+    name: "Velocity Light Curtain",
+    badge: "Cinema",
+    desc: "Twin opposing prismatic glass curtains split open from a glowing center seam flash, revealing the workspace with speed.",
+    durationMs: 760,
+    render: function (stage, ctx) {
+      const dur = Math.round(680 * ctx.mult);
+      const seam = document.createElement("div");
+      seam.className = "gsr-vc-seam";
+      seam.style.setProperty("--gsr-vc-dur", Math.round(dur * 0.85) + "ms");
+      stage.appendChild(seam);
+
+      [0, 55].forEach((d) => {
+        ["left", "right"].forEach((side) => {
+          const w = document.createElement("div");
+          w.className = "gsr-vc-wing " + side;
+          w.style.setProperty("--gsr-vc-dur", dur + "ms");
+          w.style.setProperty("--gsr-vc-delay", Math.round(d * ctx.mult) + "ms");
+          stage.appendChild(w);
+        });
+      });
+      return { revealDelayMs: Math.round(dur * 0.28), totalMs: dur + Math.round(130 * ctx.mult) };
+    }
+  });
+
+  registerEntrancePack("horizon_scan", {
+    name: "Chromatic Horizon Sweep",
+    badge: "Cinema",
+    desc: "An anamorphic cyan-and-violet light beam glides smoothly upward across the entire app + topbar, unveiling UI behind it.",
+    durationMs: 760,
+    useBottomClip: true,
+    render: function (stage, ctx) {
+      const dur = Math.round(700 * ctx.mult);
+      const veil = document.createElement("div");
+      veil.className = "gsr-hs-veil";
+      veil.style.setProperty("--gsr-hs-dur", dur + "ms");
+      stage.appendChild(veil);
+
+      [0, 75].forEach((d) => {
+        const beam = document.createElement("div");
+        beam.className = "gsr-hs-beam";
+        beam.style.setProperty("--gsr-hs-dur", dur + "ms");
+        beam.style.setProperty("--gsr-hs-delay", Math.round(d * ctx.mult) + "ms");
+        stage.appendChild(beam);
+      });
+      return { revealDelayMs: Math.round(dur * 0.22), totalMs: dur + Math.round(120 * ctx.mult) };
+    }
+  });
+
+  registerEntrancePack("cuboid_monolith", {
+    name: "Prism Cuboid Cascade",
+    badge: "Glass 3D",
+    desc: "Translucent glowing glass prism columns sweep upward in a diagonal wave with cyan specular caps.",
+    durationMs: 800,
     useBottomClip: true,
     render: function (stage, ctx) {
       const isWidget = ctx.target === "widget";
-      const barCount = isWidget ? 11 : 22;
-      const widths = [0.55, 1.55, 0.72, 1.80, 0.62, 1.35, 0.90, 1.65, 0.58, 1.25, 0.85, 1.75, 0.64, 1.40, 0.78, 1.60, 0.52, 1.30, 0.95, 1.50, 0.68, 1.20];
-      const pops   = [0.24, 0.78, 0.36, 0.92, 0.44, 0.68, 0.28, 0.86, 0.52, 0.74, 0.32, 0.94, 0.48, 0.70, 0.38, 0.84, 0.26, 0.64, 0.42, 0.88, 0.34, 0.62];
-      const peaks  = [0.96, 1.03, 0.98, 1.04, 0.97, 1.02, 1.0, 1.04, 0.98, 1.02, 0.99];
+      const barCount = isWidget ? 10 : 18;
+      const widths = [0.65, 1.45, 0.85, 1.65, 0.72, 1.30, 0.95, 1.55, 0.68, 1.35];
+      const pops   = [0.42, 0.84, 0.56, 0.92, 0.48, 0.78, 0.62, 0.88, 0.50, 0.80];
       const wrap = document.createElement("div");
       wrap.className = "gsr-mc-wrap";
       wrap.style.setProperty("--gsr-mc-gap", isWidget ? "3px" : "6px");
 
-      const baseDur = Math.round(680 * ctx.mult);
-      const stagger = Math.round((isWidget ? 24 : 18) * ctx.mult);
-      let maxDelay = 0;
+      const baseDur = Math.round(640 * ctx.mult);
+      const step = Math.round((isWidget ? 24 : 18) * ctx.mult);
+      let maxD = 0;
 
       for (let i = 0; i < barCount; i++) {
         const bar = document.createElement("div");
         bar.className = "gsr-mc-bar";
         bar.style.setProperty("--gsr-mc-grow", String(widths[i % widths.length]));
         bar.style.setProperty("--gsr-mc-pop", String(pops[i % pops.length]));
-        bar.style.setProperty("--gsr-mc-peak", String(peaks[i % peaks.length]));
         bar.style.setProperty("--gsr-mc-dur", baseDur + "ms");
-        const wave = Math.abs(i - (barCount - 1) * 0.42);
-        const jitter = ((i * 37) % 5) * 16 * ctx.mult;
-        const delayMs = Math.round(wave * stagger + jitter);
-        if (delayMs > maxDelay) maxDelay = delayMs;
+        const delayMs = Math.round(i * step);
+        if (delayMs > maxD) maxD = delayMs;
         bar.style.setProperty("--gsr-mc-delay", delayMs + "ms");
         wrap.appendChild(bar);
       }
       stage.appendChild(wrap);
-      return { revealDelayMs: Math.round(baseDur * 0.46), totalMs: baseDur + maxDelay + 110 };
-    }
-  });
-
-  registerEntrancePack("voronoi_assemble", {
-    name: "Voronoi Pitch Assemble",
-    badge: "Experimental",
-    desc: "Geometric Delaunay/Voronoi spatial shards float in from 0% opacity and snap magnetically together.",
-    durationMs: 820,
-    render: function (stage, ctx) {
-      const svgNS = "http://www.w3.org/2000/svg";
-      const svg = document.createElementNS(svgNS, "svg");
-      svg.setAttribute("class", "gsr-mv-svg");
-      svg.setAttribute("viewBox", "0 0 100 100");
-      svg.setAttribute("preserveAspectRatio", "none");
-
-      const shards = [
-        { pts: "0,0 28,0 20,34 0,26",        dx: -14, dy: -16, rot: -10 },
-        { pts: "28,0 56,0 48,30 20,34",      dx: -4,  dy: -18, rot: 7 },
-        { pts: "56,0 82,0 74,36 48,30",      dx: 6,   dy: -16, rot: -8 },
-        { pts: "82,0 100,0 100,32 74,36",    dx: 16,  dy: -12, rot: 11 },
-        { pts: "0,26 20,34 26,68 0,62",      dx: -18, dy: 4,   rot: 9 },
-        { pts: "20,34 48,30 54,66 26,68",    dx: -8,  dy: 10,  rot: -6 },
-        { pts: "48,30 74,36 78,70 54,66",    dx: 8,   dy: -8,  rot: 8 },
-        { pts: "74,36 100,32 100,68 78,70",  dx: 18,  dy: 6,   rot: -10 },
-        { pts: "0,62 26,68 18,100 0,100",    dx: -16, dy: 16,  rot: -9 },
-        { pts: "26,68 54,66 46,100 18,100",  dx: -6,  dy: 20,  rot: 6 },
-        { pts: "54,66 78,70 76,100 46,100",  dx: 6,   dy: 18,  rot: -7 },
-        { pts: "78,70 100,68 100,100 76,100",dx: 16,  dy: 16,  rot: 10 }
-      ];
-      const dur = Math.round(680 * ctx.mult);
-      let maxD = 0;
-      shards.forEach((sh, i) => {
-        const poly = document.createElementNS(svgNS, "polygon");
-        poly.setAttribute("points", sh.pts);
-        poly.setAttribute("class", "gsr-mv-shard");
-        const delay = Math.round(i * 18 * ctx.mult);
-        if (delay > maxD) maxD = delay;
-        poly.style.setProperty("--gsr-mv-dx", sh.dx + "px");
-        poly.style.setProperty("--gsr-mv-dy", sh.dy + "px");
-        poly.style.setProperty("--gsr-mv-rot", sh.rot + "deg");
-        poly.style.setProperty("--gsr-mv-dur", dur + "ms");
-        poly.style.setProperty("--gsr-mv-delay", delay + "ms");
-        svg.appendChild(poly);
-      });
-      stage.appendChild(svg);
-      return { revealDelayMs: Math.round(dur * 0.48), totalMs: dur + maxD + 90 };
-    }
-  });
-
-  registerEntrancePack("blueprint_trace", {
-    name: "Tactical Blueprint Trace",
-    badge: "Experimental",
-    desc: "Glowing vector lines sketch the frame, topbar line, and pitch geometry before flooding in the workspace.",
-    durationMs: 780,
-    render: function (stage, ctx) {
-      const dur = Math.round(740 * ctx.mult);
-      const bg = document.createElement("div");
-      bg.className = "gsr-mb-bg";
-      bg.style.setProperty("--gsr-mb-dur", dur + "ms");
-      stage.appendChild(bg);
-
-      const svgNS = "http://www.w3.org/2000/svg";
-      const svg = document.createElementNS(svgNS, "svg");
-      svg.setAttribute("class", "gsr-mb-svg");
-      svg.setAttribute("viewBox", "0 0 100 100");
-      svg.setAttribute("preserveAspectRatio", "none");
-
-      const paths = [
-        { d: "M 2 2 L 98 2 L 98 98 L 2 98 Z", cls: "gsr-mb-line" },
-        { d: "M 2 10 L 98 10",                cls: "gsr-mb-line cyan" },
-        { d: "M 50 10 L 50 98",               cls: "gsr-mb-line" },
-        { d: "M 36 54 A 14 14 0 1 0 64 54 A 14 14 0 1 0 36 54", cls: "gsr-mb-line cyan" },
-        { d: "M 2 32 L 16 32 L 16 76 L 2 76", cls: "gsr-mb-line" },
-        { d: "M 98 32 L 84 32 L 84 76 L 98 76", cls: "gsr-mb-line" }
-      ];
-      paths.forEach((p) => {
-        const el = document.createElementNS(svgNS, "path");
-        el.setAttribute("d", p.d);
-        el.setAttribute("class", p.cls);
-        el.style.setProperty("--gsr-mb-dur", dur + "ms");
-        svg.appendChild(el);
-      });
-      stage.appendChild(svg);
-      return { revealDelayMs: Math.round(dur * 0.45), totalMs: dur + 60 };
-    }
-  });
-
-  registerEntrancePack("prism_wave", {
-    name: "Prism Wave Unfold",
-    badge: "Experimental",
-    desc: "Layered diagonal translucent glass ribbons sweep across the full window with specular highlights.",
-    durationMs: 760,
-    render: function (stage, ctx) {
-      const count = ctx.target === "widget" ? 4 : 7;
-      const dur = Math.round(620 * ctx.mult);
-      const step = Math.round(42 * ctx.mult);
-      for (let i = 0; i < count; i++) {
-        const rib = document.createElement("div");
-        rib.className = "gsr-mp-ribbon";
-        rib.style.setProperty("--gsr-mp-dur", dur + "ms");
-        rib.style.setProperty("--gsr-mp-delay", Math.round(i * step) + "ms");
-        stage.appendChild(rib);
-      }
-      return { revealDelayMs: Math.round(dur * 0.36), totalMs: dur + count * step + 80 };
-    }
-  });
-
-  registerEntrancePack("kinetic_louvers", {
-    name: "Kinetic 3D Louvers",
-    badge: "Experimental",
-    desc: "Perspective architectural slats flip 90deg in a smooth horizontal wave carrying your active theme material.",
-    durationMs: 800,
-    render: function (stage, ctx) {
-      const count = ctx.target === "widget" ? 7 : 12;
-      const wrap = document.createElement("div");
-      wrap.className = "gsr-ml-wrap";
-      const dur = Math.round(620 * ctx.mult);
-      const step = Math.round(24 * ctx.mult);
-      for (let i = 0; i < count; i++) {
-        const slat = document.createElement("div");
-        slat.className = "gsr-ml-slat";
-        slat.style.setProperty("--gsr-ml-dur", dur + "ms");
-        slat.style.setProperty("--gsr-ml-delay", Math.round(i * step) + "ms");
-        wrap.appendChild(slat);
-      }
-      stage.appendChild(wrap);
-      return { revealDelayMs: Math.round(dur * 0.44), totalMs: dur + count * step + 80 };
+      return { revealDelayMs: Math.round(baseDur * 0.42), totalMs: baseDur + maxD + 90 };
     }
   });
 
   registerEntrancePack("radar_iris", {
-    name: "Sonar Target Lock",
+    name: "Orbital Prism Vortex",
     badge: "Tactical",
-    desc: "High-contrast dual sonar rings and floating map-key target blips lock onto the viewport.",
-    durationMs: 740,
+    desc: "Swirling luminous conic prism arcs and orbiting map-key light flares expand rapidly from center.",
+    durationMs: 780,
     render: function (stage, ctx) {
-      const dur = Math.round(640 * ctx.mult);
-      [0, 110].forEach((d) => {
-        const ring = document.createElement("div");
-        ring.className = "gsr-mi-ring";
-        ring.style.setProperty("--gsr-mi-dur", dur + "ms");
-        ring.style.setProperty("--gsr-mi-delay", Math.round(d * ctx.mult) + "ms");
-        stage.appendChild(ring);
+      const dur = Math.round(700 * ctx.mult);
+      [0, 95].forEach((d) => {
+        const arc = document.createElement("div");
+        arc.className = "gsr-ov-arc";
+        arc.style.setProperty("--gsr-ov-dur", dur + "ms");
+        arc.style.setProperty("--gsr-ov-delay", Math.round(d * ctx.mult) + "ms");
+        stage.appendChild(arc);
       });
-      const coords = [[22, 28], [76, 32], [34, 72], [68, 66], [52, 22], [82, 58]];
+      const coords = [[20, 26], [78, 30], [32, 74], [70, 68], [50, 20], [84, 56]];
       coords.forEach((pt, idx) => {
         const blip = document.createElement("div");
-        blip.className = "gsr-mi-blip";
+        blip.className = "gsr-ov-blip";
         const col = NODE_KEY_PALETTE[idx % NODE_KEY_PALETTE.length].color;
         blip.style.left = pt[0] + "%";
         blip.style.top = pt[1] + "%";
         blip.style.backgroundColor = col;
         blip.style.color = col;
-        blip.style.setProperty("--gsr-mi-dur", dur + "ms");
-        blip.style.setProperty("--gsr-mi-delay", Math.round((60 + idx * 32) * ctx.mult) + "ms");
+        blip.style.setProperty("--gsr-ov-dur", dur + "ms");
+        blip.style.setProperty("--gsr-ov-delay", Math.round((45 + idx * 28) * ctx.mult) + "ms");
         stage.appendChild(blip);
       });
-      return { revealDelayMs: Math.round(dur * 0.42), totalMs: dur + Math.round(240 * ctx.mult) };
+      return { revealDelayMs: Math.round(dur * 0.36), totalMs: dur + Math.round(200 * ctx.mult) };
     }
   });
 
-  registerEntrancePack("tactical_grid", {
-    name: "Quantum Matrix",
-    badge: "Modular",
-    desc: "Interference-wave mosaic tiles materialize diagonally across the entire viewport and topbar.",
-    durationMs: 720,
+  registerEntrancePack("kinetic_louvers", {
+    name: "Silk Glass Unfurl",
+    badge: "Broadcast",
+    desc: "Wide overlapping angled frosted-glass plates glide upward in a crisp sports-broadcast unfurl.",
+    durationMs: 760,
     render: function (stage, ctx) {
-      const isWidget = ctx.target === "widget";
-      const cols = isWidget ? 5 : 8;
-      const rows = isWidget ? 2 : 5;
-      const grid = document.createElement("div");
-      grid.className = "gsr-mg-grid";
-      grid.style.gridTemplateColumns = "repeat(" + cols + ", 1fr)";
-      grid.style.gridTemplateRows = "repeat(" + rows + ", 1fr)";
-      const dur = Math.round(520 * ctx.mult);
-      const step = Math.round(24 * ctx.mult);
-      let maxDelay = 0;
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const tile = document.createElement("div");
-          tile.className = "gsr-mg-tile";
-          const d = Math.round((r + c + ((r * c) % 2)) * step);
-          if (d > maxDelay) maxDelay = d;
-          tile.style.setProperty("--gsr-mg-dur", dur + "ms");
-          tile.style.setProperty("--gsr-mg-delay", d + "ms");
-          grid.appendChild(tile);
-        }
+      const count = ctx.target === "widget" ? 4 : 6;
+      const dur = Math.round(640 * ctx.mult);
+      const step = Math.round(40 * ctx.mult);
+      for (let i = 0; i < count; i++) {
+        const pl = document.createElement("div");
+        pl.className = "gsr-sg-plate";
+        pl.style.setProperty("--gsr-sg-left", Math.round((i * (100 / count)) - 8) + "%");
+        pl.style.setProperty("--gsr-sg-dur", dur + "ms");
+        pl.style.setProperty("--gsr-sg-delay", Math.round(i * step) + "ms");
+        stage.appendChild(pl);
       }
-      stage.appendChild(grid);
-      return { revealDelayMs: Math.round((dur + maxDelay) * 0.46), totalMs: dur + maxDelay + 70 };
-    }
-  });
-
-  registerEntrancePack("glass_dissolve", {
-    name: "Executive Bloom",
-    badge: "Minimal",
-    desc: "Understated focus-bloom veil for crisp, zero-distraction daily launches.",
-    durationMs: 520,
-    render: function (stage, ctx) {
-      const dur = Math.round(500 * ctx.mult);
-      const veil = document.createElement("div");
-      veil.className = "gsr-md-veil";
-      veil.style.setProperty("--gsr-md-dur", dur + "ms");
-      stage.appendChild(veil);
-      return { revealDelayMs: Math.round(dur * 0.25), totalMs: dur + 50 };
+      return { revealDelayMs: Math.round(dur * 0.38), totalMs: dur + count * step + 80 };
     }
   });
 
@@ -666,14 +526,14 @@
   });
 
   registerSplashPack("radar_discovery", {
-    name: "3-Pulse Discovery",
+    name: "3-Act Eye & Pulse",
     badge: "Floating Alpha",
-    desc: "Borderless floating map-key pings illuminated by 3 expanding sonar pulses directly over your desktop."
+    desc: "Map-key pings appear sequentially, central eye opens, then 3 sonar pulses illuminate every job."
   });
   registerSplashPack("classic_sweep", {
-    name: "Pure Sonar Sweep",
+    name: "Pure Eye & Sonar",
     badge: "Minimal",
-    desc: "Borderless floating 3-pulse sonar wave without floating ping nodes."
+    desc: "Borderless floating eye opening + 3-pulse sonar wave without floating ping nodes."
   });
   registerSplashPack("off", {
     name: "Skip Splash",
@@ -719,7 +579,8 @@
     const options = (opts && typeof opts === "object") ? opts : {};
     const prefs = getPrefs();
     const isWidget = target === "widget";
-    const styleId = options.styleId || prefs.entrance_style;
+    let styleId = String(options.styleId || prefs.entrance_style || DEFAULT_PREFS.entrance_style).toLowerCase();
+    if (LEGACY_ENTRANCE_ALIASES[styleId]) styleId = LEGACY_ENTRANCE_ALIASES[styleId];
     const pack = ENTRANCE_PACKS[styleId];
 
     clearStage();
@@ -751,12 +612,12 @@
     document.body.appendChild(stage);
 
     const timing = pack.render(stage, { target: isWidget ? "widget" : "map", mult: mult }) || {
-      revealDelayMs: 320,
-      totalMs: 780
+      revealDelayMs: 280,
+      totalMs: 760
     };
 
-    const revealMs = Math.max(80, Number(timing.revealDelayMs || 280));
-    const totalMs = Math.max(revealMs + 140, Number(timing.totalMs || 780));
+    const revealMs = Math.max(80, Number(timing.revealDelayMs || 260));
+    const totalMs = Math.max(revealMs + 140, Number(timing.totalMs || 760));
 
     setTimeout(() => {
       if (root && root !== document.body) {
@@ -825,9 +686,9 @@
 
     return (
       '<div style="display:flex;flex-direction:column;gap:8px">' +
-        '<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--gsr-text-muted)">Window Entrance Animation (Covers Full App + Topbar)</div>' +
+        '<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--gsr-text-muted)">Window Entrance Animation (Cinema Prism Suite)</div>' +
         '<div class="gsr-mo-grid">' + entranceCards + "</div>" +
-        '<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--gsr-text-muted)">Floating Per-Pixel-Alpha Boot Splash (3-Pulse Discovery)</div>' +
+        '<div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--gsr-text-muted)">Floating Per-Pixel-Alpha Boot Splash</div>' +
         '<div class="gsr-mo-grid">' + splashCards + "</div>" +
         '<div class="gsr-mo-bar-row">' +
           '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +

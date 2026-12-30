@@ -228,7 +228,17 @@
     st.id = "gsrWorkspaceChromeStyles";
     st.textContent = `
       .gsr-ws-hidden { display: none !important; }
-      .topbar button, .topbar input, .topbar select, .topbar .seg-group, .gsr-win-controls { -webkit-app-region: no-drag; }
+      .topbar button, .topbar input, .topbar select, .topbar .seg-group,       #gsrResizeHandles { pointer-events: none; position: fixed; inset: 0; z-index: 10850; }
+      .gsr-rh { position: fixed; pointer-events: auto; background: transparent; z-index: 10851; }
+      .gsr-rh-n  { top: 0; left: 10px; right: 10px; height: 5px; cursor: ns-resize; }
+      .gsr-rh-s  { bottom: 0; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
+      .gsr-rh-w  { left: 0; top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
+      .gsr-rh-e  { right: 0; top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
+      .gsr-rh-nw { top: 0; left: 0; width: 12px; height: 12px; cursor: nwse-resize; z-index: 10852; }
+      .gsr-rh-ne { top: 0; right: 0; width: 12px; height: 12px; cursor: nesw-resize; z-index: 10852; }
+      .gsr-rh-sw { bottom: 0; left: 0; width: 12px; height: 12px; cursor: nesw-resize; z-index: 10852; }
+      .gsr-rh-se { bottom: 0; right: 0; width: 14px; height: 14px; cursor: nwse-resize; z-index: 10852; }
+      .gsr-win-controls { order: 999; margin-left: 8px;  -webkit-app-region: no-drag; }
       .gsr-win-controls {
         display: inline-flex; align-items: center; gap: 3px;
         margin-left: 6px; padding-left: 8px;
@@ -474,19 +484,62 @@
     }
 
     const api = window.pywebview && window.pywebview.api;
-    if (api && typeof api.close_full_window === "function" && !document.getElementById("gsrWinControls")) {
-      const grp = document.createElement("div");
-      grp.id = "gsrWinControls";
-      grp.className = "gsr-win-controls hide-widget";
-      grp.innerHTML =
-        '<button type="button" class="gsr-win-btn" id="gsrWinMinBtn" title="Minimize">&#8211;</button>' +
-        '<button type="button" class="gsr-win-btn" id="gsrWinMaxBtn" title="Maximize / Restore">&#9744;</button>' +
-        '<button type="button" class="gsr-win-btn close" id="gsrWinCloseBtn" title="Hide to Companion &amp; Tray">&#215;</button>';
-      const host = topbar.querySelector(".top-actions") || topbar;
-      host.appendChild(grp);
-      document.getElementById("gsrWinMinBtn").onclick = (e) => { e.stopPropagation(); api.minimize_full_window && api.minimize_full_window(); };
-      document.getElementById("gsrWinMaxBtn").onclick = (e) => { e.stopPropagation(); api.toggle_maximize_full_window && api.toggle_maximize_full_window(); };
-      document.getElementById("gsrWinCloseBtn").onclick = (e) => { e.stopPropagation(); api.close_full_window && api.close_full_window(); };
+    if (api && typeof api.close_full_window === "function") {
+      if (!document.getElementById("gsrWinControls")) {
+        const grp = document.createElement("div");
+        grp.id = "gsrWinControls";
+        grp.className = "gsr-win-controls hide-widget";
+        grp.innerHTML =
+          '<button type="button" class="gsr-win-btn" id="gsrWinMinBtn" title="Minimize">&#8211;</button>' +
+          '<button type="button" class="gsr-win-btn" id="gsrWinMaxBtn" title="Maximize / Restore">&#9744;</button>' +
+          '<button type="button" class="gsr-win-btn close" id="gsrWinCloseBtn" title="Close Full Map (Hide to Companion &amp; Tray)">&#215;</button>';
+        topbar.appendChild(grp);
+        document.getElementById("gsrWinMinBtn").onclick = (e) => { e.stopPropagation(); api.minimize_full_window && api.minimize_full_window(); };
+        document.getElementById("gsrWinMaxBtn").onclick = (e) => {
+          e.stopPropagation();
+          if (api.toggle_maximize_full_window) api.toggle_maximize_full_window();
+          setTimeout(() => { if (window.GSRStability && window.GSRStability.invalidateMap) window.GSRStability.invalidateMap(); }, 180);
+        };
+        document.getElementById("gsrWinCloseBtn").onclick = (e) => { e.stopPropagation(); api.close_full_window && api.close_full_window(); };
+
+        if (!topbar.dataset.gsrDragBound) {
+          topbar.dataset.gsrDragBound = "1";
+          topbar.addEventListener("mousedown", (ev) => {
+            if (ev.button !== 0) return;
+            if (ev.target.closest("button, input, select, a, .seg-group, .gsr-win-controls")) return;
+            if (api.start_full_window_drag) api.start_full_window_drag();
+          });
+          topbar.addEventListener("dblclick", (ev) => {
+            if (ev.target.closest("button, input, select, a, .seg-group, .gsr-win-controls")) return;
+            if (api.toggle_maximize_full_window) api.toggle_maximize_full_window();
+            setTimeout(() => { if (window.GSRStability && window.GSRStability.invalidateMap) window.GSRStability.invalidateMap(); }, 180);
+          });
+        }
+      }
+
+      if (typeof api.start_full_window_resize === "function" && !document.getElementById("gsrResizeHandles")) {
+        const wrap = document.createElement("div");
+        wrap.id = "gsrResizeHandles";
+        wrap.className = "hide-widget";
+        ["n", "s", "w", "e", "nw", "ne", "sw", "se"].forEach((edge) => {
+          const h = document.createElement("div");
+          h.className = "gsr-rh gsr-rh-" + edge;
+          h.setAttribute("data-resize-edge", edge);
+          h.addEventListener("mousedown", (ev) => {
+            if (ev.button !== 0) return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            api.start_full_window_resize(edge);
+            const onUp = () => {
+              window.removeEventListener("mouseup", onUp);
+              setTimeout(() => { if (window.GSRStability && window.GSRStability.invalidateMap) window.GSRStability.invalidateMap(); }, 120);
+            };
+            window.addEventListener("mouseup", onUp);
+          });
+          wrap.appendChild(h);
+        });
+        document.body.appendChild(wrap);
+      }
     }
   }
 
@@ -956,6 +1009,7 @@
     });
 
     window.addEventListener("gsr-store-hydrated", scheduleLayout);
+    window.addEventListener("pywebviewready", applyWorkspaceLayout);
     window.addEventListener("gsr-store-updated", (ev) => {
       const keys = (ev && ev.detail && ev.detail.keys) || [];
       if (keys.includes(PREFS_KEY)) scheduleLayout();

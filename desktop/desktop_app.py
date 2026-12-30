@@ -100,7 +100,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "notify_outreach_due": True,
     "outreach_digest_hour": 9,
     "show_boot_splash": True,
-    "boot_splash_min_ms": 2850,
+    "boot_splash_min_ms": 3350,
 }
 
 
@@ -1943,6 +1943,28 @@ class ScoutingRadarController:
                 pass
         return {"ok": True}
 
+    def start_full_window_resize(self, edge: str = "se") -> dict[str, Any]:
+        if _native_splash is None or self.full_window is None:
+            return {"ok": False}
+        hwnd = self._get_window_hwnd(self.full_window)
+        if not hwnd:
+            return {"ok": False}
+        threading.Thread(
+            target=_native_splash.start_frameless_resize_loop,
+            kwargs={"hwnd": hwnd, "edge": str(edge or "se"), "min_w": 960, "min_h": 620},
+            daemon=True,
+        ).start()
+        return {"ok": True}
+
+    def start_full_window_drag(self) -> dict[str, Any]:
+        if _native_splash is None or self.full_window is None:
+            return {"ok": False}
+        hwnd = self._get_window_hwnd(self.full_window)
+        if not hwnd:
+            return {"ok": False}
+        _native_splash.start_frameless_drag(hwnd)
+        return {"ok": True}
+
     def close_full_window(self) -> dict[str, Any]:
         if self.full_window is not None:
             try:
@@ -1961,8 +1983,8 @@ class ScoutingRadarController:
             target=_native_splash.run_native_layered_splash,
             kwargs={
                 "size": 440,
-                "min_ms": 2850,
-                "max_ms": 3400,
+                "min_ms": 3350,
+                "max_ms": 4000,
                 "is_light": is_light,
                 "style": str(style or "radar_discovery"),
                 "stop_event": self.stop_event,
@@ -2359,6 +2381,12 @@ class DesktopJSBridge:
 
     def toggle_maximize_full_window(self) -> dict[str, Any]:
         return self._ctrl.toggle_maximize_full_window()
+
+    def start_full_window_resize(self, edge: str = "se") -> dict[str, Any]:
+        return self._ctrl.start_full_window_resize(edge)
+
+    def start_full_window_drag(self) -> dict[str, Any]:
+        return self._ctrl.start_full_window_drag()
 
     def close_full_window(self) -> dict[str, Any]:
         return self._ctrl.close_full_window()
@@ -2766,7 +2794,7 @@ def main() -> None:
     splash_min_ms = max(400, min(3500, int(config.get("boot_splash_min_ms", 1450) or 1450)))
 
     use_native_splash = bool(show_splash and _native_splash is not None and sys.platform == "win32")
-    splash_min_ms = max(1800, min(4200, int(config.get("boot_splash_min_ms", 2850) or 2850)))
+    splash_min_ms = max(2400, min(4600, int(config.get("boot_splash_min_ms", 3350) or 3350)))
     if use_native_splash:
         is_light_boot = str(boot_ui_prefs.get("skin") or "").strip().lower() in _native_splash.LIGHT_SKINS
         controller._splash_started_at = _time.monotonic()
@@ -2775,7 +2803,7 @@ def main() -> None:
             kwargs={
                 "size": 440,
                 "min_ms": splash_min_ms,
-                "max_ms": 5200,
+                "max_ms": 5800,
                 "is_light": is_light_boot,
                 "style": splash_style,
                 "ready_event": controller._widget_loaded,
