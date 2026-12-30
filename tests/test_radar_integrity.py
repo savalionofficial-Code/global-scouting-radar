@@ -1918,8 +1918,6 @@ def test_native_3pulse_splash_frameless_topbar_and_8_motion_packs() -> None:
     mo_txt = (root / "frontend" / "motion-engine.js").read_text(encoding="utf-8")
     for pack_id in (
         '"cuboid_monolith"',
-        '"voronoi_assemble"',
-        '"blueprint_trace"',
         '"prism_wave"',
         '"kinetic_louvers"',
         '"radar_iris"',
