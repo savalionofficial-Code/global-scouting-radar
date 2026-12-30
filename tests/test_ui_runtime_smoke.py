@@ -1061,7 +1061,7 @@ def test_compact_topbar_tight_row2_and_widget_expand_collapse_morph(browser, loc
 
         gap_js = (
             "() => {"
-            "  const btns = Array.from(document.querySelectorAll('.topbar .top-actions > button, .topbar .top-actions > .seg-group'))"
+            "  const btns = Array.from(document.querySelectorAll('.topbar > button, .topbar > .seg-group, .topbar .top-actions > button, .topbar .top-actions > .seg-group')).filter((el) => !el.closest('#gsrWinControls'))"
             "    .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 10 && r.height > 10 && getComputedStyle(el).display !== 'none'; })"
             "    .map((el) => ({ id: el.id, r: el.getBoundingClientRect() }));"
             "  const byRow = {};"
