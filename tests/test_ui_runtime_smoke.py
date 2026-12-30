@@ -1051,3 +1051,58 @@ def test_experimental_motion_packs_and_frameless_topbar_controls(browser, local_
         assert page_errors == [], f"Uncaught pageerror(s): {page_errors}"
     finally:
         ctx.close()
+
+def test_compact_topbar_tight_row2_and_widget_expand_collapse_morph(browser, local_server_url: str) -> None:
+    ctx, page, page_errors, _ = _new_smoke_page(browser, width=980, height=700)
+    try:
+        page.goto(f"{local_server_url}/global-scouting-map.html", wait_until="domcontentloaded")
+        page.wait_for_selector("#gsrDisplaySettingsBtn", state="visible", timeout=10000)
+        page.wait_for_timeout(160)
+
+        gap_js = (
+            "() => {"
+            "  const btns = Array.from(document.querySelectorAll('.topbar .top-actions > button, .topbar .top-actions > .seg-group'))"
+            "    .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 10 && r.height > 10 && getComputedStyle(el).display !== 'none'; })"
+            "    .map((el) => ({ id: el.id, r: el.getBoundingClientRect() }));"
+            "  const byRow = {};"
+            "  btns.forEach((b) => { const rk = Math.round(b.r.top / 20); (byRow[rk] = byRow[rk] || []).push(b); });"
+            "  let maxGap = 0;"
+            "  Object.values(byRow).forEach((row) => { row.sort((a, b) => a.r.left - b.r.left); for (let i = 1; i < row.length; i++) { const g = row[i].r.left - row[i - 1].r.right; if (g > maxGap) maxGap = g; } });"
+            "  return { count: btns.length, maxGap: Math.round(maxGap) };"
+            "}"
+        )
+        gap_info = page.evaluate(gap_js)
+        assert gap_info["count"] >= 4 and gap_info["maxGap"] <= 28, (
+            f"Expected tightly packed row-2 topbar buttons (<=28px gap), got {gap_info}"
+        )
+
+        page.click("#gsrDisplaySettingsBtn")
+        page.wait_for_selector("#gsrDsTabMotion", state="visible", timeout=5000)
+        page.click("#gsrDsTabMotion")
+        page.wait_for_selector("#gsrMoApplyToggleCb", state="visible", timeout=4000)
+        assert page.is_checked("#gsrMoApplyToggleCb")
+
+        wctx, wpage, w_errors, _ = _new_smoke_page(browser, width=408, height=560)
+        try:
+            wpage.goto(f"{local_server_url}/widget.html", wait_until="domcontentloaded")
+            wpage.wait_for_selector("#gsrWidgetFrame", state="visible", timeout=6000)
+
+            wpage.evaluate('() => window.dispatchEvent(new CustomEvent("gsr-widget-morph", { detail: { direction: "expand", force: true } }))')
+            wpage.wait_for_selector('#gsrMotionStage[data-motion-target="widget"]', timeout=3000)
+            wpage.wait_for_selector("#gsrMotionStage", state="detached", timeout=3500)
+
+            wpage.evaluate('() => window.dispatchEvent(new CustomEvent("gsr-widget-morph", { detail: { direction: "collapse", force: true } }))')
+            wpage.wait_for_selector('#gsrMotionStage[data-motion-pack="widget_collapse"] .gsr-wm-collapse', timeout=3000)
+            wpage.wait_for_selector("#gsrMotionStage", state="detached", timeout=2500)
+
+            wpage.evaluate('() => window.dispatchEvent(new CustomEvent("gsr-widget-morph", { detail: { direction: "collapse_settle", force: true } }))')
+            wpage.wait_for_selector('#gsrMotionStage[data-motion-pack="widget_collapse_settle"] .gsr-wm-shimmer', timeout=3000)
+            wpage.wait_for_selector("#gsrMotionStage", state="detached", timeout=2500)
+
+            assert w_errors == [], f"Uncaught pageerror(s) on widget morph: {w_errors}"
+        finally:
+            wctx.close()
+
+        assert page_errors == [], f"Uncaught pageerror(s): {page_errors}"
+    finally:
+        ctx.close()

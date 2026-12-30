@@ -426,6 +426,12 @@ def _configure_win32_apis():
         user32.GetWindowRect.argtypes = [HANDLE, ctypes.c_void_p]
         user32.GetWindowRect.restype = wintypes.BOOL
 
+        user32.GetWindowPlacement.argtypes = [HANDLE, ctypes.c_void_p]
+        user32.GetWindowPlacement.restype = wintypes.BOOL
+
+        user32.IsZoomed.argtypes = [HANDLE]
+        user32.IsZoomed.restype = wintypes.BOOL
+
         user32.GetCursorPos.argtypes = [ctypes.c_void_p]
         user32.GetCursorPos.restype = wintypes.BOOL
 
@@ -596,6 +602,7 @@ def start_frameless_resize_loop(
     edge: str,
     min_w: int = 960,
     min_h: int = 620,
+    on_done: Callable[[], None] | None = None,
 ) -> None:
     if sys.platform != "win32" or not hwnd:
         return
@@ -629,7 +636,161 @@ def start_frameless_resize_loop(
                 if box != last_box:
                     user32.SetWindowPos(h, None, nx, ny, nw, nh, 0x0004 | 0x0010)
                     last_box = box
-            time.sleep(0.008)
+            time.sleep(0.016)
+    except Exception:
+        pass
+    finally:
+        if on_done is not None:
+            try:
+                on_done()
+            except Exception:
+                pass
+
+
+def clamp_window_bounds(
+    saved: Any,
+    work_rect: tuple[int, int, int, int],
+    *,
+    min_w: int = 960,
+    min_h: int = 620,
+    default_w: int = 1360,
+    default_h: int = 860,
+) -> dict[str, Any]:
+    """Clamp persisted window bounds safely inside the active monitor work area."""
+    wl, wt, wr, wb = (int(work_rect[0]), int(work_rect[1]), int(work_rect[2]), int(work_rect[3]))
+    work_w = max(min_w, wr - wl)
+    work_h = max(min_h, wb - wt)
+
+    src = saved if isinstance(saved, dict) else {}
+    has_saved = (
+        isinstance(src.get("width"), (int, float))
+        and isinstance(src.get("height"), (int, float))
+        and int(src.get("width")) >= 300
+        and int(src.get("height")) >= 300
+    )
+    if not has_saved:
+        w = min(default_w, work_w)
+        h = min(default_h, work_h)
+        x = wl + max(0, (work_w - w) // 2)
+        y = wt + max(0, (work_h - h) // 2)
+        return {"x": int(x), "y": int(y), "width": int(w), "height": int(h), "maximized": False}
+
+    w = max(min_w, min(work_w, int(src["width"])))
+    h = max(min_h, min(work_h, int(src["height"])))
+    raw_x = int(src.get("x", wl + (work_w - w) // 2))
+    raw_y = int(src.get("y", wt + (work_h - h) // 2))
+    x = max(wl, min(wr - w, raw_x))
+    y = max(wt, min(wb - h, raw_y))
+    return {
+        "x": int(x),
+        "y": int(y),
+        "width": int(w),
+        "height": int(h),
+        "maximized": bool(src.get("maximized", False)),
+    }
+
+
+def get_window_rect_state(hwnd: int) -> dict[str, Any] | None:
+    """Read normal (restored) window bounds and maximized flag via Win32 GetWindowPlacement."""
+    if sys.platform != "win32" or not hwnd:
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class WINDOWPLACEMENT(ctypes.Structure):
+            _fields_ = [
+                ("length", wintypes.UINT),
+                ("flags", wintypes.UINT),
+                ("showCmd", wintypes.UINT),
+                ("ptMinPosition", wintypes.POINT),
+                ("ptMaxPosition", wintypes.POINT),
+                ("rcNormalPosition", wintypes.RECT),
+            ]
+
+        user32, _, _ = _configure_win32_apis()
+        h = ctypes.c_void_p(int(hwnd))
+        maximized = bool(user32.IsZoomed(h))
+        wp = WINDOWPLACEMENT()
+        wp.length = ctypes.sizeof(WINDOWPLACEMENT)
+        if user32.GetWindowPlacement(h, ctypes.byref(wp)):
+            rc = wp.rcNormalPosition
+            w = int(rc.right - rc.left)
+            h_px = int(rc.bottom - rc.top)
+            if w >= 300 and h_px >= 300:
+                return {
+                    "x": int(rc.left),
+                    "y": int(rc.top),
+                    "width": w,
+                    "height": h_px,
+                    "maximized": maximized or (int(wp.showCmd) == 3),
+                }
+        rc2 = wintypes.RECT()
+        if user32.GetWindowRect(h, ctypes.byref(rc2)):
+            w = int(rc2.right - rc2.left)
+            h_px = int(rc2.bottom - rc2.top)
+            if w >= 300 and h_px >= 300:
+                return {
+                    "x": int(rc2.left),
+                    "y": int(rc2.top),
+                    "width": w,
+                    "height": h_px,
+                    "maximized": maximized,
+                }
+    except Exception:
+        pass
+    return None
+
+
+def animate_window_bounds(
+    hwnd: int,
+    start_box: tuple[int, int, int, int],
+    end_box: tuple[int, int, int, int],
+    duration_ms: int = 135,
+) -> bool:
+    """Atomically ease a Win32 HWND between (x, y, w, h) boxes with zero resize/move jump."""
+    if sys.platform != "win32" or not hwnd:
+        return False
+    try:
+        import ctypes
+
+        user32, _, _ = _configure_win32_apis()
+        h = ctypes.c_void_p(int(hwnd))
+        sx, sy, sw, sh = start_box
+        ex, ey, ew, eh = end_box
+        steps = max(1, int(duration_ms // 16))
+        sleep_s = (max(16, int(duration_ms)) / 1000.0) / float(steps)
+        flags = 0x0004 | 0x0010
+        for i in range(1, steps + 1):
+            t = i / float(steps)
+            e = 1.0 - (1.0 - t) ** 3
+            nx = int(round(sx + (ex - sx) * e))
+            ny = int(round(sy + (ey - sy) * e))
+            nw = int(round(sw + (ew - sw) * e))
+            nh = int(round(sh + (eh - sh) * e))
+            user32.SetWindowPos(h, None, nx, ny, nw, nh, flags)
+            if i < steps:
+                time.sleep(sleep_s)
+        apply_dwm_rounded_corners(hwnd)
+        return True
+    except Exception:
+        return False
+
+
+def watch_drag_release(on_done: Callable[[], None]) -> None:
+    """Wait until LMB releases after a frameless titlebar drag, then invoke on_done()."""
+    if sys.platform != "win32":
+        return
+    try:
+        user32, _, _ = _configure_win32_apis()
+        time.sleep(0.08)
+        t_end = time.monotonic() + 8.0
+        while time.monotonic() < t_end:
+            if not (user32.GetAsyncKeyState(0x01) & 0x8000):
+                break
+            time.sleep(0.03)
+        time.sleep(0.06)
+        on_done()
     except Exception:
         pass
 

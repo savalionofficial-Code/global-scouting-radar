@@ -163,7 +163,8 @@
 
   /* Map */
   .map-wrap { flex: 1; position: relative; min-width: 0; min-height: 0; background: var(--bg); }
-  #map { width: 100%; height: 100%; background: var(--bg); }
+  #map, .leaflet-container { width: 100%; height: 100%; background: var(--gsr-bg-canvas, var(--bg, #0d0d14)) !important; }
+  body.gsr-resizing .leaflet-tile { transition: none !important; opacity: 1 !important; }
   .leaflet-popup-pane { z-index: 800 !important; }
   .leaflet-popup-content-wrapper {
     background: #111827; color: var(--text); border: 1px solid rgba(148,163,184,0.28);
@@ -915,21 +916,21 @@ function setBasemap(mode) {
   };
 
   if (mode === "dark") {
-    const base = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, attribution: "Tiles © Esri" });
-    const labels = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, pane: "labelsPane" });
+    const base = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", { keepBuffer: 6, updateWhenIdle: false, maxZoom: 16, attribution: "Tiles © Esri" });
+    const labels = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { keepBuffer: 6, updateWhenIdle: false, maxZoom: 16, pane: "labelsPane" });
     watchErrors(base);
     activeBaseGroup = L.layerGroup([base, labels]).addTo(map);
   } else if (mode === "light") {
-    const base = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, attribution: "Tiles © Esri" });
-    const labels = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { maxZoom: 16, pane: "labelsPane" });
+    const base = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", { keepBuffer: 6, updateWhenIdle: false, maxZoom: 16, attribution: "Tiles © Esri" });
+    const labels = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", { keepBuffer: 6, updateWhenIdle: false, maxZoom: 16, pane: "labelsPane" });
     watchErrors(base);
     activeBaseGroup = L.layerGroup([base, labels]).addTo(map);
   } else if (mode === "street") {
-    const street = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", { maxZoom: 18, attribution: "Tiles © Esri" });
+    const street = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", { keepBuffer: 6, updateWhenIdle: false, maxZoom: 18, attribution: "Tiles © Esri" });
     watchErrors(street);
     activeBaseGroup = L.layerGroup([street]).addTo(map);
   } else {
-    const topo = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", { maxZoom: 18, attribution: "Tiles © Esri" });
+    const topo = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", { keepBuffer: 6, updateWhenIdle: false, maxZoom: 18, attribution: "Tiles © Esri" });
     activeBaseGroup = L.layerGroup([topo]).addTo(map);
   }
 }

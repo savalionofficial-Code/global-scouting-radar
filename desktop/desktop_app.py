@@ -1282,8 +1282,35 @@ class ScoutingRadarController:
                     nx, ny = compute_widget_position(new_w, new_h)
                 else:
                     nx, ny = compute_anchored_resize(cur_x, cur_y, cur_w, cur_h, new_w, new_h, sw, sh)
-                win.resize(new_w, new_h)
-                win.move(nx, ny)
+                do_anim = self._should_animate_widget_toggle()
+                hwnd = self._get_window_hwnd(win)
+                start_box = (cur_x, cur_y, cur_w, cur_h)
+                end_box = (nx, ny, new_w, new_h)
+                if do_anim and not target:
+                    try:
+                        win.evaluate_js("window.dispatchEvent(new CustomEvent('gsr-widget-morph', { detail: { direction: 'collapse' } }));")
+                    except Exception:
+                        pass
+                    import time as _t
+                    _t.sleep(0.115)
+                elif do_anim and target:
+                    try:
+                        win.evaluate_js("window.GSRMotion && window.GSRMotion.prepareEntrance && window.GSRMotion.prepareEntrance('widget');")
+                    except Exception:
+                        pass
+                morphed = False
+                if do_anim and hwnd and _native_splash is not None:
+                    morphed = _native_splash.animate_window_bounds(hwnd, start_box, end_box, duration_ms=130 if target else 110)
+                if not morphed:
+                    win.resize(new_w, new_h)
+                    win.move(nx, ny)
+                    self._polish_window_dwm(win)
+                if do_anim:
+                    ev_dir = "expand" if target else "collapse_settle"
+                    try:
+                        win.evaluate_js(f"window.dispatchEvent(new CustomEvent('gsr-widget-morph', {{ detail: {{ direction: {json.dumps(ev_dir)} }} }}));")
+                    except Exception:
+                        pass
             except Exception:
                 try:
                     nx, ny = compute_widget_position(new_w, new_h)
@@ -1321,7 +1348,14 @@ class ScoutingRadarController:
                 pass
         self._polish_window_dwm(self.full_window)
         self.full_window.show()
-        self.full_window.restore()
+        saved_b = self.state.get("full_window_bounds")
+        if was_hidden and isinstance(saved_b, dict) and saved_b.get("maximized"):
+            try:
+                self.full_window.maximize()
+            except Exception:
+                self.full_window.restore()
+        else:
+            self.full_window.restore()
         self.full_visible = True
         if was_hidden:
             self._fade_in_window(self.full_window, 220)
@@ -1583,6 +1617,7 @@ class ScoutingRadarController:
         return False
 
     def on_full_closing(self) -> bool:
+        self.save_full_window_bounds()
         if self.is_quitting:
             return True
         if self.full_window:
@@ -1915,6 +1950,53 @@ class ScoutingRadarController:
             self._polish_window_dwm(self.full_window)
             self.sync_window_on_load(self.full_window, is_widget=False)
 
+    def save_full_window_bounds(self) -> dict[str, Any] | None:
+        win = self.full_window
+        if win is None:
+            return None
+        rect = None
+        if _native_splash is not None:
+            hwnd = self._get_window_hwnd(win)
+            if hwnd:
+                rect = _native_splash.get_window_rect_state(hwnd)
+        if rect is None:
+            try:
+                w = int(getattr(win, "width", 0) or 0)
+                h = int(getattr(win, "height", 0) or 0)
+                if w >= 300 and h >= 300:
+                    rect = {
+                        "x": int(getattr(win, "x", 0) or 0),
+                        "y": int(getattr(win, "y", 0) or 0),
+                        "width": w,
+                        "height": h,
+                        "maximized": False,
+                    }
+            except Exception:
+                pass
+        if rect is not None:
+            self.state["full_window_bounds"] = rect
+            try:
+                save_json(STATE_PATH, self.state)
+            except Exception:
+                pass
+        return rect
+
+    def _should_animate_widget_toggle(self) -> bool:
+        try:
+            ui_p = load_ui_prefs_file()
+            if ui_p.get("reduced_effects"):
+                return False
+            st_doc = load_user_store_file()
+            mo = (st_doc.get("data") or {}).get("gsr_motion_prefs_v1")
+            if isinstance(mo, dict):
+                if mo.get("apply_widget_toggle") is False:
+                    return False
+                if str(mo.get("entrance_style") or "").strip().lower() == "instant":
+                    return False
+        except Exception:
+            pass
+        return True
+
     def minimize_full_window(self) -> dict[str, Any]:
         if self.full_window is not None:
             try:
@@ -1950,7 +2032,7 @@ class ScoutingRadarController:
             return {"ok": False}
         threading.Thread(
             target=_native_splash.start_frameless_resize_loop,
-            kwargs={"hwnd": hwnd, "edge": str(edge or "se"), "min_w": 960, "min_h": 620},
+            kwargs={"hwnd": hwnd, "edge": str(edge or "se"), "min_w": 960, "min_h": 620, "on_done": self.save_full_window_bounds},
             daemon=True,
         ).start()
         return {"ok": True}
@@ -1962,10 +2044,12 @@ class ScoutingRadarController:
         if not hwnd:
             return {"ok": False}
         _native_splash.start_frameless_drag(hwnd)
+        threading.Thread(target=_native_splash.watch_drag_release, args=(self.save_full_window_bounds,), daemon=True).start()
         return {"ok": True}
 
     def close_full_window(self) -> dict[str, Any]:
         if self.full_window is not None:
+            self.save_full_window_bounds()
             try:
                 self.full_window.hide()
                 self.full_visible = False
@@ -2058,6 +2142,7 @@ class ScoutingRadarController:
         return {"ok": True}
 
     def quit_app(self, *_: Any) -> None:
+        self.save_full_window_bounds()
         self.is_quitting = True
         self._splash_closed.set()
         self._widget_loaded.set()
@@ -2853,12 +2938,21 @@ def main() -> None:
     controller.widget_window.events.closing += controller.on_widget_closing
     controller.widget_window.events.loaded += controller.on_widget_loaded
 
+    saved_fw = controller.state.get("full_window_bounds")
+    if _native_splash is not None:
+        fw_work = _native_splash.get_primary_monitor_work_rect()
+        fw_bounds = _native_splash.clamp_window_bounds(saved_fw, fw_work, min_w=960, min_h=620, default_w=1360, default_h=860)
+    else:
+        fw_bounds = {"x": None, "y": None, "width": 1360, "height": 860, "maximized": False}
+
     controller.full_window = webview.create_window(
         title=APP_NAME,
         url=base_url,
         js_api=js_bridge,
-        width=1360,
-        height=860,
+        width=int(fw_bounds["width"]),
+        height=int(fw_bounds["height"]),
+        x=fw_bounds["x"],
+        y=fw_bounds["y"],
         min_size=(960, 620),
         hidden=True,
         resizable=True,

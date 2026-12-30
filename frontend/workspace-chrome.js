@@ -278,6 +278,10 @@
 
       .topbar.gsr-topbar-compact {
         flex-wrap: wrap !important;
+        justify-content: flex-start !important;
+        align-content: flex-start !important;
+        row-gap: 6px !important;
+        column-gap: 8px !important;
         height: auto !important;
         min-height: 48px !important;
         padding-top: 6px !important;
@@ -286,6 +290,10 @@
       }
       .topbar.gsr-topbar-compact .top-actions {
         flex-wrap: wrap !important;
+        justify-content: flex-start !important;
+        gap: 6px !important;
+        width: 100% !important;
+        overflow: visible !important;
         gap: 5px !important;
       }
       .topbar.gsr-topbar-compact .btn,
@@ -542,15 +550,15 @@
             if (ev.button !== 0) return;
             ev.preventDefault();
             ev.stopPropagation();
+            document.body.classList.add("gsr-resizing");
             api.start_full_window_resize(edge);
-            const reflowId = setInterval(() => {
-              if (window.GSRStability && window.GSRStability.invalidateMap) window.GSRStability.invalidateMap();
-            }, 100);
             const stopReflow = () => {
-              clearInterval(reflowId);
+              document.body.classList.remove("gsr-resizing");
               window.removeEventListener("mouseup", stopReflow);
               window.removeEventListener("blur", stopReflow);
-              setTimeout(() => { if (window.GSRStability && window.GSRStability.invalidateMap) window.GSRStability.invalidateMap(); }, 100);
+              requestAnimationFrame(() => {
+                if (window.GSRStability && window.GSRStability.invalidateMap) window.GSRStability.invalidateMap();
+              });
             };
             window.addEventListener("mouseup", stopReflow);
             window.addEventListener("blur", stopReflow);

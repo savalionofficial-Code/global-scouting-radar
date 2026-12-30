@@ -34,6 +34,7 @@
     entrance_style: "prism_wave",
     speed: "balanced",
     apply_widget: true,
+    apply_widget_toggle: true,
     apply_map: true
   };
 
@@ -97,6 +98,7 @@
       entrance_style: ENTRANCE_PACKS[entrance] ? entrance : DEFAULT_PREFS.entrance_style,
       speed: SPEED_MULTIPLIERS[speed] ? speed : DEFAULT_PREFS.speed,
       apply_widget: typeof src.apply_widget === "boolean" ? src.apply_widget : DEFAULT_PREFS.apply_widget,
+      apply_widget_toggle: typeof src.apply_widget_toggle === "boolean" ? src.apply_widget_toggle : DEFAULT_PREFS.apply_widget_toggle,
       apply_map: typeof src.apply_map === "boolean" ? src.apply_map : DEFAULT_PREFS.apply_map
     };
   }
@@ -337,6 +339,30 @@
         0%   { opacity: 0; transform: skewX(-16deg) translateY(38%) scale(0.92); }
         34%  { opacity: 0.96; transform: skewX(-16deg) translateY(0%) scale(1.0); }
         100% { opacity: 0; transform: skewX(-16deg) translateY(-42%) scale(1.04); }
+      }
+
+      .gsr-wm-collapse {
+        position: absolute; top: -40%; bottom: -40%; left: -45%; width: 58%;
+        transform: skewX(24deg) translateX(260%);
+        background: linear-gradient(270deg, transparent 0%, var(--gsr-accent-soft, rgba(124,58,237,0.34)) 28%, var(--gsr-bg-elevated, #151525) 56%, var(--gsr-accent, #7c3aed) 82%, #22d3ee 94%, transparent 100%);
+        border-left: 2px solid rgba(34, 211, 238, 0.85);
+        box-shadow: 0 0 24px rgba(34, 211, 238, 0.35);
+        animation: gsrCollapseSweep var(--gsr-wm-dur, 240ms) cubic-bezier(0.4, 0, 0.2, 1) var(--gsr-wm-delay, 0ms) forwards;
+      }
+      @keyframes gsrCollapseSweep {
+        0%   { opacity: 0; transform: skewX(24deg) translateX(250%); }
+        25%  { opacity: 0.96; }
+        100% { opacity: 0; transform: skewX(24deg) translateX(-120%); }
+      }
+      .gsr-wm-shimmer {
+        position: absolute; inset: 0;
+        background: linear-gradient(90deg, transparent 0%, rgba(124,58,237,0.35) 38%, rgba(34,211,238,0.72) 52%, transparent 100%);
+        transform: translateX(-110%);
+        animation: gsrPillShimmer 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      @keyframes gsrPillShimmer {
+        0%   { opacity: 0.9; transform: translateX(-110%); }
+        100% { opacity: 0;   transform: translateX(120%); }
       }
 
       .gsr-mo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 8px; margin-bottom: 12px; }
@@ -701,6 +727,7 @@
           "</div>" +
           '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
             '<label class="gsr-ds-toggle"><input type="checkbox" id="gsrMoApplyWidgetCb"' + (prefs.apply_widget ? " checked" : "") + " /> Companion Widget</label>" +
+            '<label class="gsr-ds-toggle"><input type="checkbox" id="gsrMoApplyToggleCb"' + (prefs.apply_widget_toggle ? " checked" : "") + " /> Widget Expand/Collapse</label>" +
             '<label class="gsr-ds-toggle"><input type="checkbox" id="gsrMoApplyMapCb"' + (prefs.apply_map ? " checked" : "") + " /> Full Map</label>" +
             '<button type="button" class="gsr-ds-btn" id="gsrMoPreviewSplashBtn">Preview Splash</button>' +
             '<button type="button" class="gsr-ds-btn primary" id="gsrMoPreviewBtn">Preview Entrance</button>' +
@@ -734,6 +761,8 @@
     });
     const cbW = containerEl.querySelector("#gsrMoApplyWidgetCb");
     if (cbW) cbW.onchange = () => { setPrefs({ apply_widget: Boolean(cbW.checked) }); };
+    const cbT = containerEl.querySelector("#gsrMoApplyToggleCb");
+    if (cbT) cbT.onchange = () => { setPrefs({ apply_widget_toggle: Boolean(cbT.checked) }); };
     const cbM = containerEl.querySelector("#gsrMoApplyMapCb");
     if (cbM) cbM.onchange = () => { setPrefs({ apply_map: Boolean(cbM.checked) }); };
     const pvBtn = containerEl.querySelector("#gsrMoPreviewBtn");
@@ -752,6 +781,53 @@
       };
     }
   }
+
+  function playWidgetMorph(direction, opts) {
+    const dir = String(direction || "expand").toLowerCase();
+    const prefs = getPrefs();
+    const options = (opts && typeof opts === "object") ? opts : {};
+    if (!options.force) {
+      if (isReducedMotion() || !prefs.apply_widget_toggle || prefs.entrance_style === "instant") return false;
+    }
+    if (dir === "expand") {
+      return playEntrance("widget", { force: !!options.force, speed: "brisk", styleId: options.styleId || prefs.entrance_style });
+    }
+    clearStage();
+    injectStyles();
+    const stage = document.createElement("div");
+    stage.id = "gsrMotionStage";
+    stage.setAttribute("data-motion-pack", dir === "collapse" ? "widget_collapse" : "widget_collapse_settle");
+    stage.setAttribute("data-motion-target", "widget");
+    stage.style.setProperty("--gsr-m-radius", "12px");
+    if (dir === "collapse") {
+      const root = resolveContentRoot("widget");
+      if (root && root !== document.body) {
+        root.style.setProperty("--gsr-m-reveal-ms", "140ms");
+        root.classList.add("gsr-motion-preparing");
+      }
+      [0, 35, 70].forEach((d) => {
+        const w = document.createElement("div");
+        w.className = "gsr-wm-collapse";
+        w.style.setProperty("--gsr-wm-dur", "240ms");
+        w.style.setProperty("--gsr-wm-delay", d + "ms");
+        stage.appendChild(w);
+      });
+      document.body.appendChild(stage);
+      activeCleanupTimer = setTimeout(() => { clearStage(); }, 340);
+      return true;
+    }
+    const sh = document.createElement("div");
+    sh.className = "gsr-wm-shimmer";
+    stage.appendChild(sh);
+    document.body.appendChild(stage);
+    activeCleanupTimer = setTimeout(() => { clearStage(); }, 360);
+    return true;
+  }
+
+  window.addEventListener("gsr-widget-morph", (ev) => {
+    const detail = (ev && ev.detail) || {};
+    playWidgetMorph(detail.direction || "expand", detail);
+  });
 
   window.addEventListener("gsr-play-entrance", (ev) => {
     const detail = (ev && ev.detail) || {};
@@ -772,6 +848,7 @@
     resetPrefs: resetPrefs,
     prepareEntrance: prepareEntrance,
     playEntrance: playEntrance,
+    playWidgetMorph: playWidgetMorph,
     previewBoth: previewBoth,
     previewSplash: previewSplash,
     clearStage: clearStage,

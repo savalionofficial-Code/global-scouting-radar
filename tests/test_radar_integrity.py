@@ -1939,3 +1939,38 @@ def test_native_3pulse_splash_frameless_topbar_and_8_motion_packs() -> None:
     ch_txt = (root / "frontend" / "coverage-health.js").read_text(encoding="utf-8")
     assert "data-gsr-show-health-pill" in ch_txt
 
+def test_window_bounds_memory_resize_antiflash_and_widget_morph() -> None:
+    import importlib.util as _ilu
+    from pathlib import Path as _Path
+
+    root = _Path(__file__).resolve().parent.parent
+    ns_p = root / "desktop" / "native_splash.py"
+    spec = _ilu.spec_from_file_location("gsr_ns_bounds_test", ns_p)
+    mod = _ilu.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    assert mod.clamp_window_bounds(None, (0, 0, 1920, 1040)) == {
+        "x": 280, "y": 90, "width": 1360, "height": 860, "maximized": False
+    }
+    assert mod.clamp_window_bounds(
+        {"x": 140, "y": 95, "width": 1120, "height": 740, "maximized": False},
+        (0, 0, 1920, 1040),
+    ) == {"x": 140, "y": 95, "width": 1120, "height": 740, "maximized": False}
+    assert mod.clamp_window_bounds(
+        {"x": 3000, "y": 1400, "width": 1200, "height": 720, "maximized": True},
+        (0, 0, 1920, 1040),
+    ) == {"x": 720, "y": 320, "width": 1200, "height": 720, "maximized": True}
+
+    da_txt = (root / "desktop" / "desktop_app.py").read_text(encoding="utf-8")
+    for tok in ("def save_full_window_bounds(", "full_window_bounds", "animate_window_bounds", "gsr-widget-morph"):
+        assert tok in da_txt, f"Missing {tok} in desktop/desktop_app.py"
+
+    gm_txt = (root / "frontend" / "global-scouting-map.html").read_text(encoding="utf-8")
+    assert "body.gsr-resizing .leaflet-tile" in gm_txt and "keepBuffer: 6" in gm_txt
+
+    wc_txt = (root / "frontend" / "workspace-chrome.js").read_text(encoding="utf-8")
+    assert "justify-content: flex-start !important;" in wc_txt and 'classList.add("gsr-resizing")' in wc_txt
+
+    mo_txt = (root / "frontend" / "motion-engine.js").read_text(encoding="utf-8")
+    for tok in ("apply_widget_toggle", "playWidgetMorph", "gsr-widget-morph", "gsrMoApplyToggleCb"):
+        assert tok in mo_txt, f"Missing {tok} in frontend/motion-engine.js"
