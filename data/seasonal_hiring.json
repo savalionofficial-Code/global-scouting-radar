@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "generated_utc": "2026-12-30T07:26:45Z",
+  "generated_utc": "2026-12-31T05:00:24Z",
   "current_iso_year": 2026,
   "current_iso_week": 52,
   "month_labels": [
@@ -23,8 +23,8 @@
     "live_supplement_rows": 36,
     "total_records": 123,
     "earliest_date": "2026-11-28",
-    "latest_date": "2026-12-30",
-    "date_span_days": 32,
+    "latest_date": "2026-12-31",
+    "date_span_days": 33,
     "observed_weeks_count": 5,
     "observed_year_weeks": [
       "2026-W48",
