@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
-  "generated_utc": "2027-01-01T05:00:32Z",
-  "batch_id": "20270101T050032Z",
+  "generated_utc": "2027-01-01T19:22:25Z",
+  "batch_id": "20270101T192225Z",
   "direct_club_roles": 32,
   "curated_pathways": 17,
   "opportunities": [
@@ -22,7 +22,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-29T15:27:18Z",
-      "days_open": 2,
+      "days_open": 3,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -390,7 +390,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-21T12:43:27Z",
-      "days_open": 10,
+      "days_open": 11,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 2,
@@ -547,7 +547,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-18T12:35:30Z",
-      "days_open": 13,
+      "days_open": 14,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 2,
@@ -806,7 +806,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-14T13:37:25Z",
-      "days_open": 17,
+      "days_open": 18,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -1026,7 +1026,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-09T05:02:34Z",
-      "days_open": 22,
+      "days_open": 23,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -1075,7 +1075,7 @@
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html",
-          "word_count": 2050,
+          "word_count": 2035,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -1104,7 +1104,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-09T05:02:34Z",
-      "days_open": 22,
+      "days_open": 23,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -1338,7 +1338,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-05T13:49:58Z",
-      "days_open": 26,
+      "days_open": 27,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -1417,7 +1417,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-05T13:07:09Z",
-      "days_open": 26,
+      "days_open": 27,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -2237,7 +2237,7 @@
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html",
-          "word_count": 746,
+          "word_count": 749,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -2272,7 +2272,7 @@
       "club_hiring_cadence_90d": 1,
       "club_total_roles_seen": 1,
       "urgency_tier": "evergreen",
-      "summary": "Stage Data Engineer JOB DESCRIPTION The Technology team at RSC Anderlecht designs and oversees the club’s entire data architecture, forming the digital backbone of the organisation. As a Data Engineer Intern, you will spend at least 10 weeks helping build a data warehouse for the club’s non-sporting data. You will develop data pipelines, structure data according to a medallion architecture (Bronze/Silver/Gold) and perform analyses on the resulting data. You will help develop the project into a fully-fledged product and document your work thoroughly to ensure it remains maintainable and can be handed over effectively. You will work independent",
+      "summary": "You are pursuing a bachelor’s or master’s degree in Computer Science, Data Science, Data Engineering or a related field. You have knowledge of Python, Pandas, PySpark, SQL, Git and REST APIs. You have experience with a notebook-based data platform. Knowledge of Node.js, TypeScript, React or Power BI/Tableau is a plus. You have strong analytical skills and work accurately. You work independently, communicate proactively and manage your time effectively. You are fluent in English and speak Dutch or French fluently.",
       "requirements": [
         "Data / Quantitative",
         "Belgian Pro League"
@@ -2673,14 +2673,14 @@
         "spec_intel": {
           "source_kind": "html",
           "word_count": 2401,
-          "snapshot_count": 1,
+          "snapshot_count": 4,
           "essential_count": 0,
           "desirable_count": 0,
           "has_attachment": false,
           "attachment_url": "",
           "softening_flags": [],
           "urgency_flags": [],
-          "diff_summary": ""
+          "diff_summary": "Spec revised in live feed (words 2422 -> 2401; essential 0 -> 0)."
         }
       }
     },
@@ -2747,14 +2747,14 @@
         "spec_intel": {
           "source_kind": "html+js",
           "word_count": 46,
-          "snapshot_count": 4,
+          "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
           "has_attachment": false,
           "attachment_url": "",
           "softening_flags": [],
           "urgency_flags": [],
-          "diff_summary": "Spec revised in live feed (words 83 -> 46; essential 0 -> 0)."
+          "diff_summary": ""
         }
       }
     },
@@ -2983,14 +2983,14 @@
         "spec_intel": {
           "source_kind": "html+js",
           "word_count": 46,
-          "snapshot_count": 4,
+          "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
           "has_attachment": false,
           "attachment_url": "",
           "softening_flags": [],
           "urgency_flags": [],
-          "diff_summary": "Spec revised in live feed (words 83 -> 46; essential 0 -> 0)."
+          "diff_summary": ""
         }
       }
     },
@@ -3058,14 +3058,14 @@
         "spec_intel": {
           "source_kind": "html+js",
           "word_count": 46,
-          "snapshot_count": 4,
+          "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
           "has_attachment": false,
           "attachment_url": "",
           "softening_flags": [],
           "urgency_flags": [],
-          "diff_summary": "Spec revised in live feed (words 83 -> 46; essential 0 -> 0)."
+          "diff_summary": ""
         }
       }
     },
@@ -3214,7 +3214,7 @@
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html",
-          "word_count": 395,
+          "word_count": 403,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -3362,7 +3362,7 @@
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html",
-          "word_count": 558,
+          "word_count": 553,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -3611,7 +3611,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2027-01-01T05:08:26Z",
+      "first_seen_utc": "2027-01-01T19:31:33Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -3711,7 +3711,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2027-01-01T05:08:26Z",
+      "first_seen_utc": "2027-01-01T19:31:33Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -3831,7 +3831,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2027-01-01T05:08:26Z",
+      "first_seen_utc": "2027-01-01T19:31:33Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -3947,7 +3947,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2027-01-01T05:08:26Z",
+      "first_seen_utc": "2027-01-01T19:31:33Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -4040,8 +4040,8 @@
   ],
   "metadata": {
     "ecosystem_tier2_count": 4,
-    "ecosystem_tier2_utc": "2027-01-01T05:08:32Z",
-    "jd_intelligence_utc": "2027-01-01T05:08:33Z",
+    "ecosystem_tier2_utc": "2027-01-01T19:31:40Z",
+    "jd_intelligence_utc": "2027-01-01T19:31:41Z",
     "jd_intelligence_stats": {
       "total": 49,
       "cache_hits": 49,
