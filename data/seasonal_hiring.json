@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "generated_utc": "2026-12-31T19:37:57Z",
+  "generated_utc": "2027-01-01T05:10:53Z",
   "current_iso_year": 2026,
   "current_iso_week": 52,
   "month_labels": [
@@ -23,8 +23,8 @@
     "live_supplement_rows": 36,
     "total_records": 123,
     "earliest_date": "2026-11-28",
-    "latest_date": "2026-12-31",
-    "date_span_days": 33,
+    "latest_date": "2027-01-01",
+    "date_span_days": 34,
     "observed_weeks_count": 5,
     "observed_year_weeks": [
       "2026-W48",
@@ -92,7 +92,7 @@
       14
     ],
     "months": [
-      0,
+      4,
       0,
       0,
       0,
@@ -103,7 +103,7 @@
       0,
       0,
       62,
-      61
+      57
     ],
     "by_track_weeks": {
       "Scouting / Talent ID": [
@@ -975,6 +975,7 @@
         4
       ],
       "months": [
+        4,
         0,
         0,
         0,
@@ -985,8 +986,7 @@
         0,
         0,
         0,
-        0,
-        4
+        0
       ],
       "by_track_weeks": {
         "Scouting / Talent ID": [
@@ -1210,7 +1210,7 @@
       "peak_weeks": [
         52
       ],
-      "peak_month": "Dec"
+      "peak_month": "Jan"
     }
   },
   "leagues": [
@@ -3736,6 +3736,7 @@
         4
       ],
       "months": [
+        4,
         0,
         0,
         0,
@@ -3746,8 +3747,7 @@
         0,
         0,
         0,
-        0,
-        4
+        0
       ],
       "by_track_weeks": {
         "Scouting / Talent ID": [
@@ -3917,7 +3917,7 @@
       "peak_weeks": [
         52
       ],
-      "peak_month": "Dec",
+      "peak_month": "Jan",
       "weeks_until_peak": 0,
       "prep_status": "peak_now"
     },

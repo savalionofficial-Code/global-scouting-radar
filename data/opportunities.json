@@ -1,7 +1,7 @@
 {
   "schema_version": "1.2",
-  "generated_utc": "2026-12-31T19:26:07Z",
-  "batch_id": "20261231T192607Z",
+  "generated_utc": "2027-01-01T05:00:32Z",
+  "batch_id": "20270101T050032Z",
   "direct_club_roles": 32,
   "curated_pathways": 17,
   "opportunities": [
@@ -109,7 +109,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-23T00:32:35Z",
-      "days_open": 8,
+      "days_open": 9,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -188,7 +188,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-22T00:35:38Z",
-      "days_open": 9,
+      "days_open": 10,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -469,7 +469,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-19T00:33:40Z",
-      "days_open": 12,
+      "days_open": 13,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 7,
@@ -884,7 +884,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-11T01:05:56Z",
-      "days_open": 20,
+      "days_open": 21,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 2,
@@ -948,7 +948,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-10T01:15:22Z",
-      "days_open": 21,
+      "days_open": 22,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 3,
@@ -997,7 +997,7 @@
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html",
-          "word_count": 379,
+          "word_count": 380,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -1182,7 +1182,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-05T20:34:35Z",
-      "days_open": 25,
+      "days_open": 26,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 2,
@@ -1260,7 +1260,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-05T20:34:35Z",
-      "days_open": 25,
+      "days_open": 26,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 2,
@@ -1877,7 +1877,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T21:30:20Z",
-      "days_open": 32,
+      "days_open": 33,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 2,
@@ -1955,7 +1955,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T21:30:20Z",
-      "days_open": 32,
+      "days_open": 33,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -2037,7 +2037,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 32,
+      "days_open": 33,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -2187,7 +2187,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 32,
+      "days_open": 33,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -2237,7 +2237,7 @@
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html",
-          "word_count": 736,
+          "word_count": 746,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -2266,13 +2266,13 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 32,
+      "days_open": 33,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
       "club_total_roles_seen": 1,
       "urgency_tier": "evergreen",
-      "summary": "You are pursuing a bachelor’s or master’s degree in Computer Science, Data Science, Data Engineering or a related field. You have knowledge of Python, Pandas, PySpark, SQL, Git and REST APIs. You have experience with a notebook-based data platform. Knowledge of Node.js, TypeScript, React or Power BI/Tableau is a plus. You have strong analytical skills and work accurately. You work independently, communicate proactively and manage your time effectively. You are fluent in English and speak Dutch or French fluently.",
+      "summary": "Stage Data Engineer JOB DESCRIPTION The Technology team at RSC Anderlecht designs and oversees the club’s entire data architecture, forming the digital backbone of the organisation. As a Data Engineer Intern, you will spend at least 10 weeks helping build a data warehouse for the club’s non-sporting data. You will develop data pipelines, structure data according to a medallion architecture (Bronze/Silver/Gold) and perform analyses on the resulting data. You will help develop the project into a fully-fledged product and document your work thoroughly to ensure it remains maintainable and can be handed over effectively. You will work independent",
       "requirements": [
         "Data / Quantitative",
         "Belgian Pro League"
@@ -2387,7 +2387,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 32,
+      "days_open": 33,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 2,
@@ -2466,7 +2466,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 32,
+      "days_open": 33,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -2545,7 +2545,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-11-28T19:45:19Z",
-      "days_open": 32,
+      "days_open": 33,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -2672,15 +2672,15 @@
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html",
-          "word_count": 2422,
-          "snapshot_count": 3,
+          "word_count": 2401,
+          "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
           "has_attachment": false,
           "attachment_url": "",
           "softening_flags": [],
           "urgency_flags": [],
-          "diff_summary": "Spec revised in live feed (words 2492 -> 2422; essential 0 -> 0)."
+          "diff_summary": ""
         }
       }
     },
@@ -2747,14 +2747,14 @@
         "spec_intel": {
           "source_kind": "html+js",
           "word_count": 46,
-          "snapshot_count": 1,
+          "snapshot_count": 4,
           "essential_count": 0,
           "desirable_count": 0,
           "has_attachment": false,
           "attachment_url": "",
           "softening_flags": [],
           "urgency_flags": [],
-          "diff_summary": ""
+          "diff_summary": "Spec revised in live feed (words 83 -> 46; essential 0 -> 0)."
         }
       }
     },
@@ -2983,14 +2983,14 @@
         "spec_intel": {
           "source_kind": "html+js",
           "word_count": 46,
-          "snapshot_count": 1,
+          "snapshot_count": 4,
           "essential_count": 0,
           "desirable_count": 0,
           "has_attachment": false,
           "attachment_url": "",
           "softening_flags": [],
           "urgency_flags": [],
-          "diff_summary": ""
+          "diff_summary": "Spec revised in live feed (words 83 -> 46; essential 0 -> 0)."
         }
       }
     },
@@ -3058,14 +3058,14 @@
         "spec_intel": {
           "source_kind": "html+js",
           "word_count": 46,
-          "snapshot_count": 1,
+          "snapshot_count": 4,
           "essential_count": 0,
           "desirable_count": 0,
           "has_attachment": false,
           "attachment_url": "",
           "softening_flags": [],
           "urgency_flags": [],
-          "diff_summary": ""
+          "diff_summary": "Spec revised in live feed (words 83 -> 46; essential 0 -> 0)."
         }
       }
     },
@@ -3362,7 +3362,7 @@
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html",
-          "word_count": 567,
+          "word_count": 558,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -3511,7 +3511,7 @@
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html",
-          "word_count": 261,
+          "word_count": 550,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -3611,7 +3611,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-31T19:35:26Z",
+      "first_seen_utc": "2027-01-01T05:08:26Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -3711,7 +3711,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-31T19:35:26Z",
+      "first_seen_utc": "2027-01-01T05:08:26Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -3831,7 +3831,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-31T19:35:26Z",
+      "first_seen_utc": "2027-01-01T05:08:26Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -3947,7 +3947,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2026-12-31T19:35:26Z",
+      "first_seen_utc": "2027-01-01T05:08:26Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -4040,8 +4040,8 @@
   ],
   "metadata": {
     "ecosystem_tier2_count": 4,
-    "ecosystem_tier2_utc": "2026-12-31T19:35:31Z",
-    "jd_intelligence_utc": "2026-12-31T19:35:32Z",
+    "ecosystem_tier2_utc": "2027-01-01T05:08:32Z",
+    "jd_intelligence_utc": "2027-01-01T05:08:33Z",
     "jd_intelligence_stats": {
       "total": 49,
       "cache_hits": 49,
