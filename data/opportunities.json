@@ -1,9 +1,9 @@
 {
   "schema_version": "1.2",
-  "generated_utc": "2027-01-02T04:34:52Z",
-  "batch_id": "20270102T043452Z",
+  "generated_utc": "2027-01-02T17:49:53Z",
+  "batch_id": "20270102T174953Z",
   "direct_club_roles": 32,
-  "curated_pathways": 17,
+  "curated_pathways": 19,
   "opportunities": [
     {
       "id": "dir-sheffield_wednesday-9233698b52",
@@ -79,11 +79,11 @@
       "jd_confidence": "high",
       "jd_intel": {
         "spec_intel": {
-          "source_kind": "html",
-          "word_count": 273,
+          "source_kind": "html+js",
+          "word_count": 95,
           "snapshot_count": 1,
-          "essential_count": 6,
-          "desirable_count": 14,
+          "essential_count": 0,
+          "desirable_count": 0,
           "has_attachment": false,
           "attachment_url": "",
           "softening_flags": [],
@@ -259,7 +259,7 @@
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html+js",
-          "word_count": 121,
+          "word_count": 95,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -439,8 +439,8 @@
       "jd_confidence": "medium",
       "jd_intel": {
         "spec_intel": {
-          "source_kind": "html",
-          "word_count": 247,
+          "source_kind": "html+js",
+          "word_count": 95,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -547,7 +547,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-18T12:35:30Z",
-      "days_open": 14,
+      "days_open": 15,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 2,
@@ -806,7 +806,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-14T13:37:25Z",
-      "days_open": 18,
+      "days_open": 19,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -1026,7 +1026,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-09T05:02:34Z",
-      "days_open": 23,
+      "days_open": 24,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -1075,7 +1075,7 @@
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html",
-          "word_count": 2035,
+          "word_count": 2039,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -1104,7 +1104,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-09T05:02:34Z",
-      "days_open": 23,
+      "days_open": 24,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -1338,7 +1338,7 @@
       "status": "Open Now",
       "deadline": null,
       "first_seen_utc": "2026-12-05T13:49:58Z",
-      "days_open": 27,
+      "days_open": 28,
       "repost_count": 0,
       "is_reposted": false,
       "club_hiring_cadence_90d": 1,
@@ -1469,8 +1469,8 @@
       "jd_confidence": "medium",
       "jd_intel": {
         "spec_intel": {
-          "source_kind": "html",
-          "word_count": 697,
+          "source_kind": "html+js",
+          "word_count": 95,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -2007,11 +2007,11 @@
       "jd_confidence": "medium",
       "jd_intel": {
         "spec_intel": {
-          "source_kind": "html",
-          "word_count": 1109,
+          "source_kind": "html+js",
+          "word_count": 95,
           "snapshot_count": 1,
-          "essential_count": 11,
-          "desirable_count": 10,
+          "essential_count": 0,
+          "desirable_count": 0,
           "has_attachment": false,
           "attachment_url": "",
           "softening_flags": [],
@@ -2237,7 +2237,7 @@
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html",
-          "word_count": 744,
+          "word_count": 756,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -2672,7 +2672,7 @@
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html",
-          "word_count": 2497,
+          "word_count": 2495,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -3214,7 +3214,7 @@
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html",
-          "word_count": 402,
+          "word_count": 425,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -3362,7 +3362,7 @@
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html",
-          "word_count": 560,
+          "word_count": 566,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -3511,7 +3511,7 @@
       "jd_intel": {
         "spec_intel": {
           "source_kind": "html",
-          "word_count": 261,
+          "word_count": 550,
           "snapshot_count": 1,
           "essential_count": 0,
           "desirable_count": 0,
@@ -3611,7 +3611,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2027-01-02T04:41:45Z",
+      "first_seen_utc": "2027-01-02T17:57:06Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -3711,7 +3711,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2027-01-02T04:41:45Z",
+      "first_seen_utc": "2027-01-02T17:57:06Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -3827,7 +3827,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2027-01-02T04:41:45Z",
+      "first_seen_utc": "2027-01-02T17:57:06Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -3947,7 +3947,7 @@
       "org_tier": "tier2_ecosystem",
       "org_category": "data_vendor",
       "summary": "At Hudl, we build great teams. We hire the best of the best to ensure you’re working with people you can constantly learn from. You’re trusted to get your work done your way while testing the limits of what’s possible and what’s next. We work hard to provide a culture where everyone feels supported, and our employees feel it—their votes helped us become one of the Top 100 Inspiring Workplaces . We think of ourselves as the team behind the team, supporting the lifelong impact sports can have: the lessons in teamwork and dedication; the influence of inspiring coaches; and the opportunities to reach new heights. That’s why we help teams from all",
-      "first_seen_utc": "2027-01-02T04:41:45Z",
+      "first_seen_utc": "2027-01-02T17:57:06Z",
       "days_open": 0,
       "repost_count": 0,
       "is_reposted": false,
@@ -4036,182 +4036,18 @@
           "diff_summary": ""
         }
       }
-    },
-    {
-      "id": "eco_e69dbd20f913",
-      "org": "CAA Sports / CAA Base",
-      "title": "Lead Data Engineer (T2)",
-      "url": "https://caa.wd1.myworkdayjobs.com/Careers/job/Nashville-TN/Lead-Data-Engineer--T2-_JR8914",
-      "location": "Nashville, TN",
-      "country": "United Kingdom",
-      "lat": 51.5095,
-      "lon": -0.1419,
-      "track": "Data / Quantitative",
-      "source_type": "ecosystem_tier2",
-      "org_tier": "tier2_ecosystem",
-      "org_category": "agency",
-      "summary": "Job Description Who We Are Creative Artists Agency (CAA) is the leading entertainment and sports agency, with global expertise in filmed and live entertainment, digital media, publishing, sponsorship sales and endorsements, media finance, consumer investing, fashion, trademark licensing, and philanthropy. Distinguished by its culture of collaboration and exceptional client service, CAA’s diverse workforce identifies, innovates, and amplifies opportunities for the people and organizations that shape culture and inspire the world. The trailblazer of the agency business, CAA was the first to build a sports business, create an investment bank, la",
-      "first_seen_utc": "2027-01-02T04:41:45Z",
-      "days_open": 0,
-      "repost_count": 0,
-      "is_reposted": false,
-      "urgency_tier": "new_today",
-      "jd_structured": {
-        "tools_required": [
-          "SQL",
-          "Git"
-        ],
-        "tools_nice_to_have": [],
-        "tools_all": [
-          "SQL",
-          "Git"
-        ],
-        "languages_required": [],
-        "languages_preferred": [],
-        "badges_required": [],
-        "degrees_mentioned": [
-          "BSc / Bachelor's"
-        ],
-        "driving_required": false,
-        "safeguarding_dbs_required": false,
-        "salary_min": 151000,
-        "salary_max": 188000,
-        "salary_currency": "USD",
-        "salary_period": "annual",
-        "salary_annual_min": 151000,
-        "salary_annual_max": 188000,
-        "salary_raw": "$151,000 - $188,000",
-        "comp_signal": "explicit_salary",
-        "visa_friction": "unspecified",
-        "visa_sponsorship_stated": false,
-        "visa_signals": [],
-        "jd_confidence": "high",
-        "jd_char_count": 8230,
-        "jd_signal_families": 3,
-        "jd_source": "sqlite_cache"
-      },
-      "tools_required": [
-        "SQL",
-        "Git"
-      ],
-      "tools_all": [
-        "SQL",
-        "Git"
-      ],
-      "languages_required": [],
-      "badges_required": [],
-      "driving_required": false,
-      "safeguarding_dbs_required": false,
-      "visa_friction": "unspecified",
-      "jd_confidence": "high",
-      "salary_extracted": {
-        "min": 151000,
-        "max": 188000,
-        "currency": "USD",
-        "period": "annual",
-        "annual_min": 151000,
-        "annual_max": 188000,
-        "raw": "$151,000 - $188,000"
-      },
-      "competition": "Football Ecosystem / Vendor",
-      "jd_intel": {
-        "spec_intel": {
-          "source_kind": "html+js",
-          "word_count": 1196,
-          "snapshot_count": 1,
-          "essential_count": 0,
-          "desirable_count": 0,
-          "has_attachment": false,
-          "attachment_url": "",
-          "softening_flags": [],
-          "urgency_flags": [],
-          "diff_summary": ""
-        }
-      }
-    },
-    {
-      "id": "eco_1fc144ca309f",
-      "org": "CAA Sports / CAA Base",
-      "title": "AI Data Engineer",
-      "url": "https://caa.wd1.myworkdayjobs.com/Careers/job/Nashville-TN/AI-Data-Engineer_JR9606",
-      "location": "Nashville, TN",
-      "country": "United Kingdom",
-      "lat": 51.5095,
-      "lon": -0.1419,
-      "track": "Data / Quantitative",
-      "source_type": "ecosystem_tier2",
-      "org_tier": "tier2_ecosystem",
-      "org_category": "agency",
-      "summary": "Job Description Who We Are Creative Artists Agency (CAA) is the leading entertainment and sports agency, with global expertise in filmed and live entertainment, digital media, publishing, sponsorship sales and endorsements, media finance, consumer investing, fashion, trademark licensing, and philanthropy. Distinguished by its culture of collaboration and exceptional client service, CAA’s diverse workforce identifies, innovates, and amplifies opportunities for the people and organizations that shape culture and inspire the world. The trailblazer of the agency business, CAA was the first to build a sports business, create an investment bank, la",
-      "first_seen_utc": "2027-01-02T04:41:45Z",
-      "days_open": 0,
-      "repost_count": 0,
-      "is_reposted": false,
-      "urgency_tier": "new_today",
-      "jd_structured": {
-        "tools_required": [
-          "Python"
-        ],
-        "tools_nice_to_have": [],
-        "tools_all": [
-          "Python"
-        ],
-        "languages_required": [],
-        "languages_preferred": [],
-        "badges_required": [],
-        "degrees_mentioned": [],
-        "driving_required": false,
-        "safeguarding_dbs_required": false,
-        "salary_min": 129000,
-        "salary_max": 170000,
-        "salary_currency": "USD",
-        "salary_period": "annual",
-        "salary_annual_min": 129000,
-        "salary_annual_max": 170000,
-        "salary_raw": "$129,000 - $170,000",
-        "comp_signal": "explicit_salary",
-        "visa_friction": "unspecified",
-        "visa_sponsorship_stated": false,
-        "visa_signals": [],
-        "jd_confidence": "high",
-        "jd_char_count": 7851,
-        "jd_signal_families": 2,
-        "jd_source": "sqlite_cache"
-      },
-      "tools_required": [
-        "Python"
-      ],
-      "tools_all": [
-        "Python"
-      ],
-      "languages_required": [],
-      "badges_required": [],
-      "driving_required": false,
-      "safeguarding_dbs_required": false,
-      "visa_friction": "unspecified",
-      "jd_confidence": "high",
-      "salary_extracted": {
-        "min": 129000,
-        "max": 170000,
-        "currency": "USD",
-        "period": "annual",
-        "annual_min": 129000,
-        "annual_max": 170000,
-        "raw": "$129,000 - $170,000"
-      },
-      "competition": "Football Ecosystem / Vendor"
     }
   ],
   "metadata": {
-    "ecosystem_tier2_count": 6,
-    "ecosystem_tier2_utc": "2027-01-02T04:41:57Z",
-    "jd_intelligence_utc": "2027-01-02T04:41:57Z",
+    "ecosystem_tier2_count": 4,
+    "ecosystem_tier2_utc": "2027-01-02T17:57:12Z",
+    "jd_intelligence_utc": "2027-01-02T17:57:12Z",
     "jd_intelligence_stats": {
-      "total": 51,
-      "cache_hits": 51,
+      "total": 49,
+      "cache_hits": 49,
       "fetched": 0,
-      "high_conf": 13,
-      "with_salary": 8
+      "high_conf": 11,
+      "with_salary": 6
     }
   }
 }
