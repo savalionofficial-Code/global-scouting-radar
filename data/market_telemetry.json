@@ -1,27 +1,27 @@
 {
   "schema_version": "1.0",
-  "generated_utc": "2027-01-01T19:34:04Z",
+  "generated_utc": "2027-01-02T04:44:21Z",
   "sources": {
     "sqlite_db": "scouting_history.db",
     "sqlite_enriched_rows": 58,
-    "live_opportunities": 49
+    "live_opportunities": 51
   },
   "live": {
-    "total_roles": 49,
+    "total_roles": 51,
     "confidence": {
-      "high": 11,
+      "high": 13,
       "medium": 36,
       "low": 2,
-      "high_or_medium_pct": 95.9
+      "high_or_medium_pct": 96.1
     },
     "logistics": {
       "driving_required_count": 4,
-      "driving_required_pct": 8.2,
+      "driving_required_pct": 7.8,
       "dbs_required_count": 3,
-      "dbs_required_pct": 6.1
+      "dbs_required_pct": 5.9
     },
     "visa_friction": {
-      "unspecified": 39,
+      "unspecified": 41,
       "local_only_likely": 8,
       "no_sponsorship": 2
     },
@@ -29,102 +29,109 @@
       "intern_or_stipend": 6,
       "unlisted": 26,
       "competitive_unlisted": 1,
-      "explicit_salary": 6,
+      "explicit_salary": 8,
       "volunteer_unpaid": 9,
       "casual_part_time": 1
     },
     "source_mix": {
       "direct_club_scrape": 32,
       "curated_pathway": 13,
-      "ecosystem_tier2": 4
+      "ecosystem_tier2": 6
     },
     "tracks_count": {
       "Scouting / Talent ID": 27,
       "Video Analysis": 12,
-      "Data / Quantitative": 10
+      "Data / Quantitative": 12
     },
     "tools_top": [
       {
         "name": "Hudl",
         "count": 8,
-        "pct": 16.3,
+        "pct": 15.7,
         "required_count": 6,
         "nice_count": 2
       },
       {
         "name": "Wyscout",
         "count": 7,
-        "pct": 14.3,
+        "pct": 13.7,
         "required_count": 6,
         "nice_count": 1
       },
       {
         "name": "Tableau",
         "count": 6,
-        "pct": 12.2,
+        "pct": 11.8,
         "required_count": 5,
         "nice_count": 1
       },
       {
-        "name": "StatsBomb",
-        "count": 5,
-        "pct": 10.2,
-        "required_count": 5,
+        "name": "Python",
+        "count": 6,
+        "pct": 11.8,
+        "required_count": 6,
         "nice_count": 0
       },
       {
-        "name": "Python",
+        "name": "StatsBomb",
         "count": 5,
-        "pct": 10.2,
+        "pct": 9.8,
         "required_count": 5,
         "nice_count": 0
       },
       {
         "name": "SQL",
-        "count": 4,
-        "pct": 8.2,
-        "required_count": 4,
+        "count": 5,
+        "pct": 9.8,
+        "required_count": 5,
         "nice_count": 0
       },
       {
         "name": "Sportscode",
         "count": 3,
-        "pct": 6.1,
+        "pct": 5.9,
         "required_count": 2,
         "nice_count": 1
       },
       {
         "name": "Excel",
         "count": 3,
-        "pct": 6.1,
+        "pct": 5.9,
         "required_count": 3,
         "nice_count": 0
       },
       {
         "name": "R",
         "count": 3,
-        "pct": 6.1,
+        "pct": 5.9,
         "required_count": 3,
         "nice_count": 0
       },
       {
         "name": "SkillCorner",
         "count": 2,
-        "pct": 4.1,
+        "pct": 3.9,
         "required_count": 1,
         "nice_count": 1
       },
       {
         "name": "Impect",
         "count": 2,
-        "pct": 4.1,
+        "pct": 3.9,
         "required_count": 1,
         "nice_count": 1
       },
       {
         "name": "Power BI",
         "count": 2,
-        "pct": 4.1,
+        "pct": 3.9,
+        "required_count": 2,
+        "nice_count": 0
+      },
+      {
+        "name": "Git",
+        "count": 2,
+        "pct": 3.9,
         "required_count": 2,
         "nice_count": 0
       },
@@ -143,13 +150,6 @@
         "nice_count": 0
       },
       {
-        "name": "Git",
-        "count": 1,
-        "pct": 2.0,
-        "required_count": 1,
-        "nice_count": 0
-      },
-      {
         "name": "Tracking Data",
         "count": 1,
         "pct": 2.0,
@@ -161,7 +161,7 @@
       {
         "name": "FA Talent ID L1",
         "count": 2,
-        "pct": 4.1
+        "pct": 3.9
       },
       {
         "name": "FA Talent ID",
@@ -182,8 +182,8 @@
     "degrees_top": [
       {
         "name": "BSc / Bachelor's",
-        "count": 5,
-        "pct": 10.2
+        "count": 6,
+        "pct": 11.8
       },
       {
         "name": "MSc / Master's",
@@ -195,21 +195,21 @@
       {
         "name": "English",
         "count": 6,
-        "pct": 12.2,
+        "pct": 11.8,
         "required_count": 6,
         "nice_count": 0
       },
       {
         "name": "Spanish",
         "count": 4,
-        "pct": 8.2,
+        "pct": 7.8,
         "required_count": 4,
         "nice_count": 0
       },
       {
         "name": "French",
         "count": 2,
-        "pct": 4.1,
+        "pct": 3.9,
         "required_count": 2,
         "nice_count": 0
       },
@@ -221,14 +221,14 @@
         "nice_count": 0
       },
       {
-        "name": "German",
+        "name": "Portuguese",
         "count": 1,
         "pct": 2.0,
         "required_count": 1,
         "nice_count": 0
       },
       {
-        "name": "Portuguese",
+        "name": "German",
         "count": 1,
         "pct": 2.0,
         "required_count": 1,
@@ -244,18 +244,18 @@
     ],
     "salary_summary": {
       "overall_gbp": {
-        "count": 6,
+        "count": 8,
         "min_gbp": 30600,
-        "p25_gbp": 48150,
-        "median_gbp": 66075,
-        "p75_gbp": 98768,
+        "p25_gbp": 56050,
+        "median_gbp": 89895,
+        "p75_gbp": 120510,
         "max_gbp": 212500
       },
-      "explicit_salary_pct": 12.2,
+      "explicit_salary_pct": 15.7,
       "by_currency_native_median": {
         "EUR": 52000,
         "GBP": 60000,
-        "USD": 115250
+        "USD": 143750
       },
       "samples": [
         {
@@ -265,6 +265,22 @@
           "raw": "€ 250 K",
           "currency": "EUR",
           "annual_gbp_mid": 212500
+        },
+        {
+          "org": "CAA Sports / CAA Base",
+          "title": "Lead Data Engineer (T2)",
+          "track": "Data / Quantitative",
+          "raw": "$151,000 - $188,000",
+          "currency": "USD",
+          "annual_gbp_mid": 132210
+        },
+        {
+          "org": "CAA Sports / CAA Base",
+          "title": "AI Data Engineer",
+          "track": "Data / Quantitative",
+          "raw": "$129,000 - $170,000",
+          "currency": "USD",
+          "annual_gbp_mid": 116610
         },
         {
           "org": "Hudl (StatsBomb / Wyscout)",
@@ -499,100 +515,100 @@
         }
       },
       "Data / Quantitative": {
-        "count": 10,
+        "count": 12,
         "tools": [
           {
             "name": "Python",
-            "count": 2,
-            "pct": 20.0,
-            "required_count": 2,
+            "count": 3,
+            "pct": 25.0,
+            "required_count": 3,
             "nice_count": 0
           },
           {
             "name": "Power BI",
             "count": 2,
-            "pct": 20.0,
+            "pct": 16.7,
             "required_count": 2,
             "nice_count": 0
           },
           {
             "name": "Tableau",
             "count": 2,
-            "pct": 20.0,
+            "pct": 16.7,
+            "required_count": 2,
+            "nice_count": 0
+          },
+          {
+            "name": "SQL",
+            "count": 2,
+            "pct": 16.7,
+            "required_count": 2,
+            "nice_count": 0
+          },
+          {
+            "name": "Git",
+            "count": 2,
+            "pct": 16.7,
             "required_count": 2,
             "nice_count": 0
           },
           {
             "name": "Excel",
             "count": 1,
-            "pct": 10.0,
+            "pct": 8.3,
             "required_count": 1,
             "nice_count": 0
           },
           {
             "name": "R",
             "count": 1,
-            "pct": 10.0,
+            "pct": 8.3,
             "required_count": 1,
             "nice_count": 0
           },
           {
             "name": "Wyscout",
             "count": 1,
-            "pct": 10.0,
+            "pct": 8.3,
             "required_count": 1,
             "nice_count": 0
           },
           {
             "name": "Hudl",
             "count": 1,
-            "pct": 10.0,
+            "pct": 8.3,
             "required_count": 1,
             "nice_count": 0
           },
           {
             "name": "StatsBomb",
             "count": 1,
-            "pct": 10.0,
-            "required_count": 1,
-            "nice_count": 0
-          },
-          {
-            "name": "SQL",
-            "count": 1,
-            "pct": 10.0,
+            "pct": 8.3,
             "required_count": 1,
             "nice_count": 0
           },
           {
             "name": "Pandas",
             "count": 1,
-            "pct": 10.0,
+            "pct": 8.3,
             "required_count": 1,
             "nice_count": 0
           },
           {
             "name": "Spark",
             "count": 1,
-            "pct": 10.0,
-            "required_count": 1,
-            "nice_count": 0
-          },
-          {
-            "name": "Git",
-            "count": 1,
-            "pct": 10.0,
+            "pct": 8.3,
             "required_count": 1,
             "nice_count": 0
           }
         ],
         "badges": [],
         "salary_gbp": {
-          "count": 2,
+          "count": 4,
           "min_gbp": 72150,
-          "p25_gbp": 107238,
-          "median_gbp": 142325,
-          "p75_gbp": 177412,
+          "p25_gbp": 105495,
+          "median_gbp": 124410,
+          "p75_gbp": 152282,
           "max_gbp": 212500
         }
       }
